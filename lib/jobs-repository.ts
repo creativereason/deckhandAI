@@ -48,8 +48,8 @@ async function writeGithubBoard(data: JobsData): Promise<void> {
 /**
  * The repository for the configured backend. On Supabase each operation writes only its
  * own rows, so overlapping writers cannot drop each other's jobs. The JSON file has no
- * ids or soft-delete marker, so there each change is a read-modify-write on section +
- * company + role. Both implementations pass the same contract tests.
+ * soft-delete marker and each change there is a read-modify-write of the whole file.
+ * Both implementations pass the same contract tests.
  * `actor` names who is writing, for the job_events log: "user" by default, "scraper", or an agent.
  */
 export function jobRepository(actor: Actor = "user"): JobRepository {
@@ -70,7 +70,7 @@ export async function writeJobs(data: JobsData): Promise<void> {
 
 type Job = Record<string, unknown>;
 
-/** Returns the new row's id on Supabase; the JSON backend has no ids. */
+/** Returns the new job's id. */
 export const addJob = (section: JobSection, job: Job): Promise<string | undefined> => jobRepository().add(section, job);
 
 /** Adds many jobs at the front of a section: one insert on Supabase, one file write on GitHub. */

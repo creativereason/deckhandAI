@@ -41,7 +41,7 @@ function MoveMenu({ card, columns, onMove }: { card: PipelineCard; columns: Pipe
 
 function JobCard({ card, columns, onMove, onOpen, contextFor }: { card: PipelineCard; columns: PipelineColumn[] } & Pick<PipelineBoardProps, "onMove" | "onOpen" | "contextFor">) {
   const assistant = useAssistant();
-  const ask = () => assistant.ask(aboutJobPrompt(card), { send: true, context: contextFor?.(card) ?? { label: `${card.company} · ${card.role}`, text: jobContext({ company: card.company, role: card.role, fit: card.fit, salary: card.salary, aiSummary: card.summary }) } });
+  const ask = () => assistant.ask(aboutJobPrompt(card), { send: true, context: contextFor?.(card) ?? { label: `${card.company} · ${card.role}`, text: jobContext({ id: card.id, company: card.company, role: card.role, fit: card.fit, salary: card.salary, aiSummary: card.summary }) } });
   return (
     <article
       draggable

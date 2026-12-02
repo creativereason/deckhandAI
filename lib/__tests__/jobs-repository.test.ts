@@ -41,7 +41,7 @@ describe("readJobs", () => {
 
     const jobs = await readJobs();
 
-    expect(jobs).toEqual({ ...EMPTY_JOBS, prospect: stored.prospect });
+    expect(jobs).toEqual({ ...EMPTY_JOBS, prospect: [{ ...stored.prospect[0], id: expect.any(String) }] });
   });
 
   // E — Exception: unavailable storage falls back to a usable empty board.
@@ -189,7 +189,7 @@ describe("single-job operations on the github backend", () => {
 
     const result = await updateJobs({ targets: [ref("A"), ref("B"), ref("Missing")], updates: { notes: "bulk" } });
 
-    expect(result).toEqual({ updated: 2, notFound: [ref("Missing")] });
+    expect(result).toEqual({ updated: 2, notFound: [ref("Missing")], ambiguous: [] });
     expect(githubWrite).toHaveBeenCalledTimes(1);
     expect(written().prospect.map((j) => j.notes)).toEqual(["bulk", "bulk"]);
   });
@@ -228,11 +228,13 @@ describe("single-job operations on the github backend", () => {
     expect(githubWrite).not.toHaveBeenCalled();
   });
 
-  // I — Interface: no ids on the JSON backend
-  it("returns no id when adding on the JSON backend", async () => {
+  // I — Interface
+  it("returns the new job's id and stores it in the JSON file", async () => {
     const { addJob } = await import("@/lib/jobs-repository");
 
-    expect(await addJob("pending", { company: "N", role: "N", salary: "", notes: "", url: "" })).toBeUndefined();
+    const id = await addJob("pending", { company: "N", role: "N", salary: "", notes: "", url: "" });
+
+    expect(written().pending[0].id).toBe(id);
   });
 
   // O — One: the JSON file has no deleted marker, so archive removes the entry

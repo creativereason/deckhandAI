@@ -2,6 +2,7 @@
 // job's own data instead of a lookup that cannot find it (an inbox job is not on the board). Same "Label: value"
 // lines the job page has always sent as `jobContext` to /api/chat.
 export interface JobContextInput {
+  id?: string;
   company: string;
   role: string;
   section?: string;
@@ -18,7 +19,7 @@ export interface JobContextInput {
 
 export function jobContext(job: JobContextInput): string {
   const lines: [string, string | undefined][] = [
-    ["Company", job.company], ["Role", job.role], ["Section", job.section], ["Status", job.status], ["Applied", job.applied],
+    ["Company", job.company], ["Role", job.role], ["ID", job.id], ["Section", job.section], ["Status", job.status], ["Applied", job.applied],
     ["Fit", job.fit], ["Type", job.type], ["Salary", job.salary], ["URL", job.url],
     ["Role summary", job.aiSummary], ["Notes", job.notes], ["AI Assessment", job.scoreRationale],
   ];

@@ -97,6 +97,50 @@ test.describe("moving a card to Passed", () => {
   });
 });
 
+test.describe("a board change the server refuses", () => {
+  // A stale tab names a section the job has left, so the server answers 404.
+  const refuse = (page: Page, method: "DELETE" | "PATCH") =>
+    page.route("**/api/jobs", (route) =>
+      route.request().method() === method ? route.fulfill({ status: 404, json: { error: "Job not found" } }) : route.continue(),
+    );
+
+  test("a move from the list shows the failure and no success toast", async ({ page }) => {
+    await useStorage(page, { "board-filters": JSON.stringify(BOARD_LIST) });
+    await refuse(page, "DELETE");
+    await page.goto("/");
+    await page.getByRole("button", { name: "More actions for Anthropic" }).first().click();
+    await page.getByRole("menuitem", { name: "Passed" }).click();
+    await expect(page.getByText("Move failed: Job not found")).toBeVisible();
+    await expect(page.getByText(/Moved to/)).toHaveCount(0);
+  });
+
+  test("a move from the job page shows the failure and stays on the job", async ({ page }) => {
+    await useStorage(page, {});
+    await refuse(page, "DELETE");
+    await page.goto("/job?section=applied&company=Stripe&role=Creative%20Director%2C%20Brand%20Experiences");
+    await page.getByRole("button", { name: "Move to" }).click();
+    await page.getByRole("menuitem", { name: "Passed" }).click();
+    await expect(page.getByText("Move failed: Job not found")).toBeVisible();
+    await expect(page).toHaveURL(/\/job\?/);
+  });
+
+  test("marking a job reviewed shows the failure", async ({ page }) => {
+    await useStorage(page, { "board-filters": JSON.stringify(BOARD_LIST) });
+    await page.route("**/api/jobs", async (route) => {
+      if (route.request().method() === "PATCH") return route.fulfill({ status: 404, json: { error: "Job not found" } });
+      const board = await (await route.fetch()).json();
+      board.prospect[0] = { ...board.prospect[0], company: "Newco", isNew: true };
+      return route.fulfill({ json: board });
+    });
+    await page.goto("/");
+    await page.getByRole("button", { name: "More actions for Newco" }).first().click();
+    await page.getByRole("menuitem", { name: "Mark reviewed" }).click();
+    await expect(page.getByText("Could not mark reviewed: Job not found")).toBeVisible();
+    // The page reloads the board after the failure; drop that in-flight request cleanly.
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+  });
+});
+
 test.describe("triage", () => {
   test("skipping with S keeps the reviewed count and shows the triage actions", async ({ page }) => {
     await useStorage(page, {});

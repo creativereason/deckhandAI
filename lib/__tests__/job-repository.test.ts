@@ -40,24 +40,7 @@ describeJobRepositoryContract("JSON file", () => {
   };
 });
 
-describe("JobRepository by id (Supabase rows only)", () => {
-  // The JSON file has no ids, so these cannot be part of the shared contract.
-  it("returns the new row's id from add, and finds the job by it", async () => {
-    const { store } = fakeStore();
-    const repo = createSupabaseRepository(store);
-
-    const id = await repo.add("prospect", { company: "Acme", role: "A", salary: "", notes: "", url: "" });
-
-    expect(id).toEqual(expect.any(String));
-    expect((await repo.get({ id: id! }))?.job.role).toBe("A");
-  });
-
-  it("returns no id from add on the JSON backend", async () => {
-    const repo = createJsonRepository({ read: async () => structuredClone(EMPTY), write: async () => {} });
-
-    expect(await repo.add("prospect", { company: "Acme", role: "A" })).toBeUndefined();
-  });
-
+describe("JobRepository soft delete (Supabase rows only)", () => {
   // B — Boundary: removing a job must not let it be re-added by an agent
   it("still finds a job that was archived, and says so", async () => {
     const { store } = fakeStore();
@@ -76,5 +59,50 @@ describe("JobRepository by id (Supabase rows only)", () => {
     const live = await repo.add("pending", { company: "Acme", role: "A", url: "", salary: "", notes: "" });
 
     expect((await repo.findExisting({ url: "", company: "Acme", role: "A" }))?.id).toBe(live);
+  });
+});
+
+describe("JSON file job ids", () => {
+  const legacy = (): JobsData => ({
+    ...structuredClone(EMPTY),
+    prospect: [
+      { company: "Acme", role: "A", fit: "good", salary: "", notes: "", url: "" },
+      { company: "Acme", role: "A", fit: "good", salary: "", notes: "", url: "" },
+    ],
+  });
+  const fileBacked = (initial: JobsData) => {
+    const file = { board: initial, writes: 0 };
+    const repo = createJsonRepository({ read: async () => structuredClone(file.board), write: async (next) => { file.writes++; file.board = structuredClone(next); } });
+    return { repo, file };
+  };
+  const ids = (board: JobsData) => board.prospect.map((j) => j.id);
+
+  // B — Boundary: reading must never write, yet ids must hold still between requests
+  it("gives jobs saved without ids the same ids on every read, without writing", async () => {
+    const { repo, file } = fileBacked(legacy());
+
+    expect(ids(await repo.readBoard())).toEqual(ids(await repo.readBoard()));
+    expect(file.writes).toBe(0);
+  });
+
+  it("stores the ids with the first change, so editing a job does not change its id", async () => {
+    const { repo, file } = fileBacked(legacy());
+    const before = ids(await repo.readBoard());
+
+    await repo.patch([{ target: { id: before[0] }, updates: { notes: "edited" } }]);
+
+    expect(ids(file.board)).toEqual(before);
+    expect(ids(await repo.readBoard())).toEqual(before);
+  });
+
+  it("replaces an id that was copied onto a second job by hand", async () => {
+    const board = legacy();
+    board.prospect.forEach((j) => (j.id = "copied"));
+    const { repo } = fileBacked(board);
+
+    const read = ids(await repo.readBoard());
+
+    expect(read[0]).toBe("copied");
+    expect(read[1]).not.toBe("copied");
   });
 });

@@ -31,6 +31,8 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { typeBadgeVariant } from "@/lib/job-badges";
 import { findJobForDetail, jobDetailHref } from "@/lib/job-detail";
 import { jobContext } from "@/lib/job-context";
+import { changeJob } from "@/lib/jobs-client";
+import { toast } from "sonner";
 import { fetchAiSummary, fetchSummarizerConfigured } from "@/lib/summarize-job-client";
 import { ChevronDown, ExternalLink, FileSearch, Pencil } from "lucide-react";
 import { JOBS_CHANGED_EVENT } from "@/components/shell/assistant-context";
@@ -564,12 +566,13 @@ function JobDetailContent() {
   );
 
   async function moveJob(target: JobSection) {
-    await fetch("/api/jobs", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: foundJob.id, section, company, role, targetSection: target }),
-    });
-    router.push("/");
+    const result = await changeJob("DELETE", { id: foundJob.id, section, company, role, targetSection: target });
+    if (result.ok) {
+      router.push("/");
+      return;
+    }
+    toast.error(`Move failed: ${result.message}`);
+    load();
   }
 
   async function refreshAfterChatChange() {
@@ -588,7 +591,7 @@ function JobDetailContent() {
   }
 
   const jobContextText = jobContext({
-    company, role, section, status: appliedJob?.status, applied: appliedJob?.date, fit: prospectJob?.fit, type: effectiveType,
+    id: foundJob.id, company, role, section, status: appliedJob?.status, applied: appliedJob?.date, fit: prospectJob?.fit, type: effectiveType,
     salary: foundJob.salary, url: foundJob.url, aiSummary: foundJob.aiSummary, notes: foundJob.notes, scoreRationale: prospectJob?.scoreRationale,
   });
 

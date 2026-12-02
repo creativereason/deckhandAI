@@ -134,7 +134,7 @@ function JobCard({ job, scoring, history }: { job: PendingJob; scoring: boolean;
         </Section>
       )}
       <div>
-        <AskAIButton onClick={() => assistant.ask(pursuePrompt(job), { send: true, context: { label: jobContextLabel(job), text: jobContext({ company: job.company, role: job.role, section: "pending (inbox, not yet on the board)", fit: job.fit, type: job.scrapeGroup, salary: job.salary, url: job.url, aiSummary: job.aiSummary, notes: job.notes, scoreRationale: job.scoreRationale }) } })}>Ask about this job</AskAIButton>
+        <AskAIButton onClick={() => assistant.ask(pursuePrompt(job), { send: true, context: { label: jobContextLabel(job), text: jobContext({ id: job.id, company: job.company, role: job.role, section: "pending (inbox, not yet on the board)", fit: job.fit, type: job.scrapeGroup, salary: job.salary, url: job.url, aiSummary: job.aiSummary, notes: job.notes, scoreRationale: job.scoreRationale }) } })}>Ask about this job</AskAIButton>
       </div>
     </div>
   );

@@ -4,26 +4,16 @@
 import type { JobSection } from "@/lib/jobs";
 import { jobToRow, rowsToJobsData, type JobRow } from "@/lib/jobs-mapping";
 import type { ExistingJob, JobRowStore } from "@/lib/supabase-jobs";
+import { AmbiguousJobError, findOne, type JobCandidate, type JobRef } from "@/lib/job-match";
+
+export { AmbiguousJobError, type JobRef };
 
 type Job = Record<string, unknown>;
-
-/** Identify a job by id, or by section + company + role for callers that predate ids. */
-export interface JobRef {
-  id?: string;
-  section?: JobSection;
-  company?: string;
-  role?: string;
-}
 
 export interface FoundJob {
   id: string;
   section: JobSection;
   job: Job;
-}
-
-function matches(row: JobRow, ref: JobRef): boolean {
-  if (ref.id) return row.id === ref.id;
-  return row.section === ref.section && row.company === ref.company && row.role === ref.role;
 }
 
 function toJob(row: JobRow): Job {
@@ -37,14 +27,19 @@ function frontPosition(rows: JobRow[], section: JobSection): number {
 }
 
 export async function getJobIn(store: JobRowStore, ref: JobRef): Promise<FoundJob | undefined> {
-  const row = (await store.selectAll()).find((r) => matches(r, ref));
+  const row = findOne(await store.selectAll(), ref);
   return row && { id: row.id, section: row.section, job: toJob(row) };
+}
+
+function withoutId(job: Job): Job {
+  const { id: _ignored, ...rest } = job;
+  return rest;
 }
 
 /** Adds at the front of the section (the board's unshift) and returns the new id. */
 export async function addJobTo(store: JobRowStore, section: JobSection, job: Job): Promise<string> {
   const position = frontPosition(await store.selectAll(), section);
-  const row = jobToRow(section, job, { position, newId: () => crypto.randomUUID() });
+  const row = jobToRow(section, withoutId(job), { position, newId: () => crypto.randomUUID() });
   await store.insert([row]);
   return row.id;
 }
@@ -53,7 +48,7 @@ export async function addJobTo(store: JobRowStore, section: JobSection, job: Job
 export async function addJobsTo(store: JobRowStore, section: JobSection, jobs: Job[]): Promise<string[]> {
   if (!jobs.length) return [];
   const start = frontPosition(await store.selectAll(), section);
-  const rows = jobs.map((job, i) => jobToRow(section, job, { position: start - i, newId: () => crypto.randomUUID() }));
+  const rows = jobs.map((job, i) => jobToRow(section, withoutId(job), { position: start - i, newId: () => crypto.randomUUID() }));
   await store.insert(rows);
   return rows.map((row) => row.id);
 }
@@ -64,7 +59,7 @@ export async function addJobsTo(store: JobRowStore, section: JobSection, jobs: J
  */
 export async function saveJobIn(store: JobRowStore, ref: JobRef, next: { section: JobSection; job: Job }): Promise<boolean> {
   const rows = await store.selectAll();
-  const current = rows.find((r) => matches(r, ref));
+  const current = findOne(rows, ref);
   if (!current) return false;
   const moved = next.section !== current.section;
   const position = moved ? frontPosition(rows, next.section) : current.position;
@@ -75,7 +70,7 @@ export async function saveJobIn(store: JobRowStore, ref: JobRef, next: { section
 
 /** Soft-deletes one job. Returns false when it does not exist. */
 export async function archiveJobIn(store: JobRowStore, ref: JobRef): Promise<boolean> {
-  const row = (await store.selectAll()).find((r) => matches(r, ref));
+  const row = findOne(await store.selectAll(), ref);
   if (!row) return false;
   await store.softDelete([row.id]);
   return true;
@@ -91,9 +86,28 @@ export interface JobPatch {
   updates: Job;
 }
 
+export type AmbiguousTarget = JobRef & { matches: JobCandidate[] };
+
 export interface BatchResult {
   updated: number;
   notFound: JobRef[];
+  /** Names that more than one job answers to, with those jobs. Nothing was changed for them. */
+  ambiguous: AmbiguousTarget[];
+}
+
+type Skipped = Pick<BatchResult, "notFound" | "ambiguous">;
+
+/** The job a patch means. When there is not exactly one, records why in `skipped`. */
+export function resolveTarget<T extends Parameters<typeof findOne>[0][number]>(jobs: T[], target: JobRef, skipped: Skipped): T | undefined {
+  try {
+    const job = findOne(jobs, target);
+    if (!job) skipped.notFound.push(target);
+    return job;
+  } catch (err) {
+    if (!(err instanceof AmbiguousJobError)) throw err;
+    skipped.ambiguous.push({ ...target, matches: err.matches });
+    return undefined;
+  }
 }
 
 /**
@@ -105,14 +119,13 @@ export interface BatchResult {
 export async function patchJobsIn(store: JobRowStore, patches: JobPatch[]): Promise<BatchResult> {
   const rows = await store.selectAll();
   const changed: JobRow[] = [];
-  const notFound: JobRef[] = [];
+  const skipped: Skipped = { notFound: [], ambiguous: [] };
   for (const { target, updates } of patches) {
-    const row = rows.find((r) => matches(r, target));
-    if (!row) notFound.push(target);
-    else changed.push(jobToRow(row.section, { ...toJob(row), ...updates, id: row.id }, { position: row.position, newId: () => row.id }));
+    const row = resolveTarget(rows, target, skipped);
+    if (row) changed.push(jobToRow(row.section, { ...toJob(row), ...updates, id: row.id }, { position: row.position, newId: () => row.id }));
   }
   if (changed.length) await store.update(changed);
-  return { updated: changed.length, notFound };
+  return { updated: changed.length, ...skipped };
 }
 
 /** The same updates for every target. */

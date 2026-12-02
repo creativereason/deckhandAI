@@ -33,9 +33,7 @@ interface Props {
   onOpen?: (job: PendingJob) => void;
 }
 
-function jobKey(j: PendingJob) {
-  return `${j.company}|${j.role}`;
-}
+const rowKey = (j: PendingJob) => j.id ?? `${j.company}|${j.role}`;
 
 function FitSelector({ company, score, onFit }: { company: string; score: ScoreState; onFit: (f: JobFit) => void }) {
   return <SegmentedControl<JobFit> label={`Fit for ${company}`} value={score.fit} onChange={onFit} options={FIT_OPTIONS} />;
@@ -56,21 +54,21 @@ export default function ScrapeReviewQueue({ pending, onUpdate, onOpen }: Props) 
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
   const batchScoring = useScorePending(pending, onUpdate);
 
-  const visible = pending.filter((j) => !dismissed.has(jobKey(j)));
+  const visible = pending.filter((j) => !dismissed.has(rowKey(j)));
   if (visible.length === 0) return null;
 
   function getScore(j: PendingJob): ScoreState {
-    const k = jobKey(j);
+    const k = rowKey(j);
     if (scores[k]) return scores[k];
     return { fit: j.fit ?? "good", notes: "", rationale: j.scoreRationale ?? "", scoring: batchScoring && !j.scoreRationale };
   }
 
   function patchScore(j: PendingJob, patch: Partial<ScoreState>) {
-    setScores((prev) => ({ ...prev, [jobKey(j)]: { ...getScore(j), ...prev[jobKey(j)], ...patch } }));
+    setScores((prev) => ({ ...prev, [rowKey(j)]: { ...getScore(j), ...prev[rowKey(j)], ...patch } }));
   }
 
   async function act(j: PendingJob, action: "approve" | "reject") {
-    const k = jobKey(j);
+    const k = rowKey(j);
     setBusy((b) => ({ ...b, [k]: true }));
     try {
       const score = getScore(j);
@@ -106,10 +104,10 @@ export default function ScrapeReviewQueue({ pending, onUpdate, onOpen }: Props) 
       <ListGroup className="rounded-none border-x-0 border-b-0">
         {visible.map((j) => {
           const score = getScore(j);
-          const loading = !!busy[jobKey(j)];
+          const loading = !!busy[rowKey(j)];
           return (
             <ListRow
-              key={jobKey(j)}
+              key={rowKey(j)}
               title={onOpen ? <button type="button" onClick={() => onOpen(j)} aria-label={`Review ${j.company}, ${j.role}`} className="font-medium text-foreground underline-offset-4 hover:underline">{j.company}</button> : j.company}
               meta={j.role}
               trailing={<Badge variant={groupBadgeVariant(j.scrapeGroup)}>{j.scrapeGroup}</Badge>}

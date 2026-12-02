@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DELETE, PATCH, POST } from "@/app/api/jobs/route";
-import { addJob, archiveJob, getJob, saveJob } from "@/lib/jobs-repository";
+import { addJob, archiveJob, getJob, readJobs, saveJob } from "@/lib/jobs-repository";
 import { generateAiSummary } from "@/lib/job-summary-server";
 
 vi.mock("@/lib/jobs-repository", () => ({
@@ -44,6 +44,7 @@ const prospectJob = { company: "Acme", role: "Designer", fit: "good", salary: ""
 
 beforeEach(() => {
   [addJob, getJob, saveJob, archiveJob].forEach((fn) => vi.mocked(fn).mockReset());
+  vi.mocked(readJobs).mockReset().mockResolvedValue({ applied: [], prospect: [], local: [], staffing: [], passed: [], pending: [] });
   vi.mocked(getJob).mockResolvedValue({ id: "job-1", section: "prospect", job: { ...prospectJob } });
   vi.mocked(saveJob).mockResolvedValue(true);
   vi.mocked(archiveJob).mockResolvedValue(true);

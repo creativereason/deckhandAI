@@ -55,4 +55,21 @@ describe("buildNeedsYou", () => {
     const items = buildNeedsYou({ ...empty(), prospect: [prospect({ fit: "strong", isNew: true }), prospect({ fit: "strong" }), prospect({ fit: "good", isNew: true })] }, NOW);
     expect(items.map((i) => i.kind)).toEqual(["strong-fit"]);
   });
+  // B — duplicate company+role openings must not collide on React keys
+  it("gives duplicate company+role jobs distinct item ids when they carry job ids", () => {
+    const jobs: JobsData = {
+      ...empty(),
+      applied: [
+        applied({ id: "o1", status: "offer" }), applied({ id: "o2", status: "offer" }),
+        applied({ id: "i1", status: "interview" }), applied({ id: "i2", status: "interview" }),
+        applied({ id: "s1", status: "applied", date: "2026-10-01" }), applied({ id: "s2", status: "applied", date: "2026-10-01" }),
+      ],
+      prospect: [prospect({ id: "p1", fit: "strong", isNew: true }), prospect({ id: "p2", fit: "strong", isNew: true })],
+    };
+
+    const ids = buildNeedsYou(jobs, NOW).map((item) => item.id);
+
+    expect(ids).toHaveLength(8);
+    expect(new Set(ids).size).toBe(8);
+  });
 });
