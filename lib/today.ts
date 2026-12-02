@@ -37,6 +37,9 @@ function daysSince(date: string, now: Date): number | null {
   return Number.isNaN(t) ? null : Math.floor((now.getTime() - t) / DAY_MS);
 }
 
+const itemId = (kind: string, j: { id?: string; company: string; role: string }) =>
+  `${kind}-${j.id ?? `${j.company}-${j.role}`}`;
+
 export function buildNeedsYou(jobs: JobsData, now: Date): NeedsYouItem[] {
   const items: NeedsYouItem[] = [];
   const pending = (jobs.pending ?? []).length;
@@ -44,17 +47,17 @@ export function buildNeedsYou(jobs: JobsData, now: Date): NeedsYouItem[] {
     items.push({ kind: "inbox", id: "inbox", title: `${pending} new ${pending === 1 ? "job" : "jobs"} to triage`, detail: "From scrapes and agents", prompt: "Which of my pending jobs look most promising, and why?" });
   }
   for (const j of jobs.applied.filter((a) => a.status === "offer")) {
-    items.push({ kind: "offer", id: `offer-${j.company}-${j.role}`, title: `${j.company} offer is open`, detail: j.role, job: { id: j.id, company: j.company, role: j.role, section: "applied" }, prompt: `I have an offer from ${j.company} for ${j.role}. Help me think through negotiating it.` });
+    items.push({ kind: "offer", id: itemId("offer", j), title: `${j.company} offer is open`, detail: j.role, job: { id: j.id, company: j.company, role: j.role, section: "applied" }, prompt: `I have an offer from ${j.company} for ${j.role}. Help me think through negotiating it.` });
   }
   for (const j of jobs.applied.filter((a) => a.status === "interview").slice(0, MAX_ITEMS_PER_KIND)) {
-    items.push({ kind: "interview", id: `interview-${j.company}-${j.role}`, title: `Prepare for ${j.company}`, detail: j.role, job: { id: j.id, company: j.company, role: j.role, section: "applied" }, prompt: `Prep me for my ${j.company} interview for ${j.role}: likely questions and what to ask them.` });
+    items.push({ kind: "interview", id: itemId("interview", j), title: `Prepare for ${j.company}`, detail: j.role, job: { id: j.id, company: j.company, role: j.role, section: "applied" }, prompt: `Prep me for my ${j.company} interview for ${j.role}: likely questions and what to ask them.` });
   }
   for (const j of jobs.prospect.filter((p) => p.isNew && p.fit === "strong").slice(0, MAX_ITEMS_PER_KIND)) {
-    items.push({ kind: "strong-fit", id: `strong-${j.company}-${j.role}`, title: `New strong fit: ${j.company}`, detail: j.role, job: { id: j.id, company: j.company, role: j.role, section: "prospect" }, prompt: `Should I apply to ${j.role} at ${j.company}? What should my angle be?` });
+    items.push({ kind: "strong-fit", id: itemId("strong", j), title: `New strong fit: ${j.company}`, detail: j.role, job: { id: j.id, company: j.company, role: j.role, section: "prospect" }, prompt: `Should I apply to ${j.role} at ${j.company}? What should my angle be?` });
   }
   const stale = jobs.applied.filter((a) => a.status === "applied" && !a.isGhost && (daysSince(a.date, now) ?? 0) > STALE_AFTER_DAYS).slice(0, MAX_ITEMS_PER_KIND);
   for (const j of stale) {
-    items.push({ kind: "stale", id: `stale-${j.company}-${j.role}`, title: `No news from ${j.company}`, detail: `Applied ${daysSince(j.date, now)} days ago`, job: { id: j.id, company: j.company, role: j.role, section: "applied" }, prompt: `I applied to ${j.company} for ${j.role} ${daysSince(j.date, now)} days ago with no reply. Draft a short follow-up.` });
+    items.push({ kind: "stale", id: itemId("stale", j), title: `No news from ${j.company}`, detail: `Applied ${daysSince(j.date, now)} days ago`, job: { id: j.id, company: j.company, role: j.role, section: "applied" }, prompt: `I applied to ${j.company} for ${j.role} ${daysSince(j.date, now)} days ago with no reply. Draft a short follow-up.` });
   }
   return items;
 }

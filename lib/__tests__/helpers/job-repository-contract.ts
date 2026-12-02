@@ -253,6 +253,19 @@ export function describeJobRepositoryContract(name: string, make: () => Contract
 
         expect((error as AmbiguousJobError).matches.map((m) => m.id)).toEqual(ids);
       });
+
+      it("requires section to match when both id and section are given", async () => {
+        const { repo, ids } = await twins();
+        const wrongSection = { id: ids[1], section: "passed" as const };
+
+        expect(await repo.get(wrongSection)).toBeUndefined();
+        expect(await repo.save(wrongSection, { section: "passed", job: prospect("Twin") })).toBe(false);
+        expect(await repo.archive(wrongSection)).toBe(false);
+        expect(await repo.patch([{ target: wrongSection, updates: { notes: "wrong" } }])).toEqual({
+          updated: 0, notFound: [wrongSection], ambiguous: [],
+        });
+        expect(await notes(repo)).toEqual(["first", "second"]);
+      });
     });
 
     it("returns the new job's id from add, and finds the job by it", async () => {
@@ -262,6 +275,18 @@ export function describeJobRepositoryContract(name: string, make: () => Contract
 
       expect(id).toEqual(expect.any(String));
       expect((await repo.get({ id: id! }))?.job.role).toBe("A");
+    });
+
+    it("gives added jobs fresh ids even when the caller sends an id already in use", async () => {
+      const { repo } = make();
+      const taken = (await repo.add("prospect", prospect("Existing")))!;
+
+      const added = await repo.add("prospect", prospect("Single", { id: taken }));
+      await repo.addMany("prospect", [prospect("Batch", { id: taken })]);
+
+      const ids = ((await repo.readBoard()).prospect as unknown as Job[]).map((j) => j.id);
+      expect(added).not.toBe(taken);
+      expect(new Set(ids).size).toBe(3);
     });
   });
 }

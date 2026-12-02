@@ -5,7 +5,7 @@ import { addJob, archiveJob, getJob, readJobs, saveJob, updateJobs } from "@/lib
 import { readProfile } from "@/lib/profile-server";
 import { fetchJobDetails } from "@/lib/job-fetcher";
 import { findSameListing } from "@/lib/duplicate-listing";
-import { AmbiguousJobError } from "@/lib/job-match";
+import { AmbiguousJobError, toCandidate, type Identified, type JobRef } from "@/lib/job-match";
 import { generateAiSummary } from "@/lib/job-summary-server";
 import { searchWeb } from "@/lib/web-search";
 
@@ -91,7 +91,7 @@ export const ANTHROPIC_TOOLS = [
   },
   {
     name: "update_jobs",
-    description: "Apply the same field updates to several jobs in one section in a single step. Use this instead of calling update_job repeatedly whenever more than one job needs the same change, for example marking many applied jobs declined. Returns how many were updated and which were not found.",
+    description: "Apply the same field updates to several jobs in one section in a single step. Use this instead of calling update_job repeatedly whenever more than one job needs the same change, for example marking many applied jobs declined. Returns how many were updated, which were not found, and any ambiguous names with candidate ids.",
     input_schema: {
       type: "object",
       properties: {
@@ -275,16 +275,28 @@ async function addJobTool(input: Record<string, unknown>): Promise<string> {
     });
   }
   const id = await addJob(sec, job);
-  return JSON.stringify({ ok: true, added: job, detailUrl: detailHrefFor(sec, { ...job, id }) });
+  const added = id ? { ...job, id } : job;
+  return JSON.stringify({ ok: true, added, detailUrl: detailHrefFor(sec, added) });
 }
 
 async function updateJobTool(input: Record<string, unknown>): Promise<string> {
   const { updates, ...ref } = input as unknown as JobArgs & { updates: Record<string, unknown> };
   const found = await getJob(ref);
   if (!found) return JSON.stringify({ error: "Job not found" });
-  const updated = { ...found.job, ...updates };
+  const updated = { ...found.job, ...updates, id: found.id };
   await saveJob(ref, { section: found.section, job: updated });
   return JSON.stringify({ ok: true, updated });
+}
+
+async function ambiguousWithMatches(section: JobSection, refs: JobRef[]) {
+  if (!refs.length) return [];
+  const jobs = (await readJobs())[section] as unknown as AnyJob[];
+  return refs.map(({ id, company, role }) => ({
+    id, company, role,
+    matches: jobs
+      .filter((j) => j.company === company && j.role === role)
+      .map((j) => toCandidate({ ...(j as unknown as Identified), section })),
+  }));
 }
 
 async function updateJobsTool(input: Record<string, unknown>): Promise<string> {
@@ -295,8 +307,8 @@ async function updateJobsTool(input: Record<string, unknown>): Promise<string> {
   };
   const refs = targets.map(({ id, company, role }) => ({ id, section, company, role }));
   const { updated, notFound, ambiguous } = await updateJobs({ targets: refs, updates });
-  const named = (list: typeof notFound) => list.map(({ id, company, role }) => ({ id, company, role }));
-  return JSON.stringify({ ok: true, updated, notFound: named(notFound), ambiguous: named(ambiguous) });
+  const named = notFound.map(({ id, company, role }) => ({ id, company, role }));
+  return JSON.stringify({ ok: true, updated, notFound: named, ambiguous: await ambiguousWithMatches(section, ambiguous) });
 }
 
 async function moveJobTool(input: Record<string, unknown>): Promise<string> {
@@ -319,7 +331,6 @@ async function flagGhostTool(input: Record<string, unknown>): Promise<string> {
   const id = typeof input.id === "string" ? input.id : undefined;
   const ref = { id, section: "applied" as const, company: String(input.company), role: String(input.role) };
   const found = await getJob(ref);
-  // An id is found wherever the job is, so check it really is an application.
   if (found?.section !== "applied") return JSON.stringify({ error: "Not found in applied section" });
   await saveJob(ref, { section: "applied", job: { ...found.job, isGhost: true } });
   return JSON.stringify({ ok: true });

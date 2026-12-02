@@ -105,13 +105,4 @@ describe("JSON file job ids", () => {
     expect(read[0]).toBe("copied");
     expect(read[1]).not.toBe("copied");
   });
-
-  it("gives an added job a fresh id even when the caller sends one already in use", async () => {
-    const { repo } = fileBacked(legacy());
-    const [taken] = ids(await repo.readBoard());
-
-    const id = await repo.add("prospect", { company: "Other", role: "B", id: taken });
-
-    expect(id).not.toBe(taken);
-  });
 });

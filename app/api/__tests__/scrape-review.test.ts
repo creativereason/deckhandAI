@@ -84,6 +84,15 @@ describe("POST /api/scrape/review", () => {
     expect(response.status).toBe(404);
     expect(saveJob).not.toHaveBeenCalled();
   });
+
+  it("returns 404 and writes nothing when the id belongs to a job outside pending", async () => {
+    vi.mocked(getJob).mockResolvedValue({ id: "p1", section: "applied", job: { company: "Acme", role: "Designer", status: "interview" } });
+
+    const response = await call(POST, "POST", { id: "p1", company: "Acme", role: "Designer", action: "reject" });
+
+    expect(response.status).toBe(404);
+    expect(saveJob).not.toHaveBeenCalled();
+  });
 });
 
 describe("DELETE /api/scrape/review", () => {

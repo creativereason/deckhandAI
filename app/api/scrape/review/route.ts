@@ -46,7 +46,7 @@ async function review(req: NextRequest) {
 
   const ref = { id, section: "pending" as const, company, role };
   const found = await getJob(ref);
-  if (!found) return NextResponse.json({ error: "Pending job not found" }, { status: 404 });
+  if (found?.section !== "pending") return NextResponse.json({ error: "Pending job not found" }, { status: 404 });
 
   const pending = found.job as unknown as PendingJob;
   const approved = action === "approve";

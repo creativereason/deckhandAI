@@ -22,20 +22,22 @@ export interface Identified {
 
 export type JobCandidate = Required<Pick<Identified, "id" | "section" | "company" | "role">> & { url: string; salary: string };
 
+export function toCandidate({ id, section, company, role, url, salary }: Identified): JobCandidate {
+  return { id: id ?? "", section, company, role, url: url ?? "", salary: salary ?? "" };
+}
+
 export class AmbiguousJobError extends Error {
   readonly matches: JobCandidate[];
 
   constructor(matches: Identified[]) {
     super(`${matches.length} jobs match ${matches[0].company} / ${matches[0].role}. Name one by id.`);
     this.name = "AmbiguousJobError";
-    this.matches = matches.map(({ id, section, company, role, url, salary }) => ({
-      id: id ?? "", section, company, role, url: url ?? "", salary: salary ?? "",
-    }));
+    this.matches = matches.map(toCandidate);
   }
 }
 
 function answersTo(job: Identified, ref: JobRef): boolean {
-  if (ref.id) return job.id === ref.id;
+  if (ref.id) return job.id === ref.id && (!ref.section || job.section === ref.section);
   return job.section === ref.section && job.company === ref.company && job.role === ref.role;
 }
 

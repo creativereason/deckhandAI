@@ -31,10 +31,15 @@ export async function getJobIn(store: JobRowStore, ref: JobRef): Promise<FoundJo
   return row && { id: row.id, section: row.section, job: toJob(row) };
 }
 
+function withoutId(job: Job): Job {
+  const { id: _ignored, ...rest } = job;
+  return rest;
+}
+
 /** Adds at the front of the section (the board's unshift) and returns the new id. */
 export async function addJobTo(store: JobRowStore, section: JobSection, job: Job): Promise<string> {
   const position = frontPosition(await store.selectAll(), section);
-  const row = jobToRow(section, job, { position, newId: () => crypto.randomUUID() });
+  const row = jobToRow(section, withoutId(job), { position, newId: () => crypto.randomUUID() });
   await store.insert([row]);
   return row.id;
 }
@@ -43,7 +48,7 @@ export async function addJobTo(store: JobRowStore, section: JobSection, job: Job
 export async function addJobsTo(store: JobRowStore, section: JobSection, jobs: Job[]): Promise<string[]> {
   if (!jobs.length) return [];
   const start = frontPosition(await store.selectAll(), section);
-  const rows = jobs.map((job, i) => jobToRow(section, job, { position: start - i, newId: () => crypto.randomUUID() }));
+  const rows = jobs.map((job, i) => jobToRow(section, withoutId(job), { position: start - i, newId: () => crypto.randomUUID() }));
   await store.insert(rows);
   return rows.map((row) => row.id);
 }

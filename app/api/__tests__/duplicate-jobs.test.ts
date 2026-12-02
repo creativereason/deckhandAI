@@ -96,6 +96,16 @@ describe("/api/scrape/review with duplicate inbox jobs", () => {
     expect((await send(handler, method, body)).status).toBe(409);
     expect(await notes("pending")).toEqual(["one", "two"]);
   });
+
+  it("refuses to review or dismiss an id that lives outside pending, leaving that job intact", async () => {
+    const id = await secondId("prospect");
+
+    expect((await send(REVIEW, "POST", { ...named, id, action: "reject" })).status).toBe(404);
+    await send(DISMISS, "DELETE", { ...named, id });
+
+    expect(await notes("prospect")).toEqual(["first", "second"]);
+    expect(await notes("passed")).toEqual([]);
+  });
 });
 
 describe("chat tools with duplicate jobs", () => {
@@ -113,19 +123,48 @@ describe("chat tools with duplicate jobs", () => {
     expect(await notes("prospect")).toEqual(["first", "second"]);
   });
 
-  it("update_job changes only the job whose id was given", async () => {
-    await run("update_job", { ...byName, id: await secondId("prospect"), updates: { notes: "x" } });
+  it("update_job changes only the job whose id was given and keeps its id in the reply", async () => {
+    const id = await secondId("prospect");
 
+    const result = await run("update_job", { ...byName, id, updates: { notes: "x", id: "hijack" } });
+
+    expect(result.updated.id).toBe(id);
     expect(await notes("prospect")).toEqual(["first", "x"]);
   });
 
-  it("update_jobs reports an ambiguous name and applies an id", async () => {
-    const id = await secondId("prospect");
+  it("update_jobs reports an ambiguous name with candidate ids and applies an id", async () => {
+    const allIds = (await board()).prospect.map((j) => j.id);
+    const id = allIds[1]!;
 
     const result = await run("update_jobs", { section: "prospect", jobs: [{ company: "Acme", role: "Designer" }, { id, company: "Acme", role: "Designer" }], updates: { notes: "x" } });
 
     expect(result).toMatchObject({ updated: 1, ambiguous: [{ company: "Acme", role: "Designer" }] });
+    expect(result.ambiguous[0].matches.map((m: { id: string }) => m.id)).toEqual(allIds);
     expect(await notes("prospect")).toEqual(["first", "x"]);
+  });
+
+  it("update_jobs reports an id from another section as not found and leaves it untouched", async () => {
+    const pendingId = await secondId("pending");
+
+    const result = await run("update_jobs", {
+      section: "prospect",
+      jobs: [{ id: pendingId, company: "Acme", role: "Designer" }],
+      updates: { notes: "wrong" },
+    });
+
+    expect(result).toMatchObject({ updated: 0, notFound: [{ id: pendingId, company: "Acme", role: "Designer" }] });
+    expect(await notes("pending")).toEqual(["one", "two"]);
+  });
+
+  it.each([
+    ["update_job", (id: string) => ({ section: "applied", id, company: "Acme", role: "Designer", updates: { status: "declined" } })],
+    ["move_job", (id: string) => ({ from_section: "applied", to_section: "passed", id, company: "Acme", role: "Designer" })],
+    ["delete_job", (id: string) => ({ section: "applied", id, company: "Acme", role: "Designer" })],
+  ])("%s refuses an id that lives in another section", async (name, makeInput) => {
+    const result = await run(name, makeInput(await secondId("prospect")));
+
+    expect(result.error).toMatch(/not found/i);
+    expect(await notes("prospect")).toEqual(["first", "second"]);
   });
 
   it("move_job moves only the job whose id was given", async () => {
@@ -162,6 +201,14 @@ describe("chat tools with duplicate jobs", () => {
 
     expect(result.error).toMatch(/already tracked/i);
     expect(await notes("prospect")).toHaveLength(2);
+  });
+
+  it("add_job returns the new job's id on the added object", async () => {
+    const result = await run("add_job", { section: "prospect", company: "Acme", role: "Designer", fit: "good", url: "https://x.test/new" });
+
+    expect(result.ok).toBe(true);
+    expect(result.added.id).toEqual(expect.any(String));
+    expect(result.added.id).toBe(new URL(result.detailUrl, "http://x").searchParams.get("id"));
   });
 
   it("offers an id on every tool that changes a job", async () => {
