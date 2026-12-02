@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { JobFit, JobSection, PendingJob, ProspectJob } from "@/lib/jobs";
 import { archiveJob, getJob, saveJob } from "@/lib/jobs-repository";
+import { ambiguousJobResponse } from "@/lib/job-http";
 
 interface ReviewBody {
   id?: string;
@@ -35,7 +36,7 @@ function rejectedJob(pending: PendingJob) {
   };
 }
 
-export async function POST(req: NextRequest) {
+async function review(req: NextRequest) {
   const body = await req.json().catch(() => ({})) as ReviewBody;
   const { id, company, role, action } = body;
 
@@ -56,7 +57,7 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({ ok: true, action, section: pending.scrapeGroup });
 }
 
-export async function DELETE(req: NextRequest) {
+async function dismiss(req: NextRequest) {
   const { id, company, role } = await req.json().catch(() => ({})) as { id?: string; company?: string; role?: string };
 
   if (!company || !role) {
@@ -66,3 +67,17 @@ export async function DELETE(req: NextRequest) {
   await archiveJob({ id, section: "pending", company, role });
   return NextResponse.json({ ok: true });
 }
+
+/** Answers a name that several inbox jobs share with a 409; anything else still throws. */
+async function refusingAmbiguity(handler: (req: NextRequest) => Promise<NextResponse>, req: NextRequest) {
+  try {
+    return await handler(req);
+  } catch (err) {
+    const response = ambiguousJobResponse(err);
+    if (response) return response;
+    throw err;
+  }
+}
+
+export const POST = (req: NextRequest) => refusingAmbiguity(review, req);
+export const DELETE = (req: NextRequest) => refusingAmbiguity(dismiss, req);

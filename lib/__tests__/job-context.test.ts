@@ -29,3 +29,10 @@ describe("jobContextLabel", () => {
     expect(jobContextLabel({ company: "Acme", role: "Lead" })).toBe("Acme · Lead");
   });
 });
+
+describe("jobContext id", () => {
+  // I — the assistant needs the id to change this job and not another with the same name
+  it("includes the id when the job has one", () => {
+    expect(jobContext({ id: "j1", company: "Acme", role: "Lead" })).toContain("\nID: j1");
+  });
+});

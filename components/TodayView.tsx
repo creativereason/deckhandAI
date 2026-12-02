@@ -48,8 +48,8 @@ function subjectFor(jobs: JobsData, item: NeedsYouItem): { text: string; label: 
   if (!item.job) return undefined;
   const { id, company, role, section } = item.job;
   const found = (jobs[section] ?? []).find((j) => (id ? j.id === id : j.company === company && j.role === role));
-  const f = (found ?? {}) as { status?: string; date?: string; fit?: string; salary?: string; url?: string; aiSummary?: string; notes?: string; scoreRationale?: string };
-  return { label: jobContextLabel({ company, role }), text: jobContext({ company, role, section, status: f.status, applied: f.date, fit: f.fit, salary: f.salary, url: f.url, aiSummary: f.aiSummary, notes: f.notes, scoreRationale: f.scoreRationale }) };
+  const f = (found ?? {}) as { id?: string; status?: string; date?: string; fit?: string; salary?: string; url?: string; aiSummary?: string; notes?: string; scoreRationale?: string };
+  return { label: jobContextLabel({ company, role }), text: jobContext({ id: f.id, company, role, section, status: f.status, applied: f.date, fit: f.fit, salary: f.salary, url: f.url, aiSummary: f.aiSummary, notes: f.notes, scoreRationale: f.scoreRationale }) };
 }
 
 function NeedsYou({ jobs, items, onInbox }: { jobs: JobsData; items: NeedsYouItem[]; onInbox: () => void }) {

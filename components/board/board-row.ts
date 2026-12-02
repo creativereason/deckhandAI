@@ -57,7 +57,7 @@ export function rowContext(row: BoardRow): { text: string; label: string } {
   return {
     label: jobContextLabel(row),
     text: jobContext({
-      company: row.company, role: row.role, section: row.section, status: row.status, fit: row.fit, type: row.type,
+      id: row.id, company: row.company, role: row.role, section: row.section, status: row.status, fit: row.fit, type: row.type,
       salary: row.salary, url: row.url, applied: row.date, aiSummary: row.summary && row.summary !== job.notes ? row.summary : undefined,
       notes: job.notes, scoreRationale: row.rationale,
     }),

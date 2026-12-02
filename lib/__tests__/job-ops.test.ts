@@ -157,7 +157,7 @@ describe("updateJobsIn", () => {
 
     const result = await updateJobsIn(store, { targets: [ref("A"), ref("B")], updates: { status: "declined" } });
 
-    expect(result).toEqual({ updated: 2, notFound: [] });
+    expect(result).toEqual({ updated: 2, notFound: [], ambiguous: [] });
     expect((await readJobsFrom(store)).applied.map((j) => (j as { status: string }).status)).toEqual(["declined", "declined"]);
   });
 
@@ -177,7 +177,7 @@ describe("updateJobsIn", () => {
 
     const result = await updateJobsIn(store, { targets: [ref("A"), ref("Missing")], updates: { notes: "x" } });
 
-    expect(result).toEqual({ updated: 1, notFound: [ref("Missing")] });
+    expect(result).toEqual({ updated: 1, notFound: [ref("Missing")], ambiguous: [] });
   });
 
   it("writes nothing when no target matches", async () => {
@@ -203,7 +203,7 @@ describe("patchJobsIn", () => {
       { target: ref("B"), updates: { fit: "weak" } },
     ]);
 
-    expect(result).toEqual({ updated: 2, notFound: [] });
+    expect(result).toEqual({ updated: 2, notFound: [], ambiguous: [] });
     expect(writes).toEqual([{ op: "update", ids }]);
     expect((await readJobsFrom(store)).pending.map((j) => (j as { fit?: string }).fit)).toEqual(["strong", "weak"]);
   });
@@ -225,14 +225,14 @@ describe("patchJobsIn", () => {
 
     const result = await patchJobsIn(store, [{ target: ref("Nope"), updates: { fit: "good" } }]);
 
-    expect(result).toEqual({ updated: 0, notFound: [ref("Nope")] });
+    expect(result).toEqual({ updated: 0, notFound: [ref("Nope")], ambiguous: [] });
     expect(writes).toEqual([]);
   });
 
   it("does nothing for an empty list", async () => {
     const { store, writes } = seeded({});
 
-    expect(await patchJobsIn(store, [])).toEqual({ updated: 0, notFound: [] });
+    expect(await patchJobsIn(store, [])).toEqual({ updated: 0, notFound: [], ambiguous: [] });
     expect(writes).toEqual([]);
   });
 });

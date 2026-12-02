@@ -15,7 +15,7 @@ const board = (list: PendingJob[]): JobsData => ({ applied: [], prospect: [], lo
 beforeEach(() => {
   vi.mocked(readJobs).mockReset();
   vi.mocked(patchJobs).mockReset();
-  vi.mocked(patchJobs).mockResolvedValue({ updated: 0, notFound: [] });
+  vi.mocked(patchJobs).mockResolvedValue({ updated: 0, notFound: [], ambiguous: [] });
   vi.mocked(scoreNewPendingJobs).mockReset();
 });
 

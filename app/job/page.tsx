@@ -588,7 +588,7 @@ function JobDetailContent() {
   }
 
   const jobContextText = jobContext({
-    company, role, section, status: appliedJob?.status, applied: appliedJob?.date, fit: prospectJob?.fit, type: effectiveType,
+    id: foundJob.id, company, role, section, status: appliedJob?.status, applied: appliedJob?.date, fit: prospectJob?.fit, type: effectiveType,
     salary: foundJob.salary, url: foundJob.url, aiSummary: foundJob.aiSummary, notes: foundJob.notes, scoreRationale: prospectJob?.scoreRationale,
   });
 

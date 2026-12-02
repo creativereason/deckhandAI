@@ -4,10 +4,17 @@ import { normalizeForSection } from "@/lib/job-normalize";
 import { addJob, archiveJob, getJob, readJobs, saveJob, updateJobs } from "@/lib/jobs-repository";
 import { readProfile } from "@/lib/profile-server";
 import { fetchJobDetails } from "@/lib/job-fetcher";
+import { findSameListing } from "@/lib/duplicate-listing";
+import { AmbiguousJobError } from "@/lib/job-match";
 import { generateAiSummary } from "@/lib/job-summary-server";
 import { searchWeb } from "@/lib/web-search";
 
 // ─── Anthropic tool definitions ───────────────────────────────────────────────
+
+const JOB_ID = {
+  type: "string",
+  description: "The job's id from list_jobs or the job context. Always pass it when known: several jobs can share a company and role, and only the id says which one.",
+};
 
 export const ANTHROPIC_TOOLS = [
   {
@@ -71,6 +78,7 @@ export const ANTHROPIC_TOOLS = [
           type: "string",
           enum: ["applied", "prospect", "local", "staffing", "passed", "pending"],
         },
+        id: JOB_ID,
         company: { type: "string" },
         role: { type: "string" },
         updates: {
@@ -93,10 +101,10 @@ export const ANTHROPIC_TOOLS = [
         },
         jobs: {
           type: "array",
-          description: "The jobs to update, each identified by company and role exactly as returned by list_jobs.",
+          description: "The jobs to update, each identified by id, company and role exactly as returned by list_jobs.",
           items: {
             type: "object",
-            properties: { company: { type: "string" }, role: { type: "string" } },
+            properties: { id: JOB_ID, company: { type: "string" }, role: { type: "string" } },
             required: ["company", "role"],
           },
         },
@@ -122,6 +130,7 @@ export const ANTHROPIC_TOOLS = [
           type: "string",
           enum: ["applied", "prospect", "local", "staffing", "passed"],
         },
+        id: JOB_ID,
         company: { type: "string" },
         role: { type: "string" },
       },
@@ -134,6 +143,7 @@ export const ANTHROPIC_TOOLS = [
     input_schema: {
       type: "object",
       properties: {
+        id: JOB_ID,
         company: { type: "string" },
         role: { type: "string" },
       },
@@ -150,6 +160,7 @@ export const ANTHROPIC_TOOLS = [
           type: "string",
           enum: ["applied", "prospect", "local", "staffing", "passed", "pending"],
         },
+        id: JOB_ID,
         company: { type: "string" },
         role: { type: "string" },
       },
@@ -238,6 +249,7 @@ function detailHrefFor(section: JobSection, job: AnyJob): string {
 const SECTION_NAMES: JobSection[] = ["applied", "prospect", "local", "staffing", "passed", "pending"];
 
 interface JobArgs {
+  id?: string;
   section: JobSection;
   company: string;
   role: string;
@@ -248,6 +260,12 @@ async function addJobTool(input: Record<string, unknown>): Promise<string> {
   const sec = section as JobSection;
   if (!SECTION_NAMES.includes(sec)) return JSON.stringify({ error: `Unknown section: ${sec}` });
   const job = normalizeForSection(rest, sec);
+  const existing = findSameListing(await readJobs(), {
+    company: String(job.company ?? ""),
+    role: String(job.role ?? ""),
+    url: typeof job.url === "string" ? job.url : "",
+  });
+  if (existing) return JSON.stringify({ error: `This job is already tracked in ${existing.section}`, existing });
   if (!job.aiSummary) {
     job.aiSummary = await generateAiSummary({
       company: String(job.company ?? ""),
@@ -272,22 +290,24 @@ async function updateJobTool(input: Record<string, unknown>): Promise<string> {
 async function updateJobsTool(input: Record<string, unknown>): Promise<string> {
   const { section, jobs: targets, updates } = input as {
     section: JobSection;
-    jobs: { company: string; role: string }[];
+    jobs: { id?: string; company: string; role: string }[];
     updates: Record<string, unknown>;
   };
-  const refs = targets.map(({ company, role }) => ({ section, company, role }));
-  const { updated, notFound } = await updateJobs({ targets: refs, updates });
-  return JSON.stringify({ ok: true, updated, notFound: notFound.map(({ company, role }) => ({ company, role })) });
+  const refs = targets.map(({ id, company, role }) => ({ id, section, company, role }));
+  const { updated, notFound, ambiguous } = await updateJobs({ targets: refs, updates });
+  const named = (list: typeof notFound) => list.map(({ id, company, role }) => ({ id, company, role }));
+  return JSON.stringify({ ok: true, updated, notFound: named(notFound), ambiguous: named(ambiguous) });
 }
 
 async function moveJobTool(input: Record<string, unknown>): Promise<string> {
-  const { from_section, to_section, company, role } = input as {
+  const { id, from_section, to_section, company, role } = input as {
+    id?: string;
     from_section: JobSection;
     to_section: JobSection;
     company: string;
     role: string;
   };
-  const ref = { section: from_section, company, role };
+  const ref = { id, section: from_section, company, role };
   const found = await getJob(ref);
   if (!found) return JSON.stringify({ error: "Job not found" });
   const { isNew: _dropped, ...job } = found.job;
@@ -296,9 +316,11 @@ async function moveJobTool(input: Record<string, unknown>): Promise<string> {
 }
 
 async function flagGhostTool(input: Record<string, unknown>): Promise<string> {
-  const ref = { section: "applied" as const, company: String(input.company), role: String(input.role) };
+  const id = typeof input.id === "string" ? input.id : undefined;
+  const ref = { id, section: "applied" as const, company: String(input.company), role: String(input.role) };
   const found = await getJob(ref);
-  if (!found) return JSON.stringify({ error: "Not found in applied section" });
+  // An id is found wherever the job is, so check it really is an application.
+  if (found?.section !== "applied") return JSON.stringify({ error: "Not found in applied section" });
   await saveJob(ref, { section: "applied", job: { ...found.job, isGhost: true } });
   return JSON.stringify({ ok: true });
 }
@@ -347,7 +369,7 @@ export async function executeTool(
       case "detect_ghost_jobs": {
         const jobs = await readJobs();
         const today = new Date();
-        type GhostFlag = { section: string; company: string; role: string; reason: string; daysSince?: number };
+        type GhostFlag = { id?: string; section: string; company: string; role: string; reason: string; daysSince?: number };
         const flags: GhostFlag[] = [];
 
         // Stale applied jobs
@@ -360,11 +382,11 @@ export async function executeTool(
           const role = job.role as string;
 
           if (status === "applied" && days >= 90) {
-            flags.push({ section: "applied", company, role, reason: `No response in ${days} days — likely ghost`, daysSince: days });
+            flags.push({ id: job.id as string | undefined, section: "applied", company, role, reason: `No response in ${days} days — likely ghost`, daysSince: days });
           } else if (status === "applied" && days >= 60) {
-            flags.push({ section: "applied", company, role, reason: `No response in ${days} days — worth checking`, daysSince: days });
+            flags.push({ id: job.id as string | undefined, section: "applied", company, role, reason: `No response in ${days} days — worth checking`, daysSince: days });
           } else if ((status === "screening" || status === "interview") && days >= 30) {
-            flags.push({ section: "applied", company, role, reason: `Status stuck at "${status}" for ${days} days`, daysSince: days });
+            flags.push({ id: job.id as string | undefined, section: "applied", company, role, reason: `Status stuck at "${status}" for ${days} days`, daysSince: days });
           }
         }
 
@@ -381,6 +403,7 @@ export async function executeTool(
               );
               if (!alreadyFlagged) {
                 flags.push({
+                  id: job.id as string | undefined,
                   section: sec,
                   company: job.company as string,
                   role: job.role as string,
@@ -444,6 +467,8 @@ export async function executeTool(
         return JSON.stringify({ error: `Unknown tool: ${name}` });
     }
   } catch (err) {
+    // The candidates carry their ids, so the model can ask the user which one is meant.
+    if (err instanceof AmbiguousJobError) return JSON.stringify({ error: err.message.replace("Name one by id.", "Name one by id; ask the user which if unsure."), matches: err.matches });
     return JSON.stringify({ error: err instanceof Error ? err.message : String(err) });
   }
 }

@@ -3,16 +3,19 @@
 // shared suite in lib/__tests__/helpers/job-repository-contract.ts (Liskov).
 import type { JobSection, JobsData } from "@/lib/jobs";
 import {
-  addJobsTo, addJobTo, archiveJobIn, findExistingIn, getJobIn, patchJobsIn, saveJobIn,
+  addJobsTo, addJobTo, archiveJobIn, findExistingIn, getJobIn, patchJobsIn, resolveTarget, saveJobIn,
   type BatchResult, type FoundJob, type JobPatch, type JobRef,
 } from "@/lib/job-ops";
+import { findOne } from "@/lib/job-match";
+import { SECTIONS } from "@/lib/jobs-mapping";
+import { withJobIds } from "@/lib/json-job-ids";
 import { readJobsFrom, type ExistingJob, type JobRowStore } from "@/lib/supabase-jobs";
 
 type Job = Record<string, unknown>;
 
 export interface JobRepository {
   readBoard(): Promise<JobsData>;
-  /** Adds at the front of the section. Returns the new id where the backend has ids. */
+  /** Adds at the front of the section and returns the new id. */
   add(section: JobSection, job: Job): Promise<string | undefined>;
   /** Adds many at the front, last added first, as if added one at a time. */
   addMany(section: JobSection, jobs: Job[]): Promise<void>;
@@ -53,88 +56,101 @@ function list(board: JobsData, section: JobSection): Job[] {
   return board[section] as unknown as Job[];
 }
 
-function indexOf(board: JobsData, ref: JobRef): number {
-  if (!ref.section) return -1;
-  return list(board, ref.section).findIndex((j) => j.company === ref.company && j.role === ref.role);
+interface Located {
+  id: string;
+  section: JobSection;
+  company: string;
+  role: string;
+  url: string;
+  salary: string;
+  index: number;
+}
+
+function located(board: JobsData): Located[] {
+  return SECTIONS.flatMap((section) =>
+    list(board, section).map((job, index) => ({ ...(job as unknown as Located), section, index })),
+  );
+}
+
+const locate = (board: JobsData, ref: JobRef) => findOne(located(board), ref);
+
+/** A job keeps its id whatever the caller's replacement fields say. */
+function replace(board: JobsData, from: Located, next: { section: JobSection; job: Job }): void {
+  const job = { ...next.job, id: from.id };
+  if (next.section === from.section) {
+    list(board, from.section)[from.index] = job;
+  } else {
+    list(board, from.section).splice(from.index, 1);
+    list(board, next.section).unshift(job);
+  }
 }
 
 function saveIn(board: JobsData, ref: JobRef, next: { section: JobSection; job: Job }): boolean {
-  const index = indexOf(board, ref);
-  if (index === -1 || !ref.section) return false;
-  if (next.section === ref.section) {
-    list(board, ref.section)[index] = next.job;
-  } else {
-    list(board, ref.section).splice(index, 1);
-    list(board, next.section).unshift(next.job);
-  }
-  return true;
+  const found = locate(board, ref);
+  if (found) replace(board, found, next);
+  return !!found;
 }
 
 function patchIn(board: JobsData, patches: JobPatch[]): BatchResult {
-  const notFound: JobRef[] = [];
-  let updated = 0;
+  const result: BatchResult = { updated: 0, notFound: [], ambiguous: [] };
   for (const { target, updates } of patches) {
-    const index = indexOf(board, target);
-    if (index === -1 || !target.section) {
-      notFound.push(target);
+    const found = resolveTarget(located(board), target);
+    if (typeof found === "string") {
+      result[found].push(target);
       continue;
     }
-    const jobs = list(board, target.section);
-    jobs[index] = { ...jobs[index], ...updates };
-    updated++;
+    replace(board, found, { section: found.section, job: { ...list(board, found.section)[found.index], ...updates } });
+    result.updated++;
   }
-  return { updated, notFound };
+  return result;
 }
 
 function archiveIn(board: JobsData, ref: JobRef): boolean {
-  const index = indexOf(board, ref);
-  if (index === -1 || !ref.section) return false;
-  list(board, ref.section).splice(index, 1);
-  return true;
+  const found = locate(board, ref);
+  if (found) list(board, found.section).splice(found.index, 1);
+  return !!found;
 }
 
-function addManyIn(board: JobsData, section: JobSection, jobs: Job[]): boolean {
-  for (const job of jobs) list(board, section).unshift(job);
-  return jobs.length > 0;
+function addManyIn(board: JobsData, section: JobSection, jobs: Job[]): string[] {
+  return jobs.map((job) => {
+    const id = crypto.randomUUID();
+    list(board, section).unshift({ ...job, id });
+    return id;
+  });
 }
 
-const SECTION_NAMES: JobSection[] = ["applied", "prospect", "local", "staffing", "passed", "pending"];
+function getIn(board: JobsData, ref: JobRef): FoundJob | undefined {
+  const found = locate(board, ref);
+  return found && { id: found.id, section: found.section, job: list(board, found.section)[found.index] };
+}
 
 function findInBoard(board: JobsData, c: { url: string; company: string; role: string }): ExistingJob | undefined {
-  for (const section of SECTION_NAMES) {
-    const hit = list(board, section).find((j) => (c.url !== "" && j.url === c.url) || (j.company === c.company && j.role === c.role));
-    if (hit) return { id: "", section, deleted: false };
-  }
-  return undefined;
+  const hit = located(board).find((j) => (c.url !== "" && j.url === c.url) || (j.company === c.company && j.role === c.role));
+  return hit && { id: hit.id, section: hit.section, deleted: false };
 }
 
-/** The whole board is one JSON file with no ids, so each change reads it, edits it and writes it back. */
+/** The whole board is one JSON file, so each change reads it, edits it and writes it back. */
 export function createJsonRepository(io: BoardIo): JobRepository {
+  const read = async () => withJobIds(await io.read());
   /** Reads, applies `edit`, and writes only when the edit says it changed something. */
   async function change<T>(edit: (board: JobsData) => { changed: boolean; result: T }): Promise<T> {
-    const board = await io.read();
+    const board = await read();
     const { changed, result } = edit(board);
     if (changed) await io.write(board);
     return result;
   }
   const flag = (changed: boolean) => ({ changed, result: changed });
   return {
-    readBoard: () => io.read(),
-    add: (section, job) => change((board) => ({ changed: !!addManyIn(board, section, [job]), result: undefined })),
-    addMany: (section, jobs) => change((board) => ({ changed: addManyIn(board, section, jobs), result: undefined })),
-    async get(ref) {
-      const board = await io.read();
-      const index = indexOf(board, ref);
-      return index === -1 || !ref.section ? undefined : { id: "", section: ref.section, job: list(board, ref.section)[index] };
-    },
-    save: (ref, next) => change((board) => flag(saveIn(board, ref, next))),
+    readBoard: read,
+    add: (section, job) => change((board) => ({ changed: true, result: addManyIn(board, section, [job])[0] })),
+    addMany: (section, jobs) => change((board) => ({ changed: addManyIn(board, section, jobs).length > 0, result: undefined })),
+    get: async (ref) => getIn(await read(), ref),
+    save: async (ref, next) => change((board) => flag(saveIn(board, ref, next))),
     patch: (patches) => change((board) => {
       const result = patchIn(board, patches);
       return { changed: result.updated > 0, result };
     }),
     archive: (ref) => change((board) => flag(archiveIn(board, ref))),
-    async findExisting(candidate) {
-      return findInBoard(await io.read(), candidate);
-    },
+    findExisting: async (candidate) => findInBoard(await read(), candidate),
   };
 }

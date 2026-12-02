@@ -4,6 +4,8 @@ import { addJob, archiveJob, getJob, readJobs, saveJob } from "@/lib/jobs-reposi
 import { generateAiSummary } from "@/lib/job-summary-server";
 import { normalizeForSection } from "@/lib/job-normalize";
 import { parseBody } from "@/lib/parse-body";
+import { findSameListing } from "@/lib/duplicate-listing";
+import { ambiguousJobResponse } from "@/lib/job-http";
 
 export const dynamic = "force-dynamic";
 
@@ -12,11 +14,20 @@ export async function GET() {
   return NextResponse.json(jobs);
 }
 
+function failure(err: unknown) {
+  const message = err instanceof Error ? err.message : String(err);
+  return ambiguousJobResponse(err) ?? NextResponse.json({ error: message }, { status: 500 });
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = await parseBody(req, PostJobBody);
     if ("response" in body) return body.response;
     const { section, job } = body.value;
+    const existing = findSameListing(await readJobs(), job);
+    if (existing) {
+      return NextResponse.json({ error: `This job is already tracked in ${existing.section}`, existing }, { status: 409 });
+    }
     if (!job.aiSummary) {
       job.aiSummary = await generateAiSummary({
         company: job.company,
@@ -28,8 +39,7 @@ export async function POST(req: NextRequest) {
     await addJob(section, job);
     return NextResponse.json({ ok: true });
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return failure(err);
   }
 }
 
@@ -49,8 +59,7 @@ export async function PATCH(req: NextRequest) {
     await saveJob(ref, { section: dest, job });
     return NextResponse.json({ ok: true });
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return failure(err);
   }
 }
 
@@ -71,7 +80,6 @@ export async function DELETE(req: NextRequest) {
     }
     return NextResponse.json({ ok: true });
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return failure(err);
   }
 }

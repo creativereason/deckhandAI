@@ -1,7 +1,8 @@
 // One behavior suite, run against every JobRepository implementation (Liskov: any
 // backend must be substitutable). Only behavior that holds for every backend is
-// asserted here; ids exist on Supabase only, so id behavior is tested separately.
+// asserted here.
 import { describe, expect, it } from "vitest";
+import { AmbiguousJobError } from "@/lib/job-ops";
 import type { JobRepository } from "@/lib/job-repository";
 import type { JobsData } from "@/lib/jobs";
 
@@ -156,7 +157,7 @@ export function describeJobRepositoryContract(name: string, make: () => Contract
         { target: ref("Missing"), updates: { notes: "y" } },
       ]);
 
-      expect(result).toEqual({ updated: 1, notFound: [ref("Missing")] });
+      expect(result).toEqual({ updated: 1, notFound: [ref("Missing")], ambiguous: [] });
     });
 
     // E — Exception: unknown jobs change nothing
@@ -171,6 +172,96 @@ export function describeJobRepositoryContract(name: string, make: () => Contract
       await repo.addMany("pending", []);
 
       expect(await repo.readBoard()).toEqual(before);
+    });
+  
+    // Issue #3: two jobs can share a company and role
+    describe("when two jobs share a company and role", () => {
+      const twins = async () => {
+        const subject = make();
+        await subject.seed({ prospect: [prospect("Twin", { notes: "first" }), prospect("Twin", { notes: "second" })] as never });
+        const jobs = (await subject.repo.readBoard()).prospect as unknown as Job[];
+        return { repo: subject.repo, ids: jobs.map((j) => j.id as string) };
+      };
+      const notes = async (repo: JobRepository, section: "prospect" | "passed" = "prospect") =>
+        ((await repo.readBoard())[section] as unknown as Job[]).map((j) => j.notes);
+
+      it("gives each its own id", async () => {
+        const { ids } = await twins();
+
+        expect(ids.every(Boolean)).toBe(true);
+        expect(new Set(ids).size).toBe(2);
+      });
+
+      it("gets the second one by id", async () => {
+        const { repo, ids } = await twins();
+
+        expect((await repo.get({ id: ids[1] }))?.job.notes).toBe("second");
+      });
+
+      it("moves only the second one by id, keeping its id", async () => {
+        const { repo, ids } = await twins();
+
+        await repo.save({ id: ids[1] }, { section: "passed", job: prospect("Twin", { notes: "second" }) });
+
+        expect(await notes(repo)).toEqual(["first"]);
+        expect((await repo.get({ id: ids[1] }))?.section).toBe("passed");
+      });
+
+      it("patches only the second one by id", async () => {
+        const { repo, ids } = await twins();
+
+        await repo.patch([{ target: { id: ids[1] }, updates: { notes: "changed", id: "hijack" } }]);
+
+        expect(await notes(repo)).toEqual(["first", "changed"]);
+        expect((await repo.get({ id: ids[1] }))?.job.notes).toBe("changed");
+      });
+
+      it("archives only the second one by id", async () => {
+        const { repo, ids } = await twins();
+
+        await repo.archive({ id: ids[1] });
+
+        expect(await notes(repo)).toEqual(["first"]);
+      });
+
+      it("refuses to get, save or archive by name, and changes nothing", async () => {
+        const { repo } = await twins();
+
+        await expect(repo.get(ref("Twin"))).rejects.toThrow(AmbiguousJobError);
+        await expect(repo.save(ref("Twin"), { section: "passed", job: prospect("Twin") })).rejects.toThrow(AmbiguousJobError);
+        await expect(repo.archive(ref("Twin"))).rejects.toThrow(AmbiguousJobError);
+        expect(await notes(repo)).toEqual(["first", "second"]);
+      });
+
+      it("reports an ambiguous patch target and still applies the others", async () => {
+        const { repo } = await twins();
+        await repo.add("prospect", prospect("Solo"));
+
+        const result = await repo.patch([
+          { target: ref("Twin"), updates: { notes: "x" } },
+          { target: ref("Solo"), updates: { notes: "y" } },
+        ]);
+
+        expect(result).toEqual({ updated: 1, notFound: [], ambiguous: [ref("Twin")] });
+        expect(await notes(repo)).toEqual(["y", "first", "second"]);
+      });
+
+      it("names the candidates in the error, so a caller can pick one by id", async () => {
+        const { repo, ids } = await twins();
+
+        const error = await repo.get(ref("Twin")).catch((e: unknown) => e);
+
+        expect((error as AmbiguousJobError).matches.map((m) => m.id)).toEqual(ids);
+      });
+    });
+
+    it("returns the new job's id from add, and finds the job by it", async () => {
+      const { repo } = make();
+
+      const id = await repo.add("prospect", prospect("A"));
+
+      expect(id).toEqual(expect.any(String));
+      expect((await repo.get({ id: id! }))?.job.role).toBe("A");
     });
   });
 }

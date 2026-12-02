@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { executeTool } from "@/lib/chat-tools";
 import { addJob, archiveJob, getJob, readJobs, saveJob, updateJobs } from "@/lib/jobs-repository";
 import { searchWeb } from "@/lib/web-search";
@@ -37,7 +37,7 @@ function emptyJobs(): JobsData {
 }
 
 beforeEach(() => {
-  vi.mocked(readJobs).mockResolvedValue(emptyJobs());
+  vi.mocked(readJobs).mockReset().mockResolvedValue(emptyJobs());
   [addJob, getJob, saveJob, archiveJob, updateJobs].forEach((fn) => vi.mocked(fn).mockReset());
   vi.mocked(saveJob).mockResolvedValue(true);
   vi.mocked(archiveJob).mockResolvedValue(true);
@@ -153,26 +153,26 @@ describe("executeTool update_jobs", () => {
 
   // M — Many: the case that exhausted the step limit one job at a time
   it("hands every listed job and the same updates to one batch update", async () => {
-    vi.mocked(updateJobs).mockResolvedValue({ updated: 2, notFound: [] });
+    vi.mocked(updateJobs).mockResolvedValue({ updated: 2, notFound: [], ambiguous: [] });
 
     const result = JSON.parse(await executeTool("update_jobs", {
       section: "applied", jobs: [target("A"), target("C")], updates: { status: "declined" },
     }));
 
-    expect(result).toEqual({ ok: true, updated: 2, notFound: [] });
+    expect(result).toEqual({ ok: true, updated: 2, notFound: [], ambiguous: [] });
     expect(updateJobs).toHaveBeenCalledTimes(1);
     expect(updateJobs).toHaveBeenCalledWith({ targets: [ref("A"), ref("C")], updates: { status: "declined" } });
   });
 
   // B — Boundary: a job that cannot be found is reported, not silently skipped
   it("reports jobs the batch could not find", async () => {
-    vi.mocked(updateJobs).mockResolvedValue({ updated: 1, notFound: [ref("Missing")] });
+    vi.mocked(updateJobs).mockResolvedValue({ updated: 1, notFound: [ref("Missing")], ambiguous: [] });
 
     const result = JSON.parse(await executeTool("update_jobs", {
       section: "applied", jobs: [target("A"), target("Missing")], updates: { status: "declined" },
     }));
 
-    expect(result).toMatchObject({ updated: 1, notFound: [target("Missing")] });
+    expect(result).toMatchObject({ updated: 1, notFound: [target("Missing")], ambiguous: [] });
   });
 
   // I — Interface: the model can discover the tool
@@ -235,5 +235,65 @@ describe("executeTool web_search and fetch_job_description", () => {
     } as never);
     await executeTool("fetch_job_description", { url: "https://x.test/j", company: "Thrivent", role: "Director" });
     expect(fetchJobDetails).toHaveBeenCalledWith({ url: "https://x.test/j", company: "Thrivent", role: "Director" });
+  });
+});
+
+describe("executeTool detect_ghost_jobs", () => {
+  const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+  const applied = (id: string, status: "applied" | "screening", days: number) =>
+    ({ id, company: id, role: "Designer", status, date: days < 0 ? "" : daysAgo(days), salary: "", notes: "", url: "" });
+  const detect = async () => JSON.parse(await executeTool("detect_ghost_jobs", {})) as { flagged: { id: string; reason: string }[]; total: number };
+
+  // Z — Zero
+  it("flags nothing on an empty board", async () => {
+    expect(await detect()).toEqual({ flagged: [], total: 0 });
+  });
+
+  // M — Many: each flag carries the id, so a follow-up tool call names the right job
+  it("flags stale applications oldest first, each with its id", async () => {
+    vi.mocked(readJobs).mockResolvedValue({ ...emptyJobs(), applied: [applied("worth", "applied", 70), applied("ghost", "applied", 100), applied("stuck", "screening", 40), applied("fresh", "applied", 1), applied("undated", "applied", -1)] });
+
+    expect((await detect()).flagged.map((f) => f.id)).toEqual(["ghost", "worth", "stuck"]);
+  });
+
+  it("flags a company and role listed twice once, naming the later copy by id", async () => {
+    const job = (id: string) => ({ id, company: "Acme", role: "Designer", fit: "good" as const, salary: "", notes: "", url: "" });
+    vi.mocked(readJobs).mockResolvedValue({ ...emptyJobs(), prospect: [job("a"), job("b"), job("c")] });
+
+    expect((await detect()).flagged).toEqual([expect.objectContaining({ id: "b", reason: expect.stringMatching(/^Duplicate/) })]);
+  });
+});
+
+describe("executeTool lookup tools", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const run = async (name: string, input: Record<string, unknown> = {}) => JSON.parse(await executeTool(name, input));
+
+  it("list_jobs returns every section when none is named", async () => {
+    expect(Object.keys(await run("list_jobs"))).toEqual(Object.keys(emptyJobs()));
+  });
+
+  it("fetch_job_description reports thin retrievals", async () => {
+    vi.mocked(fetchJobDetails).mockResolvedValue({ text: "short", retrieval_limited: true, retrieval_method: "fetch_only", source_url: "https://x.test" } as never);
+
+    expect(await run("fetch_job_description", { url: "https://x.test" })).toMatchObject({ text: "short", thin: true });
+  });
+
+  it("search_remote_jobs skips the feed's metadata entry", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => [{}, { position: "Designer", company: "Acme", url: "u", tags: ["ux"] }] }));
+
+    expect(await run("search_remote_jobs", { keywords: "design ux" })).toEqual([{ title: "Designer", company: "Acme", url: "u", tags: "ux" }]);
+  });
+
+  it.each([
+    ["an error status", vi.fn().mockResolvedValue({ ok: false, status: 503 }), /503/],
+    ["a network failure", vi.fn().mockRejectedValue(new Error("offline")), /offline/],
+  ])("search_remote_jobs reports %s", async (_case, fetchMock, expected) => {
+    vi.stubGlobal("fetch", fetchMock);
+
+    expect((await run("search_remote_jobs", { keywords: "x" })).error).toMatch(expected);
+  });
+
+  it("rejects an unknown tool", async () => {
+    expect((await run("nope")).error).toMatch(/unknown tool/i);
   });
 });
