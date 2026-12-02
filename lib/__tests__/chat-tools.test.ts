@@ -175,7 +175,18 @@ describe("executeTool update_jobs", () => {
     expect(result).toMatchObject({ updated: 1, notFound: [target("Missing")], ambiguous: [] });
   });
 
-  // I — Interface: the model can discover the tool
+  // E — Exception: the write has happened, so nothing after it may turn the reply into a failure
+  it("lists the candidates for an ambiguous name without reading the board again", async () => {
+    const matches = [{ id: "a", section: "applied" as const, company: "A", role: "Designer", url: "", salary: "" }];
+    vi.mocked(updateJobs).mockResolvedValue({ updated: 1, notFound: [], ambiguous: [{ ...ref("A"), matches }] });
+    vi.mocked(readJobs).mockRejectedValue(new Error("read failed"));
+
+    const result = JSON.parse(await executeTool("update_jobs", { section: "applied", jobs: [target("A")], updates: { status: "declined" } }));
+
+    expect(result).toMatchObject({ ok: true, updated: 1, ambiguous: [{ company: "A", matches }] });
+    expect(readJobs).not.toHaveBeenCalled();
+  });
+
   it("is offered to the model alongside update_job", async () => {
     const { ANTHROPIC_TOOLS } = await import("@/lib/chat-tools");
 

@@ -1,5 +1,6 @@
-// Which job a reference means. An id is exact. A name (section + company + role) is only
-// good when one job answers to it: picking the first of several silently changes the
+// Which job a reference means. An id names one job, and when the reference also gives a
+// section the job must still be there, so a stale caller cannot change a job that has
+// moved on. A name (section + company + role) is only good when one job answers to it: picking the first of several silently changes the
 // wrong job (issue #3), so that is refused and the caller is told the candidates.
 import type { JobSection } from "@/lib/jobs";
 
@@ -22,7 +23,7 @@ export interface Identified {
 
 export type JobCandidate = Required<Pick<Identified, "id" | "section" | "company" | "role">> & { url: string; salary: string };
 
-export function toCandidate({ id, section, company, role, url, salary }: Identified): JobCandidate {
+function toCandidate({ id, section, company, role, url, salary }: Identified): JobCandidate {
   return { id: id ?? "", section, company, role, url: url ?? "", salary: salary ?? "" };
 }
 

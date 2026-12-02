@@ -97,11 +97,19 @@ describe("/api/scrape/review with duplicate inbox jobs", () => {
     expect(await notes("pending")).toEqual(["one", "two"]);
   });
 
+  it("still succeeds when dismissing an id that is already gone", async () => {
+    const id = await secondId("pending");
+    await send(DISMISS, "DELETE", { ...named, id });
+
+    expect((await send(DISMISS, "DELETE", { ...named, id })).status).toBe(200);
+    expect(await notes("pending")).toEqual(["one"]);
+  });
+
   it("refuses to review or dismiss an id that lives outside pending, leaving that job intact", async () => {
     const id = await secondId("prospect");
 
     expect((await send(REVIEW, "POST", { ...named, id, action: "reject" })).status).toBe(404);
-    await send(DISMISS, "DELETE", { ...named, id });
+    expect((await send(DISMISS, "DELETE", { ...named, id })).status).toBe(404);
 
     expect(await notes("prospect")).toEqual(["first", "second"]);
     expect(await notes("passed")).toEqual([]);

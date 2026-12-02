@@ -94,11 +94,8 @@ function saveIn(board: JobsData, ref: JobRef, next: { section: JobSection; job: 
 function patchIn(board: JobsData, patches: JobPatch[]): BatchResult {
   const result: BatchResult = { updated: 0, notFound: [], ambiguous: [] };
   for (const { target, updates } of patches) {
-    const found = resolveTarget(located(board), target);
-    if (typeof found === "string") {
-      result[found].push(target);
-      continue;
-    }
+    const found = resolveTarget(located(board), target, result);
+    if (!found) continue;
     replace(board, found, { section: found.section, job: { ...list(board, found.section)[found.index], ...updates } });
     result.updated++;
   }

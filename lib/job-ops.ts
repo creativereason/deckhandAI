@@ -4,7 +4,7 @@
 import type { JobSection } from "@/lib/jobs";
 import { jobToRow, rowsToJobsData, type JobRow } from "@/lib/jobs-mapping";
 import type { ExistingJob, JobRowStore } from "@/lib/supabase-jobs";
-import { AmbiguousJobError, findOne, type JobRef } from "@/lib/job-match";
+import { AmbiguousJobError, findOne, type JobCandidate, type JobRef } from "@/lib/job-match";
 
 export { AmbiguousJobError, type JobRef };
 
@@ -86,20 +86,27 @@ export interface JobPatch {
   updates: Job;
 }
 
+export type AmbiguousTarget = JobRef & { matches: JobCandidate[] };
+
 export interface BatchResult {
   updated: number;
   notFound: JobRef[];
-  /** Names that more than one job answers to. Nothing was changed for them. */
-  ambiguous: JobRef[];
+  /** Names that more than one job answers to, with those jobs. Nothing was changed for them. */
+  ambiguous: AmbiguousTarget[];
 }
 
-/** The row a patch means, or which list of the result its target belongs on. */
-export function resolveTarget<T extends Parameters<typeof findOne>[0][number]>(jobs: T[], target: JobRef): T | "notFound" | "ambiguous" {
+type Skipped = Pick<BatchResult, "notFound" | "ambiguous">;
+
+/** The job a patch means. When there is not exactly one, records why in `skipped`. */
+export function resolveTarget<T extends Parameters<typeof findOne>[0][number]>(jobs: T[], target: JobRef, skipped: Skipped): T | undefined {
   try {
-    return findOne(jobs, target) ?? "notFound";
+    const job = findOne(jobs, target);
+    if (!job) skipped.notFound.push(target);
+    return job;
   } catch (err) {
-    if (err instanceof AmbiguousJobError) return "ambiguous";
-    throw err;
+    if (!(err instanceof AmbiguousJobError)) throw err;
+    skipped.ambiguous.push({ ...target, matches: err.matches });
+    return undefined;
   }
 }
 
@@ -112,11 +119,10 @@ export function resolveTarget<T extends Parameters<typeof findOne>[0][number]>(j
 export async function patchJobsIn(store: JobRowStore, patches: JobPatch[]): Promise<BatchResult> {
   const rows = await store.selectAll();
   const changed: JobRow[] = [];
-  const skipped: Pick<BatchResult, "notFound" | "ambiguous"> = { notFound: [], ambiguous: [] };
+  const skipped: Skipped = { notFound: [], ambiguous: [] };
   for (const { target, updates } of patches) {
-    const row = resolveTarget(rows, target);
-    if (typeof row === "string") skipped[row].push(target);
-    else changed.push(jobToRow(row.section, { ...toJob(row), ...updates, id: row.id }, { position: row.position, newId: () => row.id }));
+    const row = resolveTarget(rows, target, skipped);
+    if (row) changed.push(jobToRow(row.section, { ...toJob(row), ...updates, id: row.id }, { position: row.position, newId: () => row.id }));
   }
   if (changed.length) await store.update(changed);
   return { updated: changed.length, ...skipped };

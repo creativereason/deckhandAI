@@ -5,7 +5,7 @@ import { addJob, archiveJob, getJob, readJobs, saveJob, updateJobs } from "@/lib
 import { readProfile } from "@/lib/profile-server";
 import { fetchJobDetails } from "@/lib/job-fetcher";
 import { findSameListing } from "@/lib/duplicate-listing";
-import { AmbiguousJobError, toCandidate, type Identified, type JobRef } from "@/lib/job-match";
+import { AmbiguousJobError } from "@/lib/job-match";
 import { generateAiSummary } from "@/lib/job-summary-server";
 import { searchWeb } from "@/lib/web-search";
 
@@ -288,17 +288,6 @@ async function updateJobTool(input: Record<string, unknown>): Promise<string> {
   return JSON.stringify({ ok: true, updated });
 }
 
-async function ambiguousWithMatches(section: JobSection, refs: JobRef[]) {
-  if (!refs.length) return [];
-  const jobs = (await readJobs())[section] as unknown as AnyJob[];
-  return refs.map(({ id, company, role }) => ({
-    id, company, role,
-    matches: jobs
-      .filter((j) => j.company === company && j.role === role)
-      .map((j) => toCandidate({ ...(j as unknown as Identified), section })),
-  }));
-}
-
 async function updateJobsTool(input: Record<string, unknown>): Promise<string> {
   const { section, jobs: targets, updates } = input as {
     section: JobSection;
@@ -308,7 +297,7 @@ async function updateJobsTool(input: Record<string, unknown>): Promise<string> {
   const refs = targets.map(({ id, company, role }) => ({ id, section, company, role }));
   const { updated, notFound, ambiguous } = await updateJobs({ targets: refs, updates });
   const named = notFound.map(({ id, company, role }) => ({ id, company, role }));
-  return JSON.stringify({ ok: true, updated, notFound: named, ambiguous: await ambiguousWithMatches(section, ambiguous) });
+  return JSON.stringify({ ok: true, updated, notFound: named, ambiguous: ambiguous.map(({ id, company, role, matches }) => ({ id, company, role, matches })) });
 }
 
 async function moveJobTool(input: Record<string, unknown>): Promise<string> {

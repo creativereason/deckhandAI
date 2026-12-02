@@ -64,7 +64,9 @@ async function dismiss(req: NextRequest) {
     return NextResponse.json({ error: "company and role are required" }, { status: 400 });
   }
 
-  await archiveJob({ id, section: "pending", company, role });
+  const archived = await archiveJob({ id, section: "pending", company, role });
+  // Dismissing what is already gone succeeds, but a job that has left the inbox is a stale request.
+  if (!archived && id && (await getJob({ id }))) return NextResponse.json({ error: "Pending job not found" }, { status: 404 });
   return NextResponse.json({ ok: true });
 }
 

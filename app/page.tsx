@@ -24,6 +24,7 @@ import { aboutJobPrompt } from "@/lib/assistant-prompts";
 import { parseBoardLayout, type BoardLayout } from "@/lib/board-layout";
 import { buildPipeline, moveAction, type MoveTarget, type PipelineCard } from "@/lib/pipeline";
 import { applyMove } from "@/lib/pipeline-client";
+import { changeJob } from "@/lib/jobs-client";
 import { DEFAULT_HIDDEN_STATUSES, filterByStatus, parseHiddenStatuses, statusCounts, toggleStatus } from "@/lib/applied-status-filter";
 
 type EditState = { section: JobSection; job: AppliedJob | ProspectJob | PassedJob; jobType?: JobType };
@@ -116,12 +117,9 @@ function BoardContent() {
   const announceJobsChanged = () => window.dispatchEvent(new Event(JOBS_CHANGED_EVENT));
 
   async function moveJob(fromSection: JobSection, job: JobIdentity, toSection: JobSection) {
-    await fetch(`/api/jobs`, {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: job.id, section: fromSection, company: job.company, role: job.role, targetSection: toSection }),
-    });
-    toast.success(`Moved to ${MOVE_LABELS[toSection as keyof typeof MOVE_LABELS] ?? toSection}`);
+    const result = await changeJob("DELETE", { id: job.id, section: fromSection, company: job.company, role: job.role, targetSection: toSection });
+    if (result.ok) toast.success(`Moved to ${MOVE_LABELS[toSection as keyof typeof MOVE_LABELS] ?? toSection}`);
+    else toast.error(`Move failed: ${result.message}`);
     load();
   }
 
@@ -133,11 +131,8 @@ function BoardContent() {
   }
 
   async function dismissNew(section: JobSection, job: JobIdentity) {
-    await fetch(`/api/jobs`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: job.id, section, company: job.company, role: job.role, updates: { isNew: false } }),
-    });
+    const result = await changeJob("PATCH", { id: job.id, section, company: job.company, role: job.role, updates: { isNew: false } });
+    if (!result.ok) toast.error(`Could not mark reviewed: ${result.message}`);
     load();
   }
 

@@ -242,7 +242,7 @@ export function describeJobRepositoryContract(name: string, make: () => Contract
           { target: ref("Solo"), updates: { notes: "y" } },
         ]);
 
-        expect(result).toEqual({ updated: 1, notFound: [], ambiguous: [ref("Twin")] });
+        expect(result).toMatchObject({ updated: 1, notFound: [], ambiguous: [ref("Twin")] });
         expect(await notes(repo)).toEqual(["y", "first", "second"]);
       });
 
@@ -252,6 +252,14 @@ export function describeJobRepositoryContract(name: string, make: () => Contract
         const error = await repo.get(ref("Twin")).catch((e: unknown) => e);
 
         expect((error as AmbiguousJobError).matches.map((m) => m.id)).toEqual(ids);
+      });
+
+      it("hands back the candidates with an ambiguous patch target, so no second read is needed", async () => {
+        const { repo, ids } = await twins();
+
+        const { ambiguous } = await repo.patch([{ target: ref("Twin"), updates: { notes: "x" } }]);
+
+        expect(ambiguous[0].matches.map((m) => m.id)).toEqual(ids);
       });
 
       it("requires section to match when both id and section are given", async () => {
