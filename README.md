@@ -139,7 +139,7 @@ Plan limits and prices were checked in December 2026 and can change.
 
 The app finds the database on its own. When `DATA_BACKEND` is unset, `SUPABASE_URL` plus a server key are present and no `GITHUB_DATA_REPO` is set, it uses Supabase. The integration names the server key `SUPABASE_SECRET_KEY`; a manual setup can keep using `SUPABASE_SERVICE_ROLE_KEY`, which wins when both are set.
 
-One step is still manual: apply the files in `supabase/migrations/` in filename order from the Supabase dashboard's SQL editor before you sign in. See [Using Supabase](#using-supabase-instead-of-the-github-data-repo).
+The first production deploy also creates the database tables, so there is nothing to run in the Supabase dashboard. Before `next build`, Vercel runs `pnpm db:migrate`, which applies every file in `supabase/migrations/` the database hasn't recorded yet. Later deploys apply new migrations the same way. See [Automatic setup](#automatic-setup).
 
 Supabase also turns on the [bot and agent features](#bots-and-agents-agent-api-and-mcp), so you can connect Claude to your board over MCP right after deploying.
 
@@ -410,9 +410,29 @@ Apply every file in `supabase/migrations/` **in filename order** (Supabase CLI: 
 
 Apply a new migration **before** running code that depends on it. The job event and agents migrations must be in place before you use a version of the app that includes them.
 
+### Automatic setup
+
+`pnpm db:migrate` applies every migration the database hasn't recorded yet, in one transaction, and records each one in `supabase_migrations.schema_migrations`, the same table the Supabase CLI uses. If a migration fails, none of them are kept and the command exits with an error, which stops a Vercel deploy before the new code goes live.
+
+- **On Vercel:** `vercel.json` runs it before every production build. Preview builds skip it, because they share the production database.
+- **By hand:** set `SUPABASE_DB_URL` to the session pooler connection string (Supabase dashboard: Connect > Session pooler) and run `pnpm db:migrate`. While `GITHUB_DATA_REPO` is still set, run `DATA_BACKEND=supabase pnpm db:migrate` instead.
+- **It does nothing** when the data backend is the GitHub data repo, when no connection string is set, or when `DECKHAND_SKIP_MIGRATIONS=1`.
+
+If you applied the files by hand in the SQL editor, the database has Deckhand's tables but no history, and `pnpm db:migrate` leaves it alone rather than run the files twice. Keep applying new files by hand, or record the ones you've already applied so deploys take over from here. For example, after all four current migrations:
+
+```sql
+create schema if not exists supabase_migrations;
+create table if not exists supabase_migrations.schema_migrations (version text primary key, statements text[], name text);
+insert into supabase_migrations.schema_migrations (version, name) values
+  ('20261112120000', 'init_jobs_and_documents'),
+  ('20261113120000', 'soft_delete_jobs'),
+  ('20261114120000', 'job_events'),
+  ('20261114130000', 'agents');
+```
+
 ### Switching over
 
-1. Create a Supabase project and apply the migrations above.
+1. Create a Supabase project, set `SUPABASE_DB_URL` in `.env.local`, and apply the migrations with `DATA_BACKEND=supabase pnpm db:migrate`.
 2. Add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to `.env.local`. The service-role key bypasses row-level security: keep it server-side only, never in a `NEXT_PUBLIC_` variable, never committed.
 3. Preview the import (reads your GitHub data repo, writes nothing): `pnpm migrate:supabase`
 4. Import and verify: `pnpm migrate:supabase --apply`. Your GitHub data is never modified, and re-running is safe.

@@ -14,6 +14,7 @@
     "e2e": "playwright test",
     "backfill:summaries": "node scripts/backfill-ai-summaries.mjs",
     "migrate:supabase": "tsx --env-file-if-exists=.env.local scripts/migrate-to-supabase.ts",
+    "db:migrate": "tsx --env-file-if-exists=.env.local scripts/apply-migrations.ts",
     "check:tokens": "node redesign/tools/check-tokens.mjs",
     "check:contrast": "node redesign/tools/contrast.mjs",
     "verify": "pnpm tsc --noEmit && pnpm lint && pnpm check:tokens && pnpm check:contrast && pnpm test:coverage && pnpm e2e"
@@ -27,6 +28,7 @@
     "iron-session": "^8.0.4",
     "lucide-react": "^1.17.0",
     "next": "16.2.6",
+    "pg": "^8.23.1",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "shadcn": "^4.10.0",
@@ -42,6 +44,7 @@
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@types/node": "^20",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitest/coverage-v8": "^4.1.9",
