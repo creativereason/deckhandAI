@@ -5,8 +5,11 @@ afterEach(() => vi.unstubAllEnvs());
 
 describe("dataBackend", () => {
   // Z — Zero
-  it("returns github when DATA_BACKEND is unset", () => {
+  it("returns github when DATA_BACKEND is unset and Supabase is not configured", () => {
     vi.stubEnv("DATA_BACKEND", "");
+    vi.stubEnv("SUPABASE_URL", "");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    vi.stubEnv("SUPABASE_SECRET_KEY", "");
     expect(dataBackend()).toBe("github");
   });
 
@@ -14,6 +17,34 @@ describe("dataBackend", () => {
   it("returns supabase when DATA_BACKEND is supabase", () => {
     vi.stubEnv("DATA_BACKEND", "supabase");
     expect(dataBackend()).toBe("supabase");
+  });
+
+  // O — One: a one-click Vercel deploy with the Supabase integration needs no DATA_BACKEND
+  it("returns supabase when DATA_BACKEND is unset and the integration's settings are present", () => {
+    vi.stubEnv("DATA_BACKEND", "");
+    vi.stubEnv("GITHUB_DATA_REPO", "");
+    vi.stubEnv("SUPABASE_URL", "https://x.supabase.co");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    vi.stubEnv("SUPABASE_SECRET_KEY", "secret");
+    expect(dataBackend()).toBe("supabase");
+  });
+
+  // B — Boundary: mid-migration, Supabase keys are set before the import runs,
+  // so the app must keep reading the GitHub repo until DATA_BACKEND=supabase
+  it("returns github when DATA_BACKEND is unset and a GitHub data repo is still configured", () => {
+    vi.stubEnv("DATA_BACKEND", "");
+    vi.stubEnv("GITHUB_DATA_REPO", "someone/deckhand-data");
+    vi.stubEnv("SUPABASE_URL", "https://x.supabase.co");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "secret");
+    expect(dataBackend()).toBe("github");
+  });
+
+  // B — Boundary: an explicit choice beats detection, so a rollback to GitHub keeps working
+  it("returns github when DATA_BACKEND is github even with Supabase configured", () => {
+    vi.stubEnv("DATA_BACKEND", "github");
+    vi.stubEnv("SUPABASE_URL", "https://x.supabase.co");
+    vi.stubEnv("SUPABASE_SECRET_KEY", "secret");
+    expect(dataBackend()).toBe("github");
   });
 
   // B — Boundary: screenshot runs must never reach a real database
