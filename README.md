@@ -116,6 +116,35 @@ cp data/jobs.sample.json data/jobs.json
 
 ## Deploy to Vercel
 
+### With Supabase (recommended)
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fcreativereason%2FdeckhandAI&project-name=deckhand&repository-name=deckhand&env=APP_PASSWORD,COOKIE_SECRET,AI_API_KEY&envDescription=An%20app%20password%2C%20a%20random%2032%2B%20character%20cookie%20secret%2C%20and%20your%20AI%20provider%20key&envLink=https%3A%2F%2Fgithub.com%2Fcreativereason%2FdeckhandAI%23deploy-to-vercel&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22supabase%22%2C%22productSlug%22%3A%22supabase%22%2C%22protocol%22%3A%22storage%22%7D%5D)
+
+The button clones the repo, creates a Supabase database through the Vercel Marketplace, and connects it to the project. You enter three values: `APP_PASSWORD`, `COOKIE_SECRET` (any random 32+ character string) and `AI_API_KEY`.
+
+**What you need:**
+
+- A Vercel account. You can create one during the deploy.
+- A GitHub, GitLab or Bitbucket account. Vercel copies Deckhand into a new repo there.
+- An API key from your AI provider.
+
+You don't need a Supabase account. The Vercel integration creates one, linked to your Vercel login, and bills any Supabase usage through Vercel.
+
+**What it costs:** nothing for hosting and the database, if Deckhand fits within Vercel's free [Hobby plan](https://vercel.com/docs/plans/hobby) and Supabase's free plan (2 active projects, 500 MB of database each; see [Supabase pricing](https://supabase.com/pricing)). Two things to know:
+
+- Your AI provider bills you for API usage. Neither free plan covers it.
+- Supabase [pauses a free project](https://supabase.com/docs/guides/platform/free-project-pausing) after a week with almost no database activity. If you step away from your search for a week, unpause the project from the Supabase dashboard.
+
+Plan limits and prices were checked in December 2026 and can change.
+
+The app finds the database on its own. When `DATA_BACKEND` is unset, `SUPABASE_URL` plus a server key are present and no `GITHUB_DATA_REPO` is set, it uses Supabase. The integration names the server key `SUPABASE_SECRET_KEY`; a manual setup can keep using `SUPABASE_SERVICE_ROLE_KEY`, which wins when both are set.
+
+One step is still manual: apply the files in `supabase/migrations/` in filename order from the Supabase dashboard's SQL editor before you sign in. See [Using Supabase](#using-supabase-instead-of-the-github-data-repo).
+
+Supabase also turns on the [bot and agent features](#bots-and-agents-agent-api-and-mcp), so you can connect Claude to your board over MCP right after deploying.
+
+### With a GitHub data repo
+
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fcreativereason%2FdeckhandAI&env=GITHUB_TOKEN,GITHUB_DATA_REPO,APP_PASSWORD,COOKIE_SECRET&envDescription=Required%20environment%20variables%20for%20deckhandAI&envLink=https%3A%2F%2Fgithub.com%2Fcreativereason%2FdeckhandAI%23environment-variables)
 
 Set these environment variables in your Vercel project settings:
@@ -133,8 +162,8 @@ Set these environment variables in your Vercel project settings:
 | `BRAVE_SEARCH_API_KEY` | No | Brave Search API key. Used by the weekly job search script and, in "Evaluate a job," as a fallback to find a plain-fetchable cross-post when the given URL can't be fetched directly (e.g. Workday). Without it, that fallback is silently skipped. |
 | `DEMO_MODE` | No | `true` to enable demo mode: bypasses auth, disables the scraper, and reads/writes `GITHUB_DATA_REPO` (point it at a public sample-data repo) |
 | `NEXT_PUBLIC_DEMO_MODE` | No | `true` to show the demo-mode banner in the UI |
-| `DATA_BACKEND` | No | `github` (default) or `supabase`. See [Using Supabase](#using-supabase-instead-of-the-github-data-repo) |
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Only with `supabase` | Server-side only; never a `NEXT_PUBLIC_` variable |
+| `DATA_BACKEND` | No | `github` or `supabase`. Unset means Supabase when its URL and server key are present and `GITHUB_DATA_REPO` is not, otherwise GitHub. See [Using Supabase](#using-supabase-instead-of-the-github-data-repo) |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Only with `supabase` | Server-side only; never a `NEXT_PUBLIC_` variable. `SUPABASE_SECRET_KEY`, the name the Vercel integration uses, works in place of `SUPABASE_SERVICE_ROLE_KEY` |
 | `AGENT_RATE_LIMIT` | No | Requests per minute per bot key (default 120) |
 
 The setup wizard generates these values for you locally. For Vercel, copy the values from your `.env.local` into your project's environment variable settings.
