@@ -122,6 +122,21 @@ cp data/jobs.sample.json data/jobs.json
 
 The button clones the repo, creates a Supabase database through the Vercel Marketplace, and connects it to the project. You enter three values: `APP_PASSWORD`, `COOKIE_SECRET` (any random 32+ character string) and `AI_API_KEY`.
 
+**What you need:**
+
+- A Vercel account. You can create one during the deploy.
+- A GitHub, GitLab or Bitbucket account. Vercel copies Deckhand into a new repo there.
+- An API key from your AI provider.
+
+You don't need a Supabase account. The Vercel integration creates one, linked to your Vercel login, and bills any Supabase usage through Vercel.
+
+**What it costs:** nothing for hosting and the database, if Deckhand fits within Vercel's free [Hobby plan](https://vercel.com/docs/plans/hobby) and Supabase's free plan (2 active projects, 500 MB of database each; see [Supabase pricing](https://supabase.com/pricing)). Two things to know:
+
+- Your AI provider bills you for API usage. Neither free plan covers it.
+- Supabase [pauses a free project](https://supabase.com/docs/guides/platform/free-project-pausing) after a week with almost no database activity. If you step away from your search for a week, unpause the project from the Supabase dashboard.
+
+Plan limits and prices were checked in December 2026 and can change.
+
 The app finds the database on its own. When `DATA_BACKEND` is unset, `SUPABASE_URL` plus a server key are present and no `GITHUB_DATA_REPO` is set, it uses Supabase. The integration names the server key `SUPABASE_SECRET_KEY`; a manual setup can keep using `SUPABASE_SERVICE_ROLE_KEY`, which wins when both are set.
 
 One step is still manual: apply the files in `supabase/migrations/` in filename order from the Supabase dashboard's SQL editor before you sign in. See [Using Supabase](#using-supabase-instead-of-the-github-data-repo).
