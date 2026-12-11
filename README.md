@@ -118,15 +118,17 @@ cp data/jobs.sample.json data/jobs.json
 
 ### With Supabase (recommended)
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fcreativereason%2FdeckhandAI&project-name=deckhand&repository-name=deckhand&env=APP_PASSWORD,COOKIE_SECRET,AI_API_KEY&envDescription=An%20app%20password%2C%20a%20random%2032%2B%20character%20cookie%20secret%2C%20and%20your%20AI%20provider%20key&envLink=https%3A%2F%2Fgithub.com%2Fcreativereason%2FdeckhandAI%23deploy-to-vercel&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22supabase%22%2C%22productSlug%22%3A%22supabase%22%2C%22protocol%22%3A%22storage%22%7D%5D)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fcreativereason%2FdeckhandAI&project-name=deckhand&repository-name=deckhand&env=APP_PASSWORD&envDescription=Pick%20a%20password.%20You%20will%20use%20it%20to%20sign%20in%20to%20Deckhand.&envLink=https%3A%2F%2Fgithub.com%2Fcreativereason%2FdeckhandAI%23deploy-to-vercel&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22supabase%22%2C%22productSlug%22%3A%22supabase%22%2C%22protocol%22%3A%22storage%22%7D%5D)
 
-The button clones the repo, creates a Supabase database through the Vercel Marketplace, and connects it to the project. You enter three values: `APP_PASSWORD`, `COOKIE_SECRET` (any random 32+ character string) and `AI_API_KEY`.
+The button clones the repo, creates a Supabase database through the Vercel Marketplace, and connects it to the project. You enter one value: `APP_PASSWORD`, the password you'll use to sign in.
+
+The app makes its own cookie secret from the Supabase server key, so you don't need a `COOKIE_SECRET`. The AI features wait for a key: until you add `AI_API_KEY` under your Vercel project's Settings > Environment Variables and redeploy, they say so instead of running. The rest of the board works without it.
 
 **What you need:**
 
 - A Vercel account. You can create one during the deploy.
 - A GitHub, GitLab or Bitbucket account. Vercel copies Deckhand into a new repo there.
-- An API key from your AI provider.
+- An API key from your AI provider, for the AI features. You can add it after the deploy.
 
 You don't need a Supabase account. The Vercel integration creates one, linked to your Vercel login, and bills any Supabase usage through Vercel.
 
@@ -155,7 +157,7 @@ Set these environment variables in your Vercel project settings:
 | `GITHUB_DATA_REPO` | Yes | `username/repo-name` of your private data repo |
 | `GITHUB_DATA_BRANCH` | No | Branch to read/write (default: `main`) |
 | `APP_PASSWORD` | Yes | Password to protect the tracker UI |
-| `COOKIE_SECRET` | Yes | Random 32+ character string for signing session cookies |
+| `COOKIE_SECRET` | Yes, unless Supabase is set | Random 32+ character string for signing session cookies. With Supabase, the app derives one from the server key when this is unset |
 | `AI_API_KEY` | No | API key for Anthropic, OpenAI, etc. |
 | `AI_PROVIDER` | No | `anthropic` \| `openai` \| `ollama` \| `custom` (default: `anthropic`) |
 | `AI_BASE_URL` | No | Ollama or custom endpoint base URL |

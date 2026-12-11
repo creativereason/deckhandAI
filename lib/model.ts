@@ -5,10 +5,22 @@ export interface GenerateRequest {
   stream: boolean;
 }
 
+export const missingKeyMessage =
+  "No AI key is set yet. Add AI_API_KEY in your Vercel project under Settings > Environment Variables, then redeploy.";
+
+// Ollama and custom endpoints can run without a key; the hosted providers can't.
+const KEYLESS_PROVIDERS = new Set(["ollama", "custom"]);
+
+// A one-click deploy starts without a key; say how to add one instead of passing on a 401.
+function requireKey(provider: string, apiKey: string): void {
+  if (!apiKey && !KEYLESS_PROVIDERS.has(provider)) throw new Error(missingKeyMessage);
+}
+
 function resolveEndpoint(config: AiConfig): { url: string; headers: Record<string, string> } {
   const apiKey = process.env.AI_API_KEY ?? "";
   // Env vars override config.json — useful for Vercel deployments without editing the data repo
   const provider = (process.env.AI_PROVIDER as AiConfig["provider"]) ?? config.provider ?? "anthropic";
+  requireKey(provider, apiKey);
 
   if (provider === "anthropic") {
     return {
