@@ -1,12 +1,16 @@
 import { getIronSession, type IronSession } from "iron-session";
 import { cookies } from "next/headers";
+import { sessionSecret } from "@/lib/session-secret";
 
 export interface SessionData {
   authenticated: boolean;
 }
 
 export const SESSION_OPTIONS = {
-  password: process.env.COOKIE_SECRET as string,
+  // Read on each use, so a secret derived from the Supabase key follows the environment.
+  get password(): string {
+    return sessionSecret();
+  },
   cookieName: "__session",
   cookieOptions: {
     httpOnly: true,
