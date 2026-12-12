@@ -1,11 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { SaveBar, SettingsLoading, SettingsSection, SettingsStack } from "@/components/settings/SettingsSection";
+import OnboardingWizard from "@/components/OnboardingWizard";
 import type { AppConfig } from "@/lib/config";
 
 export default function ProfileSettings() {
@@ -20,14 +22,17 @@ export default function ProfileSettings() {
   const loc = p.locations ?? {};
   const sal = p.salary ?? {};
 
+  const [rerunning, setRerunning] = useState(false);
+
+  function applyConfig(data: AppConfig) {
+    setConfig(data);
+    setTitlesText((data.preferences?.titles ?? []).join("\n"));
+  }
+
   useEffect(() => {
     fetch("/api/config")
       .then((r) => r.json())
-      .then((data) => {
-        setConfig(data);
-        setTitlesText((data.preferences?.titles ?? []).join("\n"));
-        setLoading(false);
-      })
+      .then((data) => { applyConfig(data); setLoading(false); })
       .catch(() => { toast.error("Failed to load config"); setLoading(false); });
   }, []);
 
@@ -92,6 +97,16 @@ export default function ProfileSettings() {
 
   return (
     <SettingsStack>
+      {rerunning && (
+        <OnboardingWizard
+          onCancel={() => setRerunning(false)}
+          onComplete={(saved) => { setRerunning(false); applyConfig(saved); toast.success("Setup saved"); }}
+        />
+      )}
+      <SettingsSection title="Setup wizard" description="Walk through setup again: AI key, resume, contact details, target jobs and your profile. It starts from what's saved now, and nothing changes until you finish.">
+        <div><Button variant="secondary" onClick={() => setRerunning(true)}>Run setup again</Button></div>
+      </SettingsSection>
+
       <SettingsSection title="Contact" description="Used on cover letters and resumes.">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Name" className="sm:col-span-2">{(f) => <Input {...f} value={c.name ?? ""} onChange={(e) => updateCandidate("name", e.target.value)} />}</Field>

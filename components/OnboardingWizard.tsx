@@ -14,10 +14,11 @@ import SetupChecklist from "@/components/onboarding/SetupChecklist";
 import { EducationEditor, HeadlineFields, PortfolioFields, StrengthGroupsEditor, WorkHistoryEditor, WritingRulesEditor } from "@/components/profile/ProfileEditors";
 import type { AppConfig } from "@/lib/config";
 import type { Profile } from "@/lib/profile";
-import { HOSTED_PROVIDERS, presetAi, type ProviderId } from "@/lib/ai-providers";
+import { HOSTED_PROVIDERS, PROVIDERS, presetAi, type ProviderId } from "@/lib/ai-providers";
 import { hasProfileContent, normalizeProfile, withoutEmptyRows } from "@/lib/profile-edit";
 import { profileChecklist } from "@/lib/profile-checklist";
-import { mergeImportedProfile, splitName, type ResumeImport } from "@/lib/resume-import";
+import { mergeImportedProfile, type ResumeImport } from "@/lib/resume-import";
+import { EMPTY_FORM, configFromForm, fillFormFromResume, formFromConfig, type WizardForm } from "@/lib/wizard-form";
 
 // The AI key comes first because the resume step uses it, and the resume fills in the steps after it.
 const STEP = { ai: 1, resume: 2, contact: 3, location: 4, targets: 5, profile: 6, work: 7, done: 8 } as const;
@@ -36,6 +37,8 @@ const DESCRIPTIONS = [
   "Here's what the AI will work from. You can change any of it later in Settings.",
 ];
 
+const providerLabel = (id: ProviderId) => PROVIDERS.find((p) => p.value === id)?.label ?? id;
+
 async function putJson(url: string, body: unknown) {
   const res = await fetch(url, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   if (!res.ok) throw new Error(await res.text());
@@ -43,36 +46,18 @@ async function putJson(url: string, body: unknown) {
 
 interface Props {
   onComplete: (config: AppConfig) => void;
+  /** Given when setup is run again by hand: the wizard can then be closed without saving. */
+  onCancel?: () => void;
 }
 
-export default function OnboardingWizard({ onComplete }: Props) {
+export default function OnboardingWizard({ onComplete, onCancel }: Props) {
   const [step, setStep] = useState(1);
   const [saving, setSaving] = useState(false);
 
-  // Contact
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [website, setWebsite] = useState("");
-  const [linkedin, setLinkedin] = useState("");
-
-  // Location
-  const [hubCity, setHubCity] = useState("");
-  const [hubState, setHubState] = useState("");
-  const [hubZip, setHubZip] = useState("");
-  const [hubRadius, setHubRadius] = useState("25");
-  const [openToRemote, setOpenToRemote] = useState(true);
-  const [openToHybrid, setOpenToHybrid] = useState(true);
-
-  // Target jobs
-  const [titlesRaw, setTitlesRaw] = useState("");
-  const [minFte, setMinFte] = useState("");
-  const [minHourly, setMinHourly] = useState("");
-  const [openToContract, setOpenToContract] = useState(true);
-
-  // AI model. The key is checked and saved on its own; the provider is saved with the rest.
-  const [provider, setProvider] = useState<ProviderId>("anthropic");
+  // Contact, location, target jobs and the AI provider. Running setup again starts from the saved config.
+  const [saved, setSaved] = useState<AppConfig>({});
+  const [form, setForm] = useState<WizardForm>(EMPTY_FORM);
+  const set = <K extends keyof WizardForm>(key: K, value: WizardForm[K]) => setForm((f) => ({ ...f, [key]: value }));
   const [keyState, setKeyState] = useState<AiKeyState>(NO_KEY);
 
   // Resume and profile. The profile starts from any saved one, the resume fills its gaps, and the person edits it.
@@ -85,6 +70,10 @@ export default function OnboardingWizard({ onComplete }: Props) {
       .then((r) => (r.ok ? r.json() : NO_KEY))
       .then((state: AiKeyState) => setKeyState(state))
       .catch(() => setKeyState(NO_KEY));
+    fetch("/api/config", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((config: AppConfig) => { setSaved(config); setForm(formFromConfig(config)); })
+      .catch(() => { /* a new setup has no config yet */ });
     fetch("/api/profile", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : {}))
       .then((saved: Profile) => setProfile((current) => normalizeProfile(mergeImportedProfile(current, saved))))
@@ -92,49 +81,18 @@ export default function OnboardingWizard({ onComplete }: Props) {
   }, []);
 
   function canAdvance() {
-    if (step === STEP.contact) return firstName.trim().length > 0;
+    if (step === STEP.contact) return form.firstName.trim().length > 0;
     return true;
   }
 
   function fillFromResume(result: ResumeImport) {
     setImported(result);
     setProfile((current) => normalizeProfile(mergeImportedProfile(current, result.profile)));
-    const { candidate } = result;
-    const name = splitName(candidate.name);
-    const fillEmpty = (current: string, value: string | undefined, set: (v: string) => void) => { if (!current.trim() && value) set(value); };
-    fillEmpty(firstName, name.first, setFirstName);
-    fillEmpty(lastName, name.last, setLastName);
-    fillEmpty(email, candidate.email, setEmail);
-    fillEmpty(phone, candidate.phone, setPhone);
-    fillEmpty(website, candidate.website, setWebsite);
-    fillEmpty(linkedin, candidate.linkedin, setLinkedin);
-    fillEmpty(hubCity, result.location?.city, setHubCity);
-    fillEmpty(hubState, result.location?.state, setHubState);
-    fillEmpty(titlesRaw, result.titles.join("\n"), setTitlesRaw);
+    setForm((f) => fillFormFromResume(f, result));
   }
 
-  const fullName = `${firstName.trim()} ${lastName.trim()}`.trim();
-
-  function buildConfig(): AppConfig {
-    return {
-      candidate: { name: fullName, email, phone, website, linkedin },
-      preferences: {
-        titles: titlesRaw.split("\n").map((t) => t.trim()).filter(Boolean),
-        salary: { min_fte: parseInt(minFte) || 0, min_contract_hourly: parseInt(minHourly) || 0 },
-        open_to_contract: openToContract,
-        locations: {
-          remote: openToRemote,
-          hybrid: openToHybrid,
-          hub_city: hubCity,
-          hub_state: hubState,
-          hub_zip: hubZip,
-          hub_radius_miles: parseInt(hubRadius) || 25,
-        },
-      },
-      scraping: { schedule: "0 8 * * 1-5" },
-      ai: presetAi(provider),
-    };
-  }
+  const fullName = `${form.firstName.trim()} ${form.lastName.trim()}`.trim();
+  const buildConfig = () => configFromForm(form, saved);
 
   const finalProfile = () => withoutEmptyRows({ ...profile, name: profile.name?.trim() || fullName });
 
@@ -153,13 +111,15 @@ export default function OnboardingWizard({ onComplete }: Props) {
     }
   }
 
+  const hostedProvider = HOSTED_PROVIDERS.some((p) => p.value === form.provider);
   const skippable = (step === STEP.ai && !keyState.configured) || (step === STEP.resume && !imported);
   const wide = step === STEP.profile || step === STEP.work;
 
   return (
-    <Modal open onOpenChange={() => { /* setup is required: it cannot be dismissed */ }}>
+    // A first setup is required, so it can't be dismissed. A setup run again by hand can.
+    <Modal open onOpenChange={(open) => { if (!open) onCancel?.(); }}>
       <ModalContent
-        hideClose
+        hideClose={!onCancel}
         size={wide ? "lg" : "md"}
         title={TITLES[step - 1]}
         description={`Step ${step} of ${TOTAL_STEPS}. ${DESCRIPTIONS[step - 1]}`}
@@ -179,12 +139,15 @@ export default function OnboardingWizard({ onComplete }: Props) {
 
           {step === STEP.ai && (
             <>
-              {keyState.source !== "env" && (
-                <RadioGroup aria-label="AI provider" value={provider} onValueChange={(v) => setProvider(v as ProviderId)}>
+              {keyState.source !== "env" && !hostedProvider && (
+                <p className="text-sm">You use {providerLabel(form.provider)}, set in Settings → AI Model.</p>
+              )}
+              {keyState.source !== "env" && hostedProvider && (
+                <RadioGroup aria-label="AI provider" value={form.provider} onValueChange={(v) => set("provider", v as ProviderId)}>
                   {HOSTED_PROVIDERS.map((p) => <RadioItem key={p.value} value={p.value} label={p.label} />)}
                 </RadioGroup>
               )}
-              <AiKeyForm ai={presetAi(provider)} keyState={keyState} onChange={setKeyState} />
+              <AiKeyForm ai={buildConfig().ai ?? presetAi(form.provider)} keyState={keyState} onChange={setKeyState} />
               <p className="text-xs text-muted-foreground">Ollama and custom endpoints are in Settings → AI Model.</p>
             </>
           )}
@@ -196,27 +159,27 @@ export default function OnboardingWizard({ onComplete }: Props) {
           {step === STEP.contact && (
             <>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="First name" required>{(p) => <Input {...p} value={firstName} onChange={(e) => setFirstName(e.target.value)} />}</Field>
-                <Field label="Last name">{(p) => <Input {...p} value={lastName} onChange={(e) => setLastName(e.target.value)} />}</Field>
+                <Field label="First name" required>{(p) => <Input {...p} value={form.firstName} onChange={(e) => set("firstName", e.target.value)} />}</Field>
+                <Field label="Last name">{(p) => <Input {...p} value={form.lastName} onChange={(e) => set("lastName", e.target.value)} />}</Field>
               </div>
-              <Field label="Email">{(p) => <Input {...p} type="email" value={email} onChange={(e) => setEmail(e.target.value)} />}</Field>
-              <Field label="Phone">{(p) => <Input {...p} value={phone} onChange={(e) => setPhone(e.target.value)} />}</Field>
-              <Field label="Website">{(p) => <Input {...p} placeholder="https://yoursite.com" value={website} onChange={(e) => setWebsite(e.target.value)} />}</Field>
-              <Field label="LinkedIn">{(p) => <Input {...p} placeholder="https://linkedin.com/in/yourhandle" value={linkedin} onChange={(e) => setLinkedin(e.target.value)} />}</Field>
+              <Field label="Email">{(p) => <Input {...p} type="email" value={form.email} onChange={(e) => set("email", e.target.value)} />}</Field>
+              <Field label="Phone">{(p) => <Input {...p} value={form.phone} onChange={(e) => set("phone", e.target.value)} />}</Field>
+              <Field label="Website">{(p) => <Input {...p} placeholder="https://yoursite.com" value={form.website} onChange={(e) => set("website", e.target.value)} />}</Field>
+              <Field label="LinkedIn">{(p) => <Input {...p} placeholder="https://linkedin.com/in/yourhandle" value={form.linkedin} onChange={(e) => set("linkedin", e.target.value)} />}</Field>
             </>
           )}
 
           {step === STEP.location && (
             <>
               <div className="grid gap-4 sm:grid-cols-3">
-                <Field label="City">{(p) => <Input {...p} placeholder="St. Louis" value={hubCity} onChange={(e) => setHubCity(e.target.value)} />}</Field>
-                <Field label="State">{(p) => <Input {...p} placeholder="MO" maxLength={2} value={hubState} onChange={(e) => setHubState(e.target.value)} />}</Field>
-                <Field label="ZIP">{(p) => <Input {...p} placeholder="63101" value={hubZip} onChange={(e) => setHubZip(e.target.value)} />}</Field>
+                <Field label="City">{(p) => <Input {...p} placeholder="St. Louis" value={form.hubCity} onChange={(e) => set("hubCity", e.target.value)} />}</Field>
+                <Field label="State">{(p) => <Input {...p} placeholder="MO" maxLength={2} value={form.hubState} onChange={(e) => set("hubState", e.target.value)} />}</Field>
+                <Field label="ZIP">{(p) => <Input {...p} placeholder="63101" value={form.hubZip} onChange={(e) => set("hubZip", e.target.value)} />}</Field>
               </div>
-              <Field label="Hybrid commute radius (miles)">{(p) => <Input {...p} type="number" value={hubRadius} onChange={(e) => setHubRadius(e.target.value)} />}</Field>
+              <Field label="Hybrid commute radius (miles)">{(p) => <Input {...p} type="number" value={form.hubRadius} onChange={(e) => set("hubRadius", e.target.value)} />}</Field>
               <div className="flex flex-col gap-2">
-                <Checkbox label="Open to remote roles" checked={openToRemote} onCheckedChange={setOpenToRemote} />
-                <Checkbox label="Open to hybrid roles" checked={openToHybrid} onCheckedChange={setOpenToHybrid} />
+                <Checkbox label="Open to remote roles" checked={form.openToRemote} onCheckedChange={(v) => set("openToRemote", v)} />
+                <Checkbox label="Open to hybrid roles" checked={form.openToHybrid} onCheckedChange={(v) => set("openToHybrid", v)} />
               </div>
             </>
           )}
@@ -224,13 +187,13 @@ export default function OnboardingWizard({ onComplete }: Props) {
           {step === STEP.targets && (
             <>
               <Field label="Target titles" hint="One per line. Include the variations companies use, like Head of Design and Design Director.">
-                {(p) => <Textarea {...p} rows={4} placeholder={"Senior UX Designer\nDirector of Product Design\nHead of Design"} value={titlesRaw} onChange={(e) => setTitlesRaw(e.target.value)} />}
+                {(p) => <Textarea {...p} rows={4} placeholder={"Senior UX Designer\nDirector of Product Design\nHead of Design"} value={form.titlesRaw} onChange={(e) => set("titlesRaw", e.target.value)} />}
               </Field>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Min salary, FTE ($/yr)">{(p) => <Input {...p} type="number" placeholder="150000" value={minFte} onChange={(e) => setMinFte(e.target.value)} />}</Field>
-                <Field label="Min rate, contract ($/hr)">{(p) => <Input {...p} type="number" placeholder="75" value={minHourly} onChange={(e) => setMinHourly(e.target.value)} />}</Field>
+                <Field label="Min salary, FTE ($/yr)">{(p) => <Input {...p} type="number" placeholder="150000" value={form.minFte} onChange={(e) => set("minFte", e.target.value)} />}</Field>
+                <Field label="Min rate, contract ($/hr)">{(p) => <Input {...p} type="number" placeholder="75" value={form.minHourly} onChange={(e) => set("minHourly", e.target.value)} />}</Field>
               </div>
-              <Checkbox label="Open to staffing / contract roles" checked={openToContract} onCheckedChange={setOpenToContract} />
+              <Checkbox label="Open to staffing / contract roles" checked={form.openToContract} onCheckedChange={(v) => set("openToContract", v)} />
             </>
           )}
 
