@@ -459,23 +459,33 @@ async function captureOnboardingSteps(browser, dir, theme = "light") {
   await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded", timeout: 90_000 });
   await sleep(800);
 
-  // Step 1 — contact (empty, as first seen)
-  console.log("  → onboarding step 1 (empty)");
-  await shotDesktop(page, dir, "onboarding-step1-empty");
+  // Step 1 — AI model. The button reads "Skip for now" until a key is saved.
+  console.log("  → onboarding step 1");
+  await shotDesktop(page, dir, "onboarding-step1");
 
-  // Fill step 1 — inputs appear in order: first name, last name, email, phone, website, linkedin
-  const inp = (n) => page.locator('input').nth(n);
-  await inp(0).fill("Alex");
-  await inp(1).fill("Chen");
-  await inp(2).fill("alex@alexchen.design");
-  await inp(3).fill("(415) 555-0182");
-  await inp(4).fill("https://alexchen.design");
-  await inp(5).fill("https://linkedin.com/in/alexchenux");
+  // Step 2 — resume. Without a key it explains that reading a resume needs one.
+  await page.getByRole("button", { name: /^(Continue|Skip for now)$/ }).click();
+  await sleep(400);
+  console.log("  → onboarding step 2");
+  await shotDesktop(page, dir, "onboarding-step2");
+
+  // Step 3 — contact (empty unless a resume filled it)
+  await page.getByRole("button", { name: /^(Continue|Skip for now)$/ }).click();
+  await sleep(400);
+  console.log("  → onboarding step 3 (empty)");
+  await shotDesktop(page, dir, "onboarding-step3-empty");
+
+  await page.getByLabel(/First name/).fill("Alex");
+  await page.getByLabel("Last name").fill("Chen");
+  await page.getByLabel("Email").fill("alex@alexchen.design");
+  await page.getByLabel("Phone").fill("(415) 555-0182");
+  await page.getByLabel("Website").fill("https://alexchen.design");
+  await page.getByLabel("LinkedIn").fill("https://linkedin.com/in/alexchenux");
   await sleep(200);
-  console.log("  → onboarding step 1 (filled)");
-  await shotDesktop(page, dir, "onboarding-step1-filled");
+  console.log("  → onboarding step 3 (filled)");
+  await shotDesktop(page, dir, "onboarding-step3-filled");
 
-  // Step 2 — location: city, state, zip, radius (inputs 0–3 on this step)
+  // Step 4 — location: city, state, zip, radius (inputs 0–3 on this step)
   await page.getByRole("button", { name: "Continue" }).click();
   await sleep(400);
   await page.locator('input').nth(0).fill("San Francisco");
@@ -483,30 +493,24 @@ async function captureOnboardingSteps(browser, dir, theme = "light") {
   await page.locator('input').nth(2).fill("94105");
   // radius input (nth 3) already has "25" — leave it
   await sleep(200);
-  console.log("  → onboarding step 2");
-  await shotDesktop(page, dir, "onboarding-step2");
+  console.log("  → onboarding step 4");
+  await shotDesktop(page, dir, "onboarding-step4");
 
-  // Step 3 — job preferences: textarea, min fte, min hourly
+  // Step 5 — job preferences: textarea, min fte, min hourly
   await page.getByRole("button", { name: "Continue" }).click();
   await sleep(400);
   await page.locator('textarea').fill("Head of Design\nDirector of Product Design\nPrincipal Designer\nDesign Lead");
   await page.locator('input[type="number"]').nth(0).fill("180000");
   await page.locator('input[type="number"]').nth(1).fill("90");
   await sleep(200);
-  console.log("  → onboarding step 3");
-  await shotDesktop(page, dir, "onboarding-step3");
-
-  // Step 4 — AI model. The button reads "Skip for now" until a key is saved.
-  await page.getByRole("button", { name: "Continue" }).click();
-  await sleep(400);
-  console.log("  → onboarding step 4");
-  await shotDesktop(page, dir, "onboarding-step4");
-
-  // Step 5 — you're all set
-  await page.getByRole("button", { name: /^(Continue|Skip for now)$/ }).click();
-  await sleep(400);
   console.log("  → onboarding step 5");
   await shotDesktop(page, dir, "onboarding-step5");
+
+  // Step 6 — you're all set
+  await page.getByRole("button", { name: "Continue" }).click();
+  await sleep(400);
+  console.log("  → onboarding step 6");
+  await shotDesktop(page, dir, "onboarding-step6");
 
   await ctx.close();
 }
