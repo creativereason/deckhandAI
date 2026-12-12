@@ -81,6 +81,8 @@ Onboarding wizard
 
 ## Quick start
 
+You need Node.js 22 or newer and pnpm.
+
 ```bash
 # 1. Clone and install
 git clone https://github.com/creativereason/deckhandAI.git
@@ -122,7 +124,9 @@ cp data/jobs.sample.json data/jobs.json
 
 The button clones the repo, creates a Supabase database through the Vercel Marketplace, and connects it to the project. You enter one value: `APP_PASSWORD`, the password you'll use to sign in.
 
-The app makes its own cookie secret from the Supabase server key, so you don't need a `COOKIE_SECRET`. The first time you sign in, the setup wizard asks for your name, location, target roles and an AI key. Deckhand tries the key with one short request before saving it, then keeps it encrypted in your database. You can skip that step and add the key later under Settings > AI Model. Until there is a key, the AI features say so instead of running, and the rest of the board works without it.
+The app makes its own cookie secret from the Supabase server key, so you don't need a `COOKIE_SECRET`. The first time you sign in, the setup wizard asks for an AI key, then your resume, then your name, location and target roles. Deckhand tries the key with one short request before saving it, then keeps it encrypted in your database. You can skip that step and add the key later under Settings > AI Model. Until there is a key, the AI features say so instead of running, and the rest of the board works without it.
+
+With a key in place, the wizard can read your resume (PDF, Word .docx or plain text, up to 4 MB, or pasted text). The AI pulls out your contact details, target titles and work history, fills in the next steps for you to check, and saves the work history to your AI profile when you finish. It only fills empty fields, so anything you typed stays. The file isn't stored. A scanned PDF has no text to read, so paste the text instead.
 
 **What you need:**
 
@@ -215,7 +219,7 @@ Key fields:
 
 ## Profile (for AI generation)
 
-`data/profile.json` is your structured work history — the source material the AI uses to write cover letters and resume tailoring notes. The setup wizard creates an initial version; edit it directly to add your experience bullets, strengths, and writing style rules.
+`data/profile.json` is your structured work history — the source material the AI uses to write cover letters and resume tailoring notes. The setup wizard creates an initial version, and can fill it from your resume when an AI key is set; edit it directly to add your experience bullets, strengths, and writing style rules.
 
 See `data/profile.sample.json` for the full schema.
 
