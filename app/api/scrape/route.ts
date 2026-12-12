@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { loadPlaywright, runScrape, type ScrapeLogEntry } from "@/lib/scrape-run";
+import { detectScrapeCapability, SCRAPE_UNAVAILABLE_MESSAGES } from "@/lib/scrape-capability";
 import { getTargetsForGroup, type ScrapeGroup } from "@/lib/scrape-targets";
 import { readConfig } from "@/lib/config-repository";
 import { buildLocalRegex } from "@/lib/scrape-filters";
@@ -64,9 +65,14 @@ export async function POST() {
       };
 
       (async () => {
+        const capability = await detectScrapeCapability();
+        if (!capability.canScrape) {
+          emit("error", capability.message);
+          return;
+        }
         const playwright = await loadPlaywright();
         if (!playwright) {
-          emit("error", "Playwright not installed. Run: pnpm exec playwright install chromium");
+          emit("error", SCRAPE_UNAVAILABLE_MESSAGES["browser-missing"]);
           return;
         }
 

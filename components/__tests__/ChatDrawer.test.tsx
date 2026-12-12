@@ -14,6 +14,11 @@ function sseStream(events: Array<{ event: string; data: unknown }>): ReadableStr
   });
 }
 
+function chatBody(fetchMock: ReturnType<typeof vi.fn>): Record<string, unknown> {
+  const call = fetchMock.mock.calls.find(([url]) => url === "/api/chat");
+  return JSON.parse(call?.[1].body as string) as Record<string, unknown>;
+}
+
 function submit(text: string) {
   const input = screen.getByPlaceholderText("Message…");
   fireEvent.change(input, { target: { value: text } });
@@ -99,6 +104,34 @@ describe("ChatDrawer as the shared assistant panel", () => {
     expect(screen.getByText("Scan for ghost jobs")).toBeInTheDocument();
   });
 
+  // S — Simple: an install that can't scrape doesn't offer to scrape
+  it("hides Scrape for new jobs when this install can't scrape", async () => {
+    const capabilities = { scraping: { canScrape: false, reason: "serverless", message: "No browser" }, braveSearch: false, agentApi: true };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => capabilities }));
+    render(<ChatDrawer onJobsChanged={vi.fn()} />);
+
+    await waitFor(() => expect(screen.queryByText("Scrape for new jobs")).not.toBeInTheDocument());
+    expect(screen.getByText("Scan for ghost jobs")).toBeInTheDocument();
+  });
+
+  it("keeps Scrape for new jobs when this install can scrape", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ scraping: { canScrape: true }, braveSearch: false, agentApi: false }) });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<ChatDrawer onJobsChanged={vi.fn()} />);
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/capabilities"));
+    expect(screen.getByText("Scrape for new jobs")).toBeInTheDocument();
+  });
+
+  it("keeps Scrape for new jobs when the capabilities answer is not usable", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ unexpected: true }) });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<ChatDrawer onJobsChanged={vi.fn()} />);
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/capabilities"));
+    expect(screen.getByText("Scrape for new jobs")).toBeInTheDocument();
+  });
+
   // I — Interface: closing is the host's decision, so the panel only offers it when asked
   it("offers Close only when the host passes onClose, and calls it", () => {
     const onClose = vi.fn();
@@ -136,8 +169,8 @@ describe("ChatDrawer as the shared assistant panel", () => {
 
     render(<ChatDrawer onJobsChanged={vi.fn()} request={{ id: 3, text: "Should I pursue this?", send: true, context }} />);
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string) as { jobContext?: string };
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/chat", expect.anything()));
+    const body = chatBody(fetchMock) as { jobContext?: string };
     expect(body.jobContext).toBe(context.text);
     expect(screen.getByText("Acme · Lead")).toBeInTheDocument();
   });
@@ -152,8 +185,8 @@ describe("ChatDrawer as the shared assistant panel", () => {
     fireEvent.change(screen.getByPlaceholderText("Message…"), { target: { value: "General question" } });
     fireEvent.click(screen.getByText("Send"));
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).not.toHaveProperty("jobContext");
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/chat", expect.anything()));
+    expect(chatBody(fetchMock)).not.toHaveProperty("jobContext");
   });
 
   it("sends no job when the request has none", async () => {
@@ -162,8 +195,8 @@ describe("ChatDrawer as the shared assistant panel", () => {
 
     render(<ChatDrawer onJobsChanged={vi.fn()} request={{ id: 5, text: "Where is my search stuck?", send: true }} />);
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).not.toHaveProperty("jobContext");
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/chat", expect.anything()));
+    expect(chatBody(fetchMock)).not.toHaveProperty("jobContext");
     expect(screen.queryByText(/^About:/)).not.toBeInTheDocument();
   });
 });

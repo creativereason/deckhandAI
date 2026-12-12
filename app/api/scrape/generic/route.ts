@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { loadPlaywright, runScrape } from "@/lib/scrape-run";
+import { detectScrapeCapability, SCRAPE_UNAVAILABLE_MESSAGES } from "@/lib/scrape-capability";
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
@@ -14,15 +15,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Company and URL are required" }, { status: 400 });
   }
 
+  const capability = await detectScrapeCapability();
+  if (!capability.canScrape) {
+    return NextResponse.json({ error: capability.message, reason: capability.reason }, { status: 409 });
+  }
   const playwright = await loadPlaywright();
   if (!playwright) {
-    return NextResponse.json(
-      {
-        error:
-          "Playwright not installed. Run: pnpm exec playwright install chromium",
-      },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: SCRAPE_UNAVAILABLE_MESSAGES["browser-missing"] }, { status: 500 });
   }
 
   try {

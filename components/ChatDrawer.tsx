@@ -14,6 +14,7 @@ import {
   type EvaluationPayload,
 } from "@/lib/evaluate-job-client";
 import { readSseStream } from "@/lib/sse-client";
+import { useCapabilities } from "@/components/use-capabilities";
 import type { ScrapeLogEntry } from "@/lib/scrape-run";
 
 type ClientMsg = { role: "user" | "assistant"; content: string };
@@ -105,6 +106,7 @@ export default function ChatDrawer({ onJobsChanged, onClose, subtitle, request, 
 }) {
   const [messages, setMessages] = useState<ClientMsg[]>([]);
   const [input, setInput] = useState("");
+  const capabilities = useCapabilities();
   const [pending, setPending] = useState(false);
   const [statusLines, setStatusLines] = useState<string[]>([]);
   const [error, setError] = useState("");
@@ -309,7 +311,9 @@ export default function ChatDrawer({ onJobsChanged, onClose, subtitle, request, 
           <div className="flex flex-col items-stretch gap-2">
             <PromptChip onClick={cueJobUrlEvaluation} title="Paste a job posting URL and I'll fetch the description, summarize the role, and help decide where it belongs."><Link2 className="size-4 shrink-0 text-ai" aria-hidden />Evaluate a job URL</PromptChip>
             <PromptChip onClick={() => send(GHOST_SCAN_PROMPT)} title="Scan your board for ghost jobs — stale applications, listings stuck in screening, and roles that keep getting reposted."><Ghost className="size-4 shrink-0 text-ai" aria-hidden />Scan for ghost jobs</PromptChip>
-            <PromptChip onClick={() => send(SCRAPE_PROMPT)} title="Scan configured career pages for new qualifying roles and add them to the pending review queue."><ListPlus className="size-4 shrink-0 text-ai" aria-hidden />Scrape for new jobs</PromptChip>
+            {capabilities?.scraping.canScrape !== false && (
+              <PromptChip onClick={() => send(SCRAPE_PROMPT)} title="Scan configured career pages for new qualifying roles and add them to the pending review queue."><ListPlus className="size-4 shrink-0 text-ai" aria-hidden />Scrape for new jobs</PromptChip>
+            )}
           </div>
           <p className="text-xs text-muted-foreground">Or try asking:</p>
           <div className="flex flex-col items-stretch gap-2">

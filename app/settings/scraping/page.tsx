@@ -4,7 +4,8 @@ import { toast } from "sonner";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioItem } from "@/components/ui/radio-group";
-import { Code, SaveBar, SettingsLoading, SettingsSection, SettingsStack } from "@/components/settings/SettingsSection";
+import { Code, Notice, SaveBar, SettingsLoading, SettingsSection, SettingsStack } from "@/components/settings/SettingsSection";
+import { useCapabilities } from "@/components/use-capabilities";
 import type { AppConfig } from "@/lib/config";
 
 const SCHEDULE_PRESETS = [
@@ -18,6 +19,7 @@ export default function ScrapingSettings() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [config, setConfig] = useState<AppConfig>({});
+  const capabilities = useCapabilities();
 
   const loc = config.preferences?.locations ?? {};
   const schedule = config.scraping?.schedule ?? "0 8 * * 1-5";
@@ -80,6 +82,9 @@ export default function ScrapingSettings() {
 
   return (
     <SettingsStack>
+      {capabilities && !capabilities.scraping.canScrape && (
+        <Notice tone="warning" title="Scraping is off on this install">{capabilities.scraping.message}</Notice>
+      )}
       <SettingsSection title="Local hub" description="Used to qualify hybrid roles. The scraper checks if a listing's location matches your hub city or state.">
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Hub city">{(f) => <Input {...f} placeholder="e.g. St. Louis" value={loc.hub_city ?? ""} onChange={(e) => updateLocation("hub_city", e.target.value)} />}</Field>
