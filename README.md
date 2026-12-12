@@ -33,6 +33,7 @@ If Deckhand helps your search, a star helps other job seekers find it.
 - [Config and profile files](#config-and-profile-files)
 - [Bot scopes and the REST API](#bot-scopes-and-the-rest-api)
 - [Host your own demo](#host-your-own-demo)
+- [Update the README screenshots](#update-the-readme-screenshots)
 - [Privacy](#privacy)
 - [Contributing](#contributing)
 
@@ -82,7 +83,9 @@ node scripts/setup.mjs   # asks for your data store, password, profile and AI pr
 pnpm dev                 # http://localhost:3000
 ```
 
-Want sample data to start from? `node scripts/init-sample-repo.mjs` creates a GitHub data repo with a fictional candidate, a job board and scrape targets. To set things up by hand instead, copy `data/config.sample.json`, `data/profile.sample.json` and `data/jobs.sample.json` to the same names without `.sample`, then edit them in vim.
+Just want to look around? `pnpm demo` runs the app in demo mode with a fictional candidate and a full job board. It needs no account, AI key or database, and nothing you change is saved. `pnpm demo dev` switches to a staff engineer's search, and `pnpm demo onboarding` starts from an empty account so you can see the setup wizard.
+
+Want sample data of your own to start from? `node scripts/init-sample-repo.mjs` creates a GitHub data repo with a fictional candidate, a job board and scrape targets. To set things up by hand instead, copy `data/config.sample.json`, `data/profile.sample.json` and `data/jobs.sample.json` to the same names without `.sample`, then edit them in vim.
 
 ---
 
@@ -309,6 +312,26 @@ Request shapes and error codes are in [`docs/agent-api.md`](docs/agent-api.md).
 2. Deploy with `GITHUB_DATA_REPO` pointing at it, `DEMO_MODE=true` and `NEXT_PUBLIC_DEMO_MODE=true`. No password is needed.
 3. Add the repo secrets `DEMO_DATA_REPO` and `DEMO_DATA_REPO_TOKEN`, then turn on the `Reset demo data` workflow. It resets the data every night, and you can run it by hand any time.
 4. Use separate, low-limit keys for the demo's `AI_API_KEY` and `BRAVE_SEARCH_API_KEY`, since anonymous visitors can reach both.
+
+### Update the README screenshots
+
+The pictures in this README come from the demo data, so they never show anyone's real search. To retake them after a UI change:
+
+```bash
+pnpm exec playwright install chromium   # once per machine
+pnpm screenshots:readme
+```
+
+It starts the app in demo mode on port 3791, opens each screen in Playwright at 2x, and writes over the files in `docs/screenshots/`. Stop any `pnpm dev` running in the same folder first, since Next.js allows one dev server per project. Then check the new pictures with `git diff --stat docs/screenshots` and commit the ones you want.
+
+To shoot a demo that's already running, point it at that address:
+
+```bash
+pnpm demo                                                     # in one terminal
+SCREENSHOT_URL=http://localhost:3000 pnpm screenshots:readme  # in another
+```
+
+The same works for a hosted demo, such as `SCREENSHOT_URL=https://deckhand-ai.vercel.app`, though a hosted demo shows its own data and the demo banner. The list of screens lives in `lib/readme-shots.ts`. A test fails if the README shows a screenshot that the list doesn't cover.
 
 ---
 
