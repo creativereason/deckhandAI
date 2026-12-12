@@ -7,6 +7,7 @@ import { fetchJobDetails, type JobFetchResult } from "@/lib/job-fetcher";
 import type { JobFit, PendingJob } from "@/lib/jobs";
 import { normalizeAiSummary } from "@/lib/job-summary";
 import { addJob, readJobs } from "@/lib/jobs-repository";
+import { hasAiKey } from "@/lib/ai-key";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -311,7 +312,7 @@ async function evaluateWithAI(
   retrieval: JobFetchResult
 ): Promise<EvaluationPayload> {
   const config = await readConfig();
-  if (!process.env.AI_API_KEY && config.ai?.provider !== "ollama") {
+  if (!(await hasAiKey()) && config.ai?.provider !== "ollama") {
     return fallbackEvaluation(request, retrieval);
   }
 

@@ -1,14 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readConfig, writeConfig } from "@/lib/config-repository";
 import { resolveAiSettings } from "@/lib/ai-settings";
+import { aiKeyStatus } from "@/lib/ai-key";
 
 export async function GET() {
   try {
     const config = await readConfig();
     const { effective, envLocked } = resolveAiSettings(config.ai);
+    const key = await aiKeyStatus();
     return NextResponse.json({
       ...config,
-      ai_key_configured: !!process.env.AI_API_KEY,
+      ai_key_configured: key.configured,
+      ai_key_source: key.source,
+      ai_key_storable: key.storable,
       ai_effective: effective,
       ai_env_locked: envLocked,
     });
@@ -18,10 +22,17 @@ export async function GET() {
   }
 }
 
+// GET adds these for display; a page that saves the config it loaded must not store them.
+const READ_ONLY_FIELDS = ["ai_key_configured", "ai_key_source", "ai_key_storable", "ai_effective", "ai_env_locked"];
+
+function withoutReadOnly(data: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(data).filter(([name]) => !READ_ONLY_FIELDS.includes(name)));
+}
+
 export async function PUT(req: NextRequest) {
   try {
     const data = await req.json();
-    await writeConfig(data);
+    await writeConfig(withoutReadOnly(data));
     return NextResponse.json({ ok: true });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);

@@ -496,11 +496,17 @@ async function captureOnboardingSteps(browser, dir, theme = "light") {
   console.log("  → onboarding step 3");
   await shotDesktop(page, dir, "onboarding-step3");
 
-  // Step 4 — you're all set
+  // Step 4 — AI model. The button reads "Skip for now" until a key is saved.
   await page.getByRole("button", { name: "Continue" }).click();
   await sleep(400);
   console.log("  → onboarding step 4");
   await shotDesktop(page, dir, "onboarding-step4");
+
+  // Step 5 — you're all set
+  await page.getByRole("button", { name: /^(Continue|Skip for now)$/ }).click();
+  await sleep(400);
+  console.log("  → onboarding step 5");
+  await shotDesktop(page, dir, "onboarding-step5");
 
   await ctx.close();
 }

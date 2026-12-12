@@ -1,4 +1,5 @@
 import type { AiConfig } from "@/lib/config";
+import { resolveAiKey } from "@/lib/ai-key";
 
 export interface GenerateRequest {
   messages: { role: "system" | "user" | "assistant"; content: string }[];
@@ -6,7 +7,7 @@ export interface GenerateRequest {
 }
 
 export const missingKeyMessage =
-  "No AI key is set yet. Add AI_API_KEY in your Vercel project under Settings > Environment Variables, then redeploy.";
+  "No AI key is set yet. Add one in Deckhand under Settings > AI Model.";
 
 // Ollama and custom endpoints can run without a key; the hosted providers can't.
 const KEYLESS_PROVIDERS = new Set(["ollama", "custom"]);
@@ -16,8 +17,7 @@ function requireKey(provider: string, apiKey: string): void {
   if (!apiKey && !KEYLESS_PROVIDERS.has(provider)) throw new Error(missingKeyMessage);
 }
 
-function resolveEndpoint(config: AiConfig): { url: string; headers: Record<string, string> } {
-  const apiKey = process.env.AI_API_KEY ?? "";
+function resolveEndpoint(config: AiConfig, apiKey: string): { url: string; headers: Record<string, string> } {
   // Env vars override config.json — useful for Vercel deployments without editing the data repo
   const provider = (process.env.AI_PROVIDER as AiConfig["provider"]) ?? config.provider ?? "anthropic";
   requireKey(provider, apiKey);
@@ -58,8 +58,11 @@ function isGeminiEndpoint(config: AiConfig): boolean {
 
 const DEFAULT_MAX_TOKENS = 2048;
 
-/** `maxTokens` is the output limit; raise it for long structured answers such as a tailored resume. */
-export interface GenerateOptions { stream?: boolean; maxTokens?: number }
+/**
+ * `maxTokens` is the output limit; raise it for long structured answers such as a tailored resume.
+ * `apiKey` tries a key before it is saved; otherwise the key comes from lib/ai-key.ts.
+ */
+export interface GenerateOptions { stream?: boolean; maxTokens?: number; apiKey?: string }
 
 export function buildBody(config: AiConfig, messages: GenerateRequest["messages"], { stream = false, maxTokens = DEFAULT_MAX_TOKENS }: GenerateOptions = {}): string {
   const model = process.env.AI_MODEL ?? config.model ?? "claude-sonnet-4-6";
@@ -90,10 +93,10 @@ export function buildBody(config: AiConfig, messages: GenerateRequest["messages"
 export async function fetchGenerate(
   config: AiConfig,
   messages: GenerateRequest["messages"],
-  options: Pick<GenerateOptions, "maxTokens"> = {}
+  options: Pick<GenerateOptions, "maxTokens" | "apiKey"> = {}
 ): Promise<string> {
-  const { url, headers } = resolveEndpoint(config);
-  const body = buildBody(config, messages, { stream: false, ...options });
+  const { url, headers } = resolveEndpoint(config, options.apiKey ?? await resolveAiKey());
+  const body = buildBody(config, messages, { stream: false, maxTokens: options.maxTokens });
 
   const res = await fetch(url, { method: "POST", headers, body });
   if (!res.ok) {
@@ -117,7 +120,7 @@ export async function streamGenerate(
   config: AiConfig,
   messages: GenerateRequest["messages"]
 ): Promise<ReadableStream<Uint8Array>> {
-  const { url, headers } = resolveEndpoint(config);
+  const { url, headers } = resolveEndpoint(config, await resolveAiKey());
   const body = buildBody(config, messages, { stream: true });
 
   const res = await fetch(url, { method: "POST", headers, body });
@@ -134,6 +137,24 @@ export async function streamGenerate(
     return anthropicToTextStream(res.body);
   }
   return openaiToTextStream(res.body);
+}
+
+export type KeyCheck = { ok: true } | { ok: false; error: string };
+
+// Provider errors can run long (a whole JSON body); the first line or so is enough to act on.
+function shortProviderError(message: string): string {
+  if (/AI provider error (401|403)/.test(message)) return "The provider turned this key down. Check that you copied all of it.";
+  return message.length > 240 ? `${message.slice(0, 240)}...` : message;
+}
+
+/** Sends the smallest possible request with `apiKey`, so a typo shows up before the key is saved. */
+export async function checkAiKey(config: AiConfig, apiKey: string): Promise<KeyCheck> {
+  try {
+    await fetchGenerate(config, [{ role: "user", content: "Reply with OK." }], { apiKey, maxTokens: 16 });
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: shortProviderError(err instanceof Error ? err.message : String(err)) };
+  }
 }
 
 function anthropicToTextStream(body: ReadableStream<Uint8Array>): ReadableStream<Uint8Array> {
