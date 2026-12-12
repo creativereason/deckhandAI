@@ -68,9 +68,16 @@ export function resolveExportStyle(style?: ExportStyle): Required<ExportStyle> {
   return { ...DEFAULT_EXPORT_STYLE, ...style };
 }
 
+/** One saved web search. Groups of these live under `websearch_passes`. */
+export interface WebSearchPassConfig {
+  query?: string;
+  scrapeGroup?: string;
+}
+
 export interface AppConfig {
   candidate?: CandidateConfig;
   preferences?: PreferencesConfig;
+  websearch_passes?: Record<string, WebSearchPassConfig[]>;
   scraping?: ScrapingConfig;
   ai?: AiConfig;
   export?: ExportStyle;

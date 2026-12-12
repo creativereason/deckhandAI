@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { Home, Inbox, KanbanSquare, LogOut, MoreHorizontal, Moon, Radar, Settings, Sun } from "lucide-react";
+import { Home, Inbox, KanbanSquare, LogOut, MoreHorizontal, Moon, Radar, Search, Settings, Sun } from "lucide-react";
 import { BrandMark, BrandWordmark } from "@/components/shell/BrandMark";
 import ChatDrawer, { type AssistantRequest } from "@/components/ChatDrawer";
 import AppFooter from "@/components/AppFooter";
@@ -133,6 +133,7 @@ export default function AppShell({ children, width = "content" }: { children: Re
                 <Menu>
                   <MenuTrigger render={<IconButton label="Account and tools" variant="outline" />}><MoreHorizontal aria-hidden /></MenuTrigger>
                   <MenuContent>
+                    <MenuItem render={<Link href="/find-jobs" />}><Search aria-hidden />Find jobs</MenuItem>
                     <MenuItem render={<Link href="/scrape-sources" />}><Radar aria-hidden />Scraper coverage</MenuItem>
                     <MenuItem render={<Link href="/settings" />}><Settings aria-hidden />Settings</MenuItem>
                     <MenuItem onClick={toggleTheme}>{dark ? <Sun aria-hidden /> : <Moon aria-hidden />}{dark ? "Light theme" : "Dark theme"}</MenuItem>
