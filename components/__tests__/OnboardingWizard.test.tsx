@@ -202,6 +202,59 @@ describe("OnboardingWizard", () => {
     expect(saved.writing_rules).toEqual([]);
   });
 
+  // I — Interface: running setup again starts from the saved settings and keeps the ones it doesn't show
+  it("starts a second run from the saved config and keeps the other settings", async () => {
+    const savedConfig = {
+      candidate: { name: "Ada Lovelace", email: "ada@example.com" },
+      preferences: { titles: ["Head of Design"], salary: { min_fte: 180000 }, hide_passed: true, locations: { hub_city: "St. Louis" } },
+      scraping: { schedule: "0 9 * * 1" },
+      ai: { provider: "ollama", model: "llama3.1", base_url: "http://localhost:11434/v1" },
+      export: { font: "Georgia" },
+    };
+    const fetchMock = mockApi({
+      "GET /api/ai-key": ok(SAVED_KEY),
+      "GET /api/config": ok(savedConfig),
+      "GET /api/profile": ok({ name: "Ada Lovelace" }),
+      "PUT /api/config": ok(),
+      "PUT /api/profile": ok(),
+    });
+    const onComplete = vi.fn();
+    render(<OnboardingWizard onComplete={onComplete} onCancel={vi.fn()} />);
+    expect(await screen.findByText(/You use Ollama/)).toBeInTheDocument();
+    expect(screen.queryByRole("radiogroup", { name: "AI provider" })).not.toBeInTheDocument();
+    click("Continue");
+    click("Skip for now");
+
+    expect(screen.getByLabelText(/First name/)).toHaveValue("Ada");
+    click("Continue");
+    expect(screen.getByLabelText("City")).toHaveValue("St. Louis");
+    click("Continue");
+    expect(screen.getByLabelText(/Target titles/)).toHaveValue("Head of Design");
+    expect(screen.getByLabelText(/Min salary/)).toHaveValue(180000);
+    for (let i = 0; i < 3; i++) click("Continue");
+    click("Go to tracker");
+
+    await waitFor(() => expect(onComplete).toHaveBeenCalled());
+    const config = lastCall(fetchMock, "PUT", "/api/config");
+    expect(config).toMatchObject({ scraping: savedConfig.scraping, ai: savedConfig.ai, export: savedConfig.export });
+    expect(config.preferences.hide_passed).toBe(true);
+  });
+
+  // I — Interface: a first setup can't be closed; a setup run again by hand can
+  it("can be closed only when run again by hand", async () => {
+    mockApi({ "GET /api/ai-key": ok(SAVED_KEY), "GET /api/config": ok({}), "GET /api/profile": ok({}) });
+    const onCancel = vi.fn();
+    const { unmount } = render(<OnboardingWizard onComplete={vi.fn()} />);
+    await screen.findByText(/A key is saved/);
+    expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
+    unmount();
+
+    render(<OnboardingWizard onComplete={vi.fn()} onCancel={onCancel} />);
+    await screen.findByText(/A key is saved/);
+    click("Close");
+    await waitFor(() => expect(onCancel).toHaveBeenCalled());
+  });
+
   // E — Exceptions: a failed read says why and leaves the step skippable
   it("shows why a resume couldn't be read", async () => {
     mockApi({
