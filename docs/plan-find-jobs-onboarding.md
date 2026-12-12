@@ -1,0 +1,91 @@
+# Plan: find and add jobs without Playwright
+
+The next phase of onboarding. A new user finishes the setup wizard and has an empty board. This plan adds a "Find jobs" step after the wizard, works out whether this install can scrape, and gives every install at least one way to fill the inbox that doesn't need a browser.
+
+Status: plan only. Nothing here is built yet.
+
+## Where things stand
+
+- Scraping (`app/api/scrape/*`, `lib/scrape-run.ts`) needs Playwright and a Chromium binary. Vercel functions can't run it, so a one-click deploy has no working scraper. The UI still offers it and fails with "Playwright not installed".
+- `lib/web-search.ts` searches Brave, but only when `BRAVE_SEARCH_API_KEY` is set. The assistant uses it through the `web_search` chat tool.
+- `lib/job-fetcher.ts` reads a single job URL with plain `fetch` (`fetch_only`), which works on Vercel for most ATS pages.
+- `scripts/job-search.mjs` already does the search-then-extract loop: it runs `websearch_passes` from config, searches Brave (or DuckDuckGo), asks the AI provider to pull out roles, and writes them to pending. It runs from GitHub Actions, cron or Claude Code `/schedule`, never from inside the app.
+- Bots (Claude Duet, Grok bot, Muse, scripts) can add jobs today through `/api/agent/v1` and the MCP server at `/api/mcp`, using the `add_pending_job` tool. Both need the Supabase backend, which the one-click deploy sets up. The only setup a user lacks is instructions.
+- The wizard ends on `STEP.done` (`components/OnboardingWizard.tsx`), which shows the setup checklist and stops.
+
+## 1. Know whether this install can scrape
+
+Detect it at runtime instead of saving a flag during the one-click install.
+
+- Vercel sets `VERCEL=1` on every build and function, so a Vercel install is easy to spot without anything extra at deploy time.
+- A flag written at install time goes stale when someone moves hosts, and it can't tell a local install that never ran `pnpm exec playwright install chromium` from one that did.
+- An explicit override still helps for odd hosts. Add `DECKHAND_SCRAPING=off|on`, read first.
+
+New `lib/scrape-capability.ts`:
+
+```ts
+type ScrapeCapability =
+  | { canScrape: true }
+  | { canScrape: false; reason: "serverless" | "browser-missing" | "disabled" };
+```
+
+Order of checks: the override, then `VERCEL`, then a cheap probe that imports `playwright` and checks that `chromium.executablePath()` exists on disk. It doesn't launch a browser.
+
+Expose it at `GET /api/capabilities` (also reports whether a search provider and the bot API are available). The scrape buttons and Settings > Scraping read it and, when scraping is off, explain why and point to the Find jobs step instead of failing.
+
+Tests: each branch of the check order with injected env and probe, plus the route.
+
+## 2. A "Find jobs" step after the wizard
+
+Add `STEP.find` after `STEP.done`, titled "Find your first jobs". It also opens on its own from an empty board and from Settings, the same way "Run setup again" works.
+
+The step shows the ways that work on this install, best first:
+
+1. **Search from Deckhand.** One button, "Find jobs now", runs a search built from the target titles and location the wizard just collected. Results land in the inbox. This is the default on Vercel.
+2. **Connect a bot.** Copyable setup for Claude Duet (MCP), Grok bot and Muse (REST with an agent key), with a ready-made prompt for a daily search. Creating the key stays in Settings > Agents, which the step links to.
+3. **Paste a link.** The existing add-by-URL flow, which already works without Playwright.
+4. **Scrape company pages.** Shown only when `canScrape` is true.
+
+The step stays skippable, and the checklist on `STEP.done` gains a "Find jobs" line.
+
+## 3. Searches run by the app
+
+Move the core of `scripts/job-search.mjs` into `lib/job-search.ts` so both the script and the app use one version.
+
+- **Queries from the wizard.** `buildSearchPasses(config)` turns target titles, location and remote preference into `websearch_passes` entries (the ATS `site:` queries the sample config uses). The user can edit them later in Settings.
+- **Search provider, in this order.**
+  1. The AI provider's own web search, so the AI key alone is enough. Anthropic, OpenAI, Gemini and Grok each offer a search tool. Each needs checking against our provider code before we rely on it.
+  2. Brave, when `BRAVE_SEARCH_API_KEY` is set.
+  3. Neither: the step says search isn't set up and offers the bot and paste options.
+  DuckDuckGo stays in the script only, because it tends to block datacenter traffic like Vercel's.
+- **Extraction and dedupe.** Reuse the script's AI extraction, then the existing duplicate check (`lib/duplicate-listing.ts`) so reruns don't refill the inbox with the same roles.
+- **Route.** `POST /api/job-search` runs the passes in small batches so one call fits Vercel's function time limit, and returns counts (found, added, duplicates).
+
+Tests: pass building, provider selection, batching and dedupe with fetch injected. Coverage on the new `lib/` files at 80% or more.
+
+## 4. Run it on a schedule
+
+- Add a cron entry to `vercel.json` that calls `/api/cron/job-search`. Vercel sends `Authorization: Bearer $CRON_SECRET` when that variable is set, and the route refuses anything else.
+- Vercel's free plan limits how often cron jobs run. Check the current limit before promising a schedule in the UI. Daily fits the job-search use.
+- Locally and on other hosts, the existing GitHub Actions and Claude Code `/schedule` docs keep working.
+- The Find jobs step offers "Search every morning" only when the cron route is configured.
+
+## 5. Later: watch companies without scraping
+
+Greenhouse, Lever and Ashby publish job boards as public JSON. A "watch this company" option could poll those with plain `fetch`, which gives much of what scraping does today on Vercel. Separate PR once steps 1 to 3 land.
+
+## Order of work
+
+Each step is its own PR off this branch's plan.
+
+1. Scrape capability check and `/api/capabilities`, with the scrape UI explaining itself.
+2. `lib/job-search.ts` shared by the script and a new `/api/job-search`, Brave first.
+3. AI-provider search, one provider at a time.
+4. The Find jobs wizard step and empty-board entry.
+5. Bot setup instructions in the step and in Settings > Agents.
+6. Vercel Cron.
+
+## Open questions
+
+- Should the in-app search use the AI key's built-in search by default, with Brave optional? This plan assumes yes, because it keeps setup to one key.
+- Does the Find jobs step run the first search automatically at the end of the wizard, or wait for the button? This plan uses the button so nobody spends AI credits by surprise.
