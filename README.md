@@ -189,7 +189,7 @@ The full list of scopes and the REST API are under [Bot scopes and the REST API]
 
 ## Find jobs automatically
 
-**Scrape company career pages.** Add the companies you care about under Settings > Scrape Targets, then run the scraper on a schedule or ask the chat assistant to "scrape for new jobs." The scraper uses Playwright and Chromium, which Vercel can't run, so scheduled scraping runs from GitHub Actions or your own machine. See [docs/scheduled-scraping.md](docs/scheduled-scraping.md).
+**Scrape company career pages.** Add the companies you care about under Settings > Scrape Targets, then run the scraper on a schedule or ask the chat assistant to "scrape for new jobs." The scraper uses Playwright and Chromium, which Vercel can't run, so scheduled scraping runs from GitHub Actions or your own machine. On a Vercel install the app hides the scrape option and Settings > Scraping says why. See [docs/scheduled-scraping.md](docs/scheduled-scraping.md).
 
 ```bash
 npx playwright install chromium
@@ -268,6 +268,7 @@ The one-click deploy needs only `APP_PASSWORD`. Locally, `node scripts/setup.mjs
 | `AI_BASE_URL` | No | Ollama or custom endpoint base URL |
 | `BRAVE_SEARCH_API_KEY` | No | Used by the job-board search script, and by "Evaluate a job" to find a readable copy of a posting it can't fetch (such as Workday). Skipped when unset |
 | `AGENT_RATE_LIMIT` | No | Requests per minute per bot key (default 120) |
+| `DECKHAND_SCRAPING` | No | `on` or `off` to say whether this host can run the scraper. Unset, Deckhand turns scraping off on Vercel and checks for Playwright's Chromium elsewhere |
 | `DEMO_MODE` | No | `true` turns off sign-in and the scraper, for a public demo |
 | `NEXT_PUBLIC_DEMO_MODE` | No | `true` shows the demo banner |
 

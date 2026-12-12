@@ -2,7 +2,7 @@
 
 The next phase of onboarding. A new user finishes the setup wizard and has an empty board. This plan adds a "Find jobs" step after the wizard, works out whether this install can scrape, and gives every install at least one way to fill the inbox that doesn't need a browser.
 
-Status: plan only. Nothing here is built yet.
+Status: step 1 (the scrape capability check) is built on this branch. The rest is planned.
 
 ## Where things stand
 
