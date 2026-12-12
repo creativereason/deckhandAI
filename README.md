@@ -7,7 +7,7 @@
 **[Try the live demo](https://deckhand-ai.vercel.app)** with no sign-up. It's a shared board with sample data that resets every night.<br>
 **[Read the product overview](https://creativereason.com/deckhandai/)** for the story behind it.
 
-<a href="https://raw.githubusercontent.com/creativereason/deckhandAI/main/docs/screenshots/board-pipeline--desktop.png" target="_blank"><img src="docs/screenshots/board-pipeline--desktop.png" alt="Pipeline board with Prospects, Applied, Screening, Interview and Offer columns" width="820"></a>
+<a href="https://raw.githubusercontent.com/creativereason/deckhandAI/main/docs/screenshots/board-pipeline--desktop.png"><img src="docs/screenshots/board-pipeline--desktop.png" alt="Pipeline board with Prospects, Applied, Screening, Interview and Offer columns" width="820"></a>
 
 If Deckhand helps your search, a star helps other job seekers find it.
 
@@ -99,29 +99,29 @@ Want sample data of your own to start from? `node scripts/init-sample-repo.mjs` 
 <table>
 <tr>
 <td align="center" width="33%">
-<a href="https://raw.githubusercontent.com/creativereason/deckhandAI/main/docs/screenshots/today--desktop.png" target="_blank"><img src="docs/screenshots/today--desktop.png" alt="Today view with a briefing, a needs-you list, the pipeline funnel and the assistant panel" width="260"></a><br>
+<a href="https://raw.githubusercontent.com/creativereason/deckhandAI/main/docs/screenshots/today--desktop.png"><img src="docs/screenshots/today--desktop.png" alt="Today view with a briefing, a needs-you list, the pipeline funnel and the assistant panel" width="260"></a><br>
 Today, with the assistant docked
 </td>
 <td align="center" width="33%">
-<a href="https://raw.githubusercontent.com/creativereason/deckhandAI/main/docs/screenshots/inbox-triage--desktop.png" target="_blank"><img src="docs/screenshots/inbox-triage--desktop.png" alt="Inbox triage, one job at a time with pass, skip and add to prospects" width="260"></a><br>
+<a href="https://raw.githubusercontent.com/creativereason/deckhandAI/main/docs/screenshots/inbox-triage--desktop.png"><img src="docs/screenshots/inbox-triage--desktop.png" alt="Inbox triage, one job at a time with pass, skip and add to prospects" width="260"></a><br>
 Inbox triage
 </td>
 <td align="center" width="33%">
-<a href="https://raw.githubusercontent.com/creativereason/deckhandAI/main/docs/screenshots/job-detail--desktop.png" target="_blank"><img src="docs/screenshots/job-detail--desktop.png" alt="Job detail with AI summary, notes, generation and a role-specific chat" width="260"></a><br>
+<a href="https://raw.githubusercontent.com/creativereason/deckhandAI/main/docs/screenshots/job-detail--desktop.png"><img src="docs/screenshots/job-detail--desktop.png" alt="Job detail with AI summary, notes, generation and a role-specific chat" width="260"></a><br>
 Job detail and AI writing
 </td>
 </tr>
 <tr>
 <td align="center" width="33%">
-<a href="https://raw.githubusercontent.com/creativereason/deckhandAI/main/docs/screenshots/board-pipeline-dark--desktop.png" target="_blank"><img src="docs/screenshots/board-pipeline-dark--desktop.png" alt="Pipeline board in dark mode" width="260"></a><br>
+<a href="https://raw.githubusercontent.com/creativereason/deckhandAI/main/docs/screenshots/board-pipeline-dark--desktop.png"><img src="docs/screenshots/board-pipeline-dark--desktop.png" alt="Pipeline board in dark mode" width="260"></a><br>
 Dark mode
 </td>
 <td align="center" width="33%">
-<a href="https://raw.githubusercontent.com/creativereason/deckhandAI/main/docs/screenshots/board-pipeline--mobile.png" target="_blank"><img src="docs/screenshots/board-pipeline--mobile.png" alt="Pipeline board on a phone, one stage at a time" width="130"></a><br>
+<a href="https://raw.githubusercontent.com/creativereason/deckhandAI/main/docs/screenshots/board-pipeline--mobile.png"><img src="docs/screenshots/board-pipeline--mobile.png" alt="Pipeline board on a phone, one stage at a time" width="130"></a><br>
 On a phone
 </td>
 <td align="center" width="33%">
-<a href="https://raw.githubusercontent.com/creativereason/deckhandAI/main/docs/screenshots/onboarding-step1-filled--desktop.png" target="_blank"><img src="docs/screenshots/onboarding-step1-filled--desktop.png" alt="The setup wizard" width="260"></a><br>
+<a href="https://raw.githubusercontent.com/creativereason/deckhandAI/main/docs/screenshots/onboarding-step1-filled--desktop.png"><img src="docs/screenshots/onboarding-step1-filled--desktop.png" alt="The setup wizard" width="260"></a><br>
 The setup wizard
 </td>
 </tr>
