@@ -53,11 +53,17 @@ The step stays skippable, and the checklist on `STEP.done` gains a "Find jobs" l
 Move the core of `scripts/job-search.mjs` into `lib/job-search.ts` so both the script and the app use one version.
 
 - **Queries from the wizard.** `buildSearchPasses(config)` turns target titles, location and remote preference into `websearch_passes` entries (the ATS `site:` queries the sample config uses). The user can edit them later in Settings.
-- **Search provider, in this order.**
-  1. The AI provider's own web search, so the AI key alone is enough. Anthropic, OpenAI, Gemini and Grok each offer a search tool. Each needs checking against our provider code before we rely on it.
-  2. Brave, when `BRAVE_SEARCH_API_KEY` is set.
-  3. Neither: the step says search isn't set up and offers the bot and paste options.
-  DuckDuckGo stays in the script only, because it tends to block datacenter traffic like Vercel's.
+- **Search provider.** Decided Dec 12: the AI key's own web search is the default, so the AI key alone is enough. Brave is optional, used when `BRAVE_SEARCH_API_KEY` is set and the provider has no search of its own.
+
+  | Provider | How it searches | Work needed |
+  | --- | --- | --- |
+  | Anthropic | Server tool `web_search_20260318` on the Messages API, which `lib/model.ts` already calls. Models older than Claude 4.6 take `web_search_20250305` | Add the tool to the request and read `web_search_tool_result` blocks |
+  | OpenAI | `{"type": "web_search"}` on the Responses API | New Responses call path, since `lib/model.ts` uses Chat Completions |
+  | Grok | `{"type": "web_search"}` on xAI's Responses API (`/v1/responses`) | Same Responses path as OpenAI |
+  | Gemini | Google Search grounding (`google_search` tool) on the native `generateContent` API. Forum answers say the OpenAI-compatible endpoint we use doesn't support it | New native call path |
+  | Ollama, custom | None | Brave if set, otherwise the step points to bots and pasting links |
+
+  Provider searches cost the user API credits on top of tokens, so the step shows that before the first run. DuckDuckGo stays in the script only, because it tends to block datacenter traffic like Vercel's.
 - **Extraction and dedupe.** Reuse the script's AI extraction, then the existing duplicate check (`lib/duplicate-listing.ts`) so reruns don't refill the inbox with the same roles.
 - **Route.** `POST /api/job-search` runs the passes in small batches so one call fits Vercel's function time limit, and returns counts (found, added, duplicates).
 
@@ -79,13 +85,13 @@ Greenhouse, Lever and Ashby publish job boards as public JSON. A "watch this com
 Each step is its own PR off this branch's plan.
 
 1. Scrape capability check and `/api/capabilities`, with the scrape UI explaining itself.
-2. `lib/job-search.ts` shared by the script and a new `/api/job-search`, Brave first.
-3. AI-provider search, one provider at a time.
-4. The Find jobs wizard step and empty-board entry.
-5. Bot setup instructions in the step and in Settings > Agents.
-6. Vercel Cron.
+2. `lib/job-search.ts` shared by the script and a new `/api/job-search`, with Anthropic's search tool and Brave as the first two sources.
+3. The Find jobs wizard step and empty-board entry.
+4. OpenAI and Grok search through one Responses API path.
+5. Gemini search through the native API.
+6. Bot setup instructions in the step and in Settings > Agents.
+7. Vercel Cron.
 
 ## Open questions
 
-- Should the in-app search use the AI key's built-in search by default, with Brave optional? This plan assumes yes, because it keeps setup to one key.
 - Does the Find jobs step run the first search automatically at the end of the wizard, or wait for the button? This plan uses the button so nobody spends AI credits by surprise.
