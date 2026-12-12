@@ -81,6 +81,8 @@ Onboarding wizard
 
 ## Quick start
 
+You need Node.js 22 or newer and pnpm.
+
 ```bash
 # 1. Clone and install
 git clone https://github.com/creativereason/deckhandAI.git
