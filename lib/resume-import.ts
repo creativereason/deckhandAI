@@ -4,7 +4,8 @@ import { z } from "zod";
 import type { Profile } from "@/lib/profile";
 
 export interface ImportedCandidate { name: string; email: string; phone: string; website: string; linkedin: string }
-export interface ResumeImport { candidate: ImportedCandidate; titles: string[]; profile: Profile }
+export interface ImportedLocation { city: string; state: string }
+export interface ResumeImport { candidate: ImportedCandidate; location: ImportedLocation; titles: string[]; profile: Profile }
 
 const text = z.string().catch("");
 const texts = z.array(z.string()).catch([]);
@@ -18,6 +19,7 @@ const StrengthGroupSchema = z.object({ label: text, items: texts });
 
 const ImportSchema = z.object({
   candidate: z.object({ name: text, email: text, phone: text, website: text, linkedin: text }).catch({ name: "", email: "", phone: "", website: "", linkedin: "" }),
+  location: z.object({ city: text, state: text }).catch({ city: "", state: "" }),
   titles: texts,
   profile: z.object({
     name: text, title: text, summaryBullets: texts,
@@ -30,6 +32,7 @@ const ImportSchema = z.object({
 
 const SHAPE = `{
   "candidate": { "name": "", "email": "", "phone": "", "website": "", "linkedin": "" },
+  "location": { "city": "where they live, from the contact details", "state": "two-letter state or region code" },
   "titles": ["3 to 5 job titles this person would search for next, based on their most recent roles"],
   "profile": {
     "name": "", "title": "their current or most recent title",
@@ -73,7 +76,7 @@ function withoutBlanks(profile: z.infer<typeof ImportSchema>["profile"]): Profil
 
 export function parseResumeImport(raw: string): ResumeImport {
   const parsed = ImportSchema.parse(jsonIn(raw));
-  return { candidate: parsed.candidate, titles: parsed.titles.filter(Boolean), profile: withoutBlanks(parsed.profile) };
+  return { candidate: parsed.candidate, location: parsed.location, titles: parsed.titles.filter(Boolean), profile: withoutBlanks(parsed.profile) };
 }
 
 function isEmpty(value: unknown): boolean {

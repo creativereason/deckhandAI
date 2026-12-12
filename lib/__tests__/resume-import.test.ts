@@ -3,6 +3,7 @@ import { buildResumeImportMessages, describeImport, mergeImportedProfile, parseR
 
 const full = {
   candidate: { name: "Ada Lovelace", email: "ada@example.com", phone: "555-0100", website: "https://ada.dev", linkedin: "https://linkedin.com/in/ada" },
+  location: { city: "London", state: "UK" },
   titles: ["Head of Design", "Director of Product Design", ""],
   profile: {
     name: "Ada Lovelace",
@@ -34,6 +35,7 @@ describe("parseResumeImport", () => {
   it("reads a full answer and drops blank rows", () => {
     const result = parseResumeImport(JSON.stringify(full));
     expect(result.candidate.email).toBe("ada@example.com");
+    expect(result.location).toEqual({ city: "London", state: "UK" });
     expect(result.titles).toEqual(["Head of Design", "Director of Product Design"]);
     expect(result.profile.experience).toHaveLength(1);
     expect(result.profile.strengthGroups).toEqual([{ label: "Skills", items: ["Design systems"] }]);
@@ -50,6 +52,7 @@ describe("parseResumeImport", () => {
   it("fills missing parts with empty values", () => {
     const result = parseResumeImport('{"profile":{"experience":[{"company":"Acme","bullets":"not a list"}]}}');
     expect(result.candidate).toEqual({ name: "", email: "", phone: "", website: "", linkedin: "" });
+    expect(result.location).toEqual({ city: "", state: "" });
     expect(result.titles).toEqual([]);
     expect(result.profile.experience).toEqual([{ company: "Acme", role: "", start: "", end: null, bullets: [] }]);
     expect(result.profile.education).toEqual([]);
@@ -94,6 +97,6 @@ describe("splitName", () => {
 describe("describeImport", () => {
   it("counts roles and schools", () => {
     expect(describeImport(parseResumeImport(JSON.stringify(full)))).toBe("Found 1 role and 1 school.");
-    expect(describeImport({ candidate: full.candidate, titles: [], profile: {} })).toBe("Found 0 roles and 0 schools.");
+    expect(describeImport({ candidate: full.candidate, location: { city: "", state: "" }, titles: [], profile: {} })).toBe("Found 0 roles and 0 schools.");
   });
 });
