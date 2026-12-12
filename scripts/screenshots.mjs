@@ -506,11 +506,35 @@ async function captureOnboardingSteps(browser, dir, theme = "light") {
   console.log("  → onboarding step 5");
   await shotDesktop(page, dir, "onboarding-step5");
 
-  // Step 6 — you're all set
+  // Step 6 — profile: headline, summary, strengths, portfolio, writing rules
   await page.getByRole("button", { name: "Continue" }).click();
   await sleep(400);
+  await page.getByLabel("Title").fill("Director of Product Design");
+  await page.getByLabel("Profile summary").fill("Leads design teams through 0 to 1 product launches.\nBuilds design systems that ship.");
+  await page.getByRole("button", { name: "Add skill group" }).click();
+  await page.getByLabel("Group label").fill("Design leadership");
+  await page.getByLabel("Items").fill("Design systems, Research, Hiring");
+  await sleep(200);
   console.log("  → onboarding step 6");
   await shotDesktop(page, dir, "onboarding-step6");
+
+  // Step 7 — work history and education
+  await page.getByRole("button", { name: "Continue" }).click();
+  await sleep(400);
+  await page.getByRole("button", { name: "Add role" }).click();
+  await page.getByLabel("Company").fill("Acme Health");
+  await page.getByLabel("Role").fill("Head of Design");
+  await page.getByLabel("Start").fill("2021-03");
+  await page.getByLabel("Bullet 1").fill("Grew the design team from 3 to 12.");
+  await sleep(200);
+  console.log("  → onboarding step 7");
+  await shotDesktop(page, dir, "onboarding-step7");
+
+  // Step 8 — check your setup
+  await page.getByRole("button", { name: "Continue" }).click();
+  await sleep(400);
+  console.log("  → onboarding step 8");
+  await shotDesktop(page, dir, "onboarding-step8");
 
   await ctx.close();
 }
