@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readConfig } from "@/lib/config-repository";
 import { readDataFile } from "@/lib/data-store";
-import { streamGenerate } from "@/lib/model";
+import { missingKeyMessage, streamGenerate } from "@/lib/model";
 import { buildSystemPrompt, buildUserPrompt } from "@/lib/prompts";
 import { fetchJdText } from "@/lib/fetch-jd";
 import type { GenerationType, JobContext } from "@/lib/prompts";
 import type { Profile } from "@/lib/profile";
+import { hasAiKey } from "@/lib/ai-key";
 
 async function readProfile(): Promise<Profile> {
   try {
@@ -32,10 +33,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "company and role are required" }, { status: 400 });
   }
 
-  if (!process.env.AI_API_KEY && !["ollama"].includes(
+  if (!(await hasAiKey()) && !["ollama"].includes(
     (await readConfig()).ai?.provider ?? ""
   )) {
-    return NextResponse.json({ error: "AI_API_KEY is not configured" }, { status: 400 });
+    return NextResponse.json({ error: missingKeyMessage }, { status: 400 });
   }
 
   const [config, profile] = await Promise.all([readConfig(), readProfile()]);

@@ -3,6 +3,7 @@ import type { AiConfig } from "@/lib/config";
 import { readConfig } from "@/lib/config-repository";
 import { ANTHROPIC_TOOLS, OPENAI_TOOLS, executeTool } from "@/lib/chat-tools";
 import { finalReply } from "@/lib/chat-reply";
+import { resolveAiKey } from "@/lib/ai-key";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -51,8 +52,11 @@ function getModel(ai: AiConfig) {
   return process.env.AI_MODEL ?? ai.model ?? "claude-sonnet-4-6";
 }
 
-function buildEndpoint(ai: AiConfig): { url: string; headers: Record<string, string> } {
-  const apiKey = process.env.AI_API_KEY ?? "";
+// The chat route resolves the key once per request and carries it with the AI settings.
+type ChatAi = AiConfig & { apiKey: string };
+
+function buildEndpoint(ai: ChatAi): { url: string; headers: Record<string, string> } {
+  const { apiKey } = ai;
   const provider = getProvider(ai);
 
   if (provider === "anthropic") {
@@ -97,7 +101,7 @@ type AnthropicMsg =
 
 async function runAnthropic(
   messages: ClientMsg[],
-  ai: AiConfig,
+  ai: ChatAi,
   onToolCall: (name: string) => void,
   system = SYSTEM_PROMPT,
 ): Promise<string> {
@@ -173,7 +177,7 @@ type OpenAIMsg =
 
 async function runOpenAI(
   messages: ClientMsg[],
-  ai: AiConfig,
+  ai: ChatAi,
   onToolCall: (name: string) => void,
   system = SYSTEM_PROMPT,
 ): Promise<string> {
@@ -246,7 +250,7 @@ export async function POST(req: NextRequest) {
   }
 
   const config = await readConfig();
-  const ai = config.ai ?? {};
+  const ai: ChatAi = { ...(config.ai ?? {}), apiKey: await resolveAiKey() };
   const provider = getProvider(ai);
 
   // The client can disconnect (navigate away, close the tab) while the AI request

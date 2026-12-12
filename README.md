@@ -122,7 +122,7 @@ cp data/jobs.sample.json data/jobs.json
 
 The button clones the repo, creates a Supabase database through the Vercel Marketplace, and connects it to the project. You enter one value: `APP_PASSWORD`, the password you'll use to sign in.
 
-The app makes its own cookie secret from the Supabase server key, so you don't need a `COOKIE_SECRET`. The AI features wait for a key: until you add `AI_API_KEY` under your Vercel project's Settings > Environment Variables and redeploy, they say so instead of running. The rest of the board works without it.
+The app makes its own cookie secret from the Supabase server key, so you don't need a `COOKIE_SECRET`. The first time you sign in, the setup wizard asks for your name, location, target roles and an AI key. Deckhand tries the key with one short request before saving it, then keeps it encrypted in your database. You can skip that step and add the key later under Settings > AI Model. Until there is a key, the AI features say so instead of running, and the rest of the board works without it.
 
 **What you need:**
 
@@ -158,7 +158,7 @@ Set these environment variables in your Vercel project settings:
 | `GITHUB_DATA_BRANCH` | No | Branch to read/write (default: `main`) |
 | `APP_PASSWORD` | Yes | Password to protect the tracker UI |
 | `COOKIE_SECRET` | Yes, unless Supabase is set | Random 32+ character string for signing session cookies. With Supabase, the app derives one from the server key when this is unset |
-| `AI_API_KEY` | No | API key for Anthropic, OpenAI, etc. |
+| `AI_API_KEY` | No | API key for Anthropic, OpenAI, etc. With Supabase you can add it in the app instead (Settings > AI Model). When set, it wins over a key saved in the app |
 | `AI_PROVIDER` | No | `anthropic` \| `openai` \| `ollama` \| `custom` (default: `anthropic`) |
 | `AI_BASE_URL` | No | Ollama or custom endpoint base URL |
 | `BRAVE_SEARCH_API_KEY` | No | Brave Search API key. Used by the weekly job search script and, in "Evaluate a job," as a fallback to find a plain-fetchable cross-post when the given URL can't be fetched directly (e.g. Workday). Without it, that fallback is silently skipped. |
@@ -391,7 +391,7 @@ Any OpenAI-compatible API works the same way — LM Studio, vLLM, or any other l
 
 ---
 
-Set your provider via the setup wizard (`node scripts/setup.mjs`) or edit `data/config.json` directly. The API key goes in `.env.local` as `AI_API_KEY`.
+Set your provider via the setup wizard (`node scripts/setup.mjs`) or edit `data/config.json` directly. The API key goes in `.env.local` as `AI_API_KEY`. With the Supabase backend you can also enter the key in the app, in the first-run wizard or under Settings > AI Model. The app sends one short request to check it, then stores it in the `app_secrets` table, encrypted (AES-256-GCM) with a key derived from the Supabase server key. It never goes into `config.json` or back to the browser. If you rotate the Supabase server key, enter the AI key again.
 
 ---
 
@@ -409,6 +409,7 @@ Apply every file in `supabase/migrations/` **in filename order** (Supabase CLI: 
 | `soft_delete_jobs` | jobs are **never physically deleted**: removing one sets `deleted_at`, the row stays, and the server key has no DELETE privilege on `jobs` |
 | `job_events` | an append-only history (`job_events`) of every create, edit, move, archive and restore, with who did it and the row before and after, written by a database trigger so no writer can skip it |
 | `agents` | the `agents` table for bot identities: name, scopes, a hash of the key, and when it was revoked |
+| `app_secrets` | an AI key entered in the app, stored encrypted. Only the server key can read it |
 
 Apply a new migration **before** running code that depends on it. The job event and agents migrations must be in place before you use a version of the app that includes them.
 
@@ -420,7 +421,7 @@ Apply a new migration **before** running code that depends on it. The job event 
 - **By hand:** set `SUPABASE_DB_URL` to the session pooler connection string (Supabase dashboard: Connect > Session pooler) and run `pnpm db:migrate`. While `GITHUB_DATA_REPO` is still set, run `DATA_BACKEND=supabase pnpm db:migrate` instead.
 - **It does nothing** when the data backend is the GitHub data repo, when no connection string is set, or when `DECKHAND_SKIP_MIGRATIONS=1`.
 
-If you applied the files by hand in the SQL editor, the database has Deckhand's tables but no history, and `pnpm db:migrate` leaves it alone rather than run the files twice. Keep applying new files by hand, or record the ones you've already applied so deploys take over from here. For example, after all four current migrations:
+If you applied the files by hand in the SQL editor, the database has Deckhand's tables but no history, and `pnpm db:migrate` leaves it alone rather than run the files twice. Keep applying new files by hand, or record the ones you've already applied so deploys take over from here. For example, if you applied the first four by hand:
 
 ```sql
 create schema if not exists supabase_migrations;

@@ -1,15 +1,19 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Modal, ModalContent } from "@/components/ui/modal";
+import { RadioGroup, RadioItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
+import AiKeyForm, { type AiKeyState } from "@/components/settings/AiKeyForm";
 import type { AppConfig } from "@/lib/config";
+import { HOSTED_PROVIDERS, presetAi, type ProviderId } from "@/lib/ai-providers";
 
-const TOTAL_STEPS = 4;
+const TOTAL_STEPS = 5;
+const NO_KEY: AiKeyState = { configured: false, source: null, storable: false };
 
 interface Props {
   onComplete: (config: AppConfig) => void;
@@ -40,6 +44,17 @@ export default function OnboardingWizard({ onComplete }: Props) {
   const [minFte, setMinFte] = useState("");
   const [minHourly, setMinHourly] = useState("");
   const [openToContract, setOpenToContract] = useState(true);
+
+  // Step 4 — AI model. The key is checked and saved on its own; the provider is saved with the rest.
+  const [provider, setProvider] = useState<ProviderId>("anthropic");
+  const [keyState, setKeyState] = useState<AiKeyState>(NO_KEY);
+
+  useEffect(() => {
+    fetch("/api/ai-key", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : NO_KEY))
+      .then((state: AiKeyState) => setKeyState(state))
+      .catch(() => setKeyState(NO_KEY));
+  }, []);
 
   function canAdvance() {
     if (step === 1) return firstName.trim().length > 0;
@@ -73,7 +88,7 @@ export default function OnboardingWizard({ onComplete }: Props) {
         },
       },
       scraping: { schedule: "0 8 * * 1-5" },
-      ai: { provider: "anthropic", model: "claude-sonnet-4-6", base_url: null },
+      ai: presetAi(provider),
     };
 
     try {
@@ -91,11 +106,12 @@ export default function OnboardingWizard({ onComplete }: Props) {
     }
   }
 
-  const titles = ["Welcome to deckhandAI", "Location", "Job preferences", "You're all set"];
+  const titles = ["Welcome to deckhandAI", "Location", "Job preferences", "AI model", "You're all set"];
   const descriptions = [
     "Let's get your profile set up. This takes about 2 minutes.",
     "Used to filter hybrid and local roles by commute distance.",
     "Used to filter scraped roles and personalize your tracker.",
+    "Deckhand uses your own AI key to write cover letters, tailor resumes and score jobs. You can skip this and add it later.",
     "Your profile is ready. A couple of things to do next:",
   ];
 
@@ -109,7 +125,7 @@ export default function OnboardingWizard({ onComplete }: Props) {
           <>
             {step > 1 && <Button onClick={() => setStep((s) => s - 1)} variant="ghost" className="mr-auto">Back</Button>}
             {step < TOTAL_STEPS
-              ? <Button onClick={() => setStep((s) => s + 1)} disabled={!canAdvance()}>Continue</Button>
+              ? <Button onClick={() => setStep((s) => s + 1)} disabled={!canAdvance()}>{step === 4 && !keyState.configured ? "Skip for now" : "Continue"}</Button>
               : <Button onClick={finish} loading={saving}>Go to tracker</Button>}
           </>
         }
@@ -162,10 +178,22 @@ export default function OnboardingWizard({ onComplete }: Props) {
 
           {step === 4 && (
             <>
+              {keyState.source !== "env" && (
+                <RadioGroup aria-label="AI provider" value={provider} onValueChange={(v) => setProvider(v as ProviderId)}>
+                  {HOSTED_PROVIDERS.map((p) => <RadioItem key={p.value} value={p.value} label={p.label} />)}
+                </RadioGroup>
+              )}
+              <AiKeyForm ai={presetAi(provider)} keyState={keyState} onChange={setKeyState} />
+              <p className="text-xs text-muted-foreground">Ollama and custom endpoints are in Settings → AI Model.</p>
+            </>
+          )}
+
+          {step === 5 && (
+            <>
               <ol className="flex list-decimal flex-col gap-3 pl-5 text-sm">
-                <li>Go to <strong className="font-semibold">Settings → AI Model</strong> to configure your AI provider and API key. You can use Anthropic, OpenAI, Gemini, Grok, or a local Ollama model.</li>
-                <li>Add your work history to <code className="rounded-sm bg-muted px-1 font-mono text-xs">data/profile.json</code>. That is what the AI uses to write cover letters and tailoring notes.</li>
-                <li>Add scrape targets to <code className="rounded-sm bg-muted px-1 font-mono text-xs">scripts/scrape-careers.mjs</code> to automate finding new roles.</li>
+                {!keyState.configured && <li>Add an AI key any time in <strong className="font-semibold">Settings → AI Model</strong>. Cover letters, tailoring and scoring wait for it.</li>}
+                <li>Add your work history in <strong className="font-semibold">Settings → AI Profile</strong>. That is what the AI uses to write cover letters and tailoring notes.</li>
+                <li>Add companies to watch in <strong className="font-semibold">Settings → Scrape Targets</strong> to find new roles.</li>
               </ol>
               <p className="text-xs text-muted-foreground">You can update your profile and preferences anytime in Settings.</p>
             </>

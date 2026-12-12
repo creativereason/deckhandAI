@@ -3,6 +3,7 @@
 import { readConfig } from "@/lib/config-repository";
 import { fetchGenerate } from "@/lib/model";
 import { buildAiSummaryPrompt, normalizeAiSummary, type SummaryJobContext } from "@/lib/job-summary";
+import { hasAiKey } from "@/lib/ai-key";
 
 /**
  * Best-effort aiSummary generation. Returns "" when AI is not configured,
@@ -13,7 +14,7 @@ import { buildAiSummaryPrompt, normalizeAiSummary, type SummaryJobContext } from
 export async function generateAiSummary(job: SummaryJobContext): Promise<string> {
   if (!job.jdText?.trim() && !job.notes?.trim()) return "";
   const config = await readConfig();
-  if (!process.env.AI_API_KEY && config.ai?.provider !== "ollama") return "";
+  if (!(await hasAiKey()) && config.ai?.provider !== "ollama") return "";
   try {
     const { system, user } = buildAiSummaryPrompt(job);
     const raw = await fetchGenerate(config.ai ?? {}, [

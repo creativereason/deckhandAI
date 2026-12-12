@@ -1,7 +1,8 @@
 import { readConfig } from "@/lib/config-repository";
-import { fetchGenerate } from "@/lib/model";
+import { fetchGenerate, missingKeyMessage } from "@/lib/model";
 import { buildScorePrompt } from "@/lib/prompts";
 import type { JobFit, PendingJob } from "@/lib/jobs";
+import { hasAiKey } from "@/lib/ai-key";
 
 export async function fetchJdText(url: string): Promise<string> {
   try {
@@ -32,9 +33,9 @@ export async function scorePendingJob(job: {
 }): Promise<{ fit: JobFit; rationale: string }> {
   const config = await readConfig();
 
-  const hasKey = !!process.env.AI_API_KEY;
+  const hasKey = await hasAiKey();
   if (!hasKey && config.ai?.provider !== "ollama") {
-    throw new Error("AI_API_KEY not configured");
+    throw new Error(missingKeyMessage);
   }
 
   const jdText = job.url ? await fetchJdText(job.url) : "";

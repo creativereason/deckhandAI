@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { buildBody, fetchGenerate, missingKeyMessage, streamGenerate } from "@/lib/model";
+import { buildBody, checkAiKey, fetchGenerate, missingKeyMessage, streamGenerate } from "@/lib/model";
 
 const ORIGINAL_ENV = { ...process.env };
 
@@ -85,10 +85,9 @@ describe("missing AI key", () => {
     await expect(fetchGenerate({}, msgs)).rejects.not.toThrow(missingKeyMessage);
   });
 
-  // I — Interface: the message names the setting and where to add it
-  it("names AI_API_KEY and the Vercel settings page", () => {
-    expect(missingKeyMessage).toContain("AI_API_KEY");
-    expect(missingKeyMessage).toContain("Environment Variables");
+  // I — Interface: the message points to the page in the app where the key goes
+  it("names the AI Model settings page", () => {
+    expect(missingKeyMessage).toContain("Settings > AI Model");
   });
 });
 
@@ -178,5 +177,69 @@ describe("calling the provider", () => {
     process.env.AI_PROVIDER = "openai";
     vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 200 })));
     await expect(streamGenerate({}, msgs)).rejects.toThrow("No response body from AI provider");
+  });
+});
+
+describe("checkAiKey", () => {
+  const anthropic = { provider: "anthropic" as const };
+
+  function respond(body: string, status = 200) {
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => new Response(body, { status }));
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  }
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  // O — One: a working key passes, and the key tried is the one sent
+  it("accepts a key the provider answers to", async () => {
+    delete process.env.AI_API_KEY;
+    delete process.env.AI_PROVIDER;
+    const fetchMock = respond(JSON.stringify({ content: [{ type: "text", text: "OK" }] }));
+
+    expect(await checkAiKey(anthropic, "sk-try")).toEqual({ ok: true });
+
+    const init = fetchMock.mock.calls[0][1];
+    expect((init.headers as Record<string, string>)["x-api-key"]).toBe("sk-try");
+    expect(JSON.parse(String(init.body)).max_tokens).toBe(16);
+  });
+
+  // B — Boundary: an OpenAI-compatible provider gets the key as a bearer token
+  it("sends the key as a bearer token to OpenAI-compatible providers", async () => {
+    delete process.env.AI_PROVIDER;
+    const fetchMock = respond(JSON.stringify({ choices: [{ message: { content: "OK" } }] }));
+
+    await checkAiKey({ provider: "gemini" }, "AIza-try");
+
+    expect((fetchMock.mock.calls[0][1].headers as Record<string, string>).Authorization).toBe("Bearer AIza-try");
+  });
+
+  // E — Exceptions: a rejected key gets a plain explanation, other errors are cut short
+  it("explains a rejected key", async () => {
+    delete process.env.AI_PROVIDER;
+    respond('{"error":{"type":"authentication_error"}}', 401);
+
+    expect(await checkAiKey(anthropic, "sk-bad")).toEqual({
+      ok: false,
+      error: "The provider turned this key down. Check that you copied all of it.",
+    });
+  });
+
+  it("shortens a long provider error", async () => {
+    delete process.env.AI_PROVIDER;
+    respond("x".repeat(1000), 500);
+
+    const result = await checkAiKey(anthropic, "sk");
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.length).toBeLessThanOrEqual(243);
+  });
+
+  it("reports an empty key without calling the provider", async () => {
+    delete process.env.AI_PROVIDER;
+    const fetchMock = respond("{}");
+
+    expect(await checkAiKey(anthropic, "")).toEqual({ ok: false, error: missingKeyMessage });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

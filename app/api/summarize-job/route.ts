@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getSession } from "@/lib/auth";
 import { readConfig } from "@/lib/config-repository";
 import { generateAiSummary } from "@/lib/job-summary-server";
+import { hasAiKey } from "@/lib/ai-key";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +27,7 @@ export async function GET() {
   }
   const config = await readConfig();
   const configured =
-    !!process.env.AI_API_KEY ||
+    (await hasAiKey()) ||
     process.env.AI_PROVIDER === "ollama" ||
     config.ai?.provider === "ollama";
   return NextResponse.json({ configured });
