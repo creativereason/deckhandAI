@@ -193,7 +193,9 @@ The full list of scopes and the REST API are under [Bot scopes and the REST API]
 
 **Search from Deckhand.** Open Find jobs from the menu. Deckhand builds searches from your target titles and location, shows what a run costs, and adds new openings to your Inbox. With an Anthropic key, Claude runs the web searches itself. Anthropic charges $10 per 1,000 web searches, and the pages Claude reads count as input tokens on your key. Other providers need `BRAVE_SEARCH_API_KEY`. To skip those costs, the same page walks you through letting your own bot add jobs over MCP. This works on Vercel. When setup finishes with a key that can search, the wizard asks whether to run your first search, shows the cost, and runs it only if you tick the box.
 
-**Scrape company career pages.** Add the companies you care about under Settings > Scrape Targets, then run the scraper on a schedule or ask the chat assistant to "scrape for new jobs." The scraper uses Playwright and Chromium, which Vercel can't run, so scheduled scraping runs from GitHub Actions or your own machine. On a Vercel install the app hides the scrape option and Settings > Scraping says why. See [docs/scheduled-scraping.md](docs/scheduled-scraping.md).
+**Target companies.** Settings > Search takes an optional list of companies, each with its careers page if you have it. Find jobs searches each one for your target titles and stays on that careers site. A run covers up to 3 companies, and a longer list picks up the next day where the last run stopped. Your hub city, which Find jobs uses for local searches, is under Settings > Profile.
+
+**Scrape company career pages.** Add the companies you care about under Settings > Scraping, then run the scraper on a schedule or ask the chat assistant to "scrape for new jobs." The scraper uses Playwright and Chromium, which Vercel can't run, so scheduled scraping runs from GitHub Actions or your own machine. On a Vercel install the app hides the scrape options, and Settings shows a Search tab in place of Scraping. See [docs/scheduled-scraping.md](docs/scheduled-scraping.md).
 
 ```bash
 npx playwright install chromium

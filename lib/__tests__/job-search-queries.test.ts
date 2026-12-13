@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSearchPasses, MAX_SEARCH_PASSES } from "@/lib/job-search-queries";
+import { buildSearchPasses, careersDomain, COMPANIES_PER_RUN, MAX_SEARCH_PASSES } from "@/lib/job-search-queries";
 import type { AppConfig } from "@/lib/config";
 
 describe("buildSearchPasses", () => {
@@ -84,5 +84,90 @@ describe("buildSearchPasses", () => {
     const config: AppConfig = { preferences: { titles: ["UX Lead"] }, websearch_passes: { empty: [] } };
 
     expect(buildSearchPasses(config)).toEqual([{ query: "\"UX Lead\" job opening remote", scrapeGroup: "remote" }]);
+  });
+});
+
+describe("buildSearchPasses with target companies", () => {
+  const titles = ["Design Director", "VP Design"];
+  const companies = (n: number) => Array.from({ length: n }, (_, i) => ({ company: `Co ${i}`, careers_url: `https://jobs.co${i}.com/search` }));
+
+  // Z — Zero: no companies leaves the title searches alone
+  it("adds nothing when the company list is empty", () => {
+    expect(buildSearchPasses({ preferences: { titles: ["UX Lead"] }, search_companies: [] }, 0)).toEqual([
+      { query: "\"UX Lead\" job opening remote", scrapeGroup: "remote" },
+    ]);
+  });
+
+  // O — One: one company gets one search for all titles, kept on its careers site
+  it("searches one company's careers site for the target titles", () => {
+    const config: AppConfig = { preferences: { titles }, search_companies: [{ company: "Acme", careers_url: "https://careers.acme.com/jobs?q=design" }] };
+
+    expect(buildSearchPasses(config, 0).at(-1)).toEqual({
+      query: "\"Design Director\" OR \"VP Design\" jobs at Acme",
+      scrapeGroup: "remote",
+      company: "Acme",
+      domain: "careers.acme.com",
+    });
+  });
+
+  // O — One: a company with no careers page is searched by name across the web
+  it("searches by name alone when there is no careers page", () => {
+    expect(buildSearchPasses({ search_companies: [{ company: "Acme" }] }, 0)).toEqual([
+      { query: "job openings at Acme", scrapeGroup: "remote", company: "Acme" },
+    ]);
+  });
+
+  // M — Many: title searches keep room, and companies get up to COMPANIES_PER_RUN slots
+  it("keeps the run at the cap with titles first, then companies", () => {
+    const config: AppConfig = { preferences: { titles: ["A", "B", "C", "D", "E", "F"] }, search_companies: companies(5) };
+    const passes = buildSearchPasses(config, 0);
+
+    expect(passes).toHaveLength(MAX_SEARCH_PASSES);
+    expect(passes.filter((p) => p.company)).toHaveLength(COMPANIES_PER_RUN);
+    expect(passes[0].query).toBe("\"A\" job opening remote");
+  });
+
+  // M — Many: with few title searches, companies fill the rest of the run
+  it("lets companies use the slots titles leave free", () => {
+    const passes = buildSearchPasses({ preferences: { titles: ["A"] }, search_companies: companies(10) }, 0);
+
+    expect(passes.map((p) => p.company ?? "title")).toEqual(["title", "Co 0", "Co 1", "Co 2", "Co 3", "Co 4"]);
+  });
+
+  // B — Boundary: each day starts where the day before stopped, wrapping round the list
+  it("rotates through a long company list by day", () => {
+    const config: AppConfig = { preferences: { titles: ["A", "B", "C"] }, search_companies: companies(7) };
+    const day = (n: number) => buildSearchPasses(config, n).filter((p) => p.company).map((p) => p.company);
+
+    expect(day(0)).toEqual(["Co 0", "Co 1", "Co 2"]);
+    expect(day(1)).toEqual(["Co 3", "Co 4", "Co 5"]);
+    expect(day(2)).toEqual(["Co 6", "Co 0", "Co 1"]);
+  });
+
+  // I — Interface: saved searches still win over titles, and companies still join them
+  it("adds companies after saved searches", () => {
+    const config: AppConfig = { websearch_passes: { boards: [{ query: "design lead" }] }, search_companies: companies(1) };
+
+    expect(buildSearchPasses(config, 0).map((p) => p.company ?? p.query)).toEqual(["design lead", "Co 0"]);
+  });
+
+  // E — Exceptions: blank company names are dropped and a bad careers URL leaves the search unlimited
+  it("skips blank companies and ignores a careers URL it can't read", () => {
+    const config = { search_companies: [{ company: "  " }, { company: "Acme", careers_url: "not a url at all" }, null] } as unknown as AppConfig;
+
+    expect(buildSearchPasses(config, 0)).toEqual([{ query: "job openings at Acme", scrapeGroup: "remote", company: "Acme" }]);
+  });
+});
+
+describe("careersDomain", () => {
+  // S — Simple: the host of the careers page, without www, and a bare host works too
+  it.each([
+    ["https://www.acme.com/careers", "acme.com"],
+    ["https://Acme.wd5.myworkdayjobs.com/en-US/External", "acme.wd5.myworkdayjobs.com"],
+    ["boards.greenhouse.io/acme", "boards.greenhouse.io"],
+    ["", undefined],
+    ["not a url at all", undefined],
+  ])("reads %s as %s", (url, domain) => {
+    expect(careersDomain(url)).toBe(domain);
   });
 });

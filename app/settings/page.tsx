@@ -133,6 +133,17 @@ export default function ProfileSettings() {
         </div>
       </SettingsSection>
 
+      <SettingsSection title="Local hub" description="Where you'd commute for hybrid work. Find jobs searches near it, and fit scores use it to judge hybrid and local roles.">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Field label="Hub city">{(f) => <Input {...f} placeholder="e.g. St. Louis" value={loc.hub_city ?? ""} onChange={(e) => updateLocation("hub_city", e.target.value)} />}</Field>
+          <Field label="State">{(f) => <Input {...f} placeholder="MO" maxLength={2} value={loc.hub_state ?? ""} onChange={(e) => updateLocation("hub_state", e.target.value.toUpperCase())} />}</Field>
+          <Field label="ZIP">{(f) => <Input {...f} placeholder="00000" maxLength={10} value={loc.hub_zip ?? ""} onChange={(e) => updateLocation("hub_zip", e.target.value)} />}</Field>
+        </div>
+        <Field label="Hybrid radius (miles)" className="max-w-xs">
+          {(f) => <Input {...f} type="number" value={loc.hub_radius_miles ?? 25} onChange={(e) => updateLocation("hub_radius_miles", Number(e.target.value))} />}
+        </Field>
+      </SettingsSection>
+
       <SaveBar onSave={save} saving={saving}>Save profile</SaveBar>
     </SettingsStack>
   );

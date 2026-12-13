@@ -95,13 +95,14 @@ async function anthropicPass(pass: SearchPass, config: AppConfig, deps: JobSearc
   const apiKey = await deps.apiKey();
   if (!apiKey) return { jobs: [], searches: 0, error: missingKeyMessage };
   const prompt = extractionPrompt({ prefs: config.preferences, query: pass.query });
-  const answer = await deps.searchAnthropic({ apiKey, model: aiModel(config.ai), prompt });
+  const allowedDomains = pass.domain ? [pass.domain] : undefined;
+  const answer = await deps.searchAnthropic({ apiKey, model: aiModel(config.ai), prompt, allowedDomains });
   const tokens = answer.inputTokens + answer.outputTokens;
   return { jobs: parseFoundJobs(answer.text), searches: answer.searches, tokens, error: answer.error };
 }
 
 async function bravePass(pass: SearchPass, config: AppConfig, deps: JobSearchDeps): Promise<PassOutcome> {
-  const found = await deps.searchBrave(pass.query);
+  const found = await deps.searchBrave(pass.domain ? `${pass.query} site:${pass.domain}` : pass.query);
   if ("error" in found) return { jobs: [], searches: 0, error: found.error };
   if (found.results.length === 0) return { jobs: [], searches: 1 };
   const prompt = extractionPrompt({ prefs: config.preferences, query: pass.query, results: found.results });

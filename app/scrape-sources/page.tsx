@@ -67,7 +67,7 @@ function ScrapeSources() {
         title="Scraper coverage"
         description="Companies and career pages the scraper monitors for new roles."
         breadcrumbs={[{ label: "Settings", href: "/settings" }, { label: "Scraper coverage" }]}
-        actions={<Button variant="outline" nativeButton={false} render={<Link href="/settings/scrape-targets" />}>Edit targets</Button>}
+        actions={<Button variant="outline" nativeButton={false} render={<Link href="/settings/scraping" />}>Edit targets</Button>}
         className="pb-0"
       />
 
@@ -79,7 +79,7 @@ function ScrapeSources() {
             icon={<Radar />}
             title="No scrape targets configured yet"
             description="Add companies to monitor and new roles will land in your inbox."
-            action={<Button nativeButton={false} render={<Link href="/settings/scrape-targets" />}>Add scrape targets</Button>}
+            action={<Button nativeButton={false} render={<Link href="/settings/scraping" />}>Add scrape targets</Button>}
           />
         </Card>
       ) : (
