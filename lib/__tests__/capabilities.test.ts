@@ -1,10 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { appCapabilities } from "@/lib/capabilities";
 import { dataBackend } from "@/lib/data-backend";
+import { readConfig } from "@/lib/config-repository";
 
 vi.mock("@/lib/data-backend", () => ({ dataBackend: vi.fn(() => "github") }));
+vi.mock("@/lib/config-repository", () => ({ readConfig: vi.fn() }));
 
 const canScrape = async () => ({ canScrape: true as const });
+const openai = async () => "openai";
+const anthropic = async () => "anthropic";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -15,14 +19,14 @@ describe("appCapabilities", () => {
   // Z — Zero: no Brave key and the GitHub backend
   it("reports no Brave search and no agent API on the GitHub backend", async () => {
     vi.stubEnv("BRAVE_SEARCH_API_KEY", "");
-    expect(await appCapabilities(canScrape)).toEqual({ scraping: { canScrape: true }, braveSearch: false, agentApi: false });
+    expect(await appCapabilities(canScrape, openai)).toEqual({ scraping: { canScrape: true }, braveSearch: false, webSearch: false, agentApi: false });
   });
 
   // O — One
   it("reports Brave search when its key is set, and the agent API on Supabase", async () => {
     vi.stubEnv("BRAVE_SEARCH_API_KEY", "set");
     vi.mocked(dataBackend).mockReturnValue("supabase");
-    expect(await appCapabilities(canScrape)).toMatchObject({ braveSearch: true, agentApi: true });
+    expect(await appCapabilities(canScrape, openai)).toMatchObject({ braveSearch: true, webSearch: true, agentApi: true });
   });
 
   // I — Interface: passes the scraping answer through as is
@@ -35,5 +39,20 @@ describe("appCapabilities", () => {
   it("reports no agent API when the backend setting is invalid", async () => {
     vi.mocked(dataBackend).mockImplementation(() => { throw new Error("DATA_BACKEND must be ..."); });
     expect((await appCapabilities(canScrape)).agentApi).toBe(false);
+  });
+
+  // I — Interface: the Anthropic provider searches the web with its own key, no Brave needed
+  it("reports web search for the Anthropic provider without Brave", async () => {
+    vi.stubEnv("BRAVE_SEARCH_API_KEY", "");
+    expect((await appCapabilities(canScrape, anthropic)).webSearch).toBe(true);
+  });
+
+  // E — Exceptions: the provider comes from saved config, and a config that can't be read means the default
+  it("reads the provider from config and falls back to Anthropic when config fails", async () => {
+    vi.stubEnv("BRAVE_SEARCH_API_KEY", "");
+    vi.mocked(readConfig).mockResolvedValueOnce({ ai: { provider: "openai" } });
+    expect((await appCapabilities(canScrape)).webSearch).toBe(false);
+    vi.mocked(readConfig).mockRejectedValueOnce(new Error("no config"));
+    expect((await appCapabilities(canScrape)).webSearch).toBe(true);
   });
 });

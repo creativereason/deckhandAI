@@ -74,10 +74,17 @@ export interface WebSearchPassConfig {
   scrapeGroup?: string;
 }
 
+/** A company Find jobs searches by name, kept on its careers site when one is given. */
+export interface SearchCompanyConfig {
+  company?: string;
+  careers_url?: string;
+}
+
 export interface AppConfig {
   candidate?: CandidateConfig;
   preferences?: PreferencesConfig;
   websearch_passes?: Record<string, WebSearchPassConfig[]>;
+  search_companies?: SearchCompanyConfig[];
   scraping?: ScrapingConfig;
   ai?: AiConfig;
   export?: ExportStyle;

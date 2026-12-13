@@ -129,6 +129,19 @@ describe("runJobSearchStep", () => {
     expect(step).toMatchObject({ added: 1, searches: 1, tokens: undefined });
   });
 
+  // I — Interface: a target company's search stays on its careers site with either source
+  it("keeps a company search on its careers site", async () => {
+    const config: AppConfig = { search_companies: [{ company: "Acme", careers_url: "https://careers.acme.com/jobs" }] };
+    const anthropic = deps({}, config);
+    const brave = deps({ env: { BRAVE_SEARCH_API_KEY: "b" } }, { ...config, ai: { provider: "openai" } });
+
+    await runJobSearchStep(0, anthropic);
+    await runJobSearchStep(0, brave);
+
+    expect(anthropic.searchAnthropic).toHaveBeenCalledWith(expect.objectContaining({ allowedDomains: ["careers.acme.com"] }));
+    expect(brave.searchBrave).toHaveBeenCalledWith("job openings at Acme site:careers.acme.com");
+  });
+
   // B — Boundary: Brave with no results skips the AI call
   it("does not call the AI when Brave finds nothing", async () => {
     const d = deps({ env: { BRAVE_SEARCH_API_KEY: "b" }, searchBrave: vi.fn().mockResolvedValue({ results: [] }) }, { ai: { provider: "openai" }, preferences: { titles: ["X"] } });

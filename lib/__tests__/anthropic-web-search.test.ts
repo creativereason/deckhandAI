@@ -59,6 +59,15 @@ describe("searchWithAnthropic", () => {
     expect(answer).toEqual({ text: "[]", searches: 2, inputTokens: 1000, outputTokens: 50, error: undefined });
   });
 
+  // I — Interface: a company search stays on that company's careers site
+  it("limits the search to the allowed domains when given", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(reply(done("[]", 1)));
+
+    await searchWithAnthropic({ ...request(fetchImpl), allowedDomains: ["careers.acme.com"] });
+
+    expect(sentBody(fetchImpl).tools[0]).toMatchObject({ name: "web_search", allowed_domains: ["careers.acme.com"] });
+  });
+
   // M — Many: a paused turn is sent back unchanged, with the container, until it finishes
   it("resumes a paused turn and joins the text", async () => {
     const paused = { content: [{ type: "text", text: "[{" }], stop_reason: "pause_turn", container: { id: "ctr_1" }, usage: { input_tokens: 10 } };

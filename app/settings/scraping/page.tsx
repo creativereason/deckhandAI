@@ -5,6 +5,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioItem } from "@/components/ui/radio-group";
 import { Code, Notice, SaveBar, SettingsLoading, SettingsSection, SettingsStack } from "@/components/settings/SettingsSection";
+import { ScrapeTargets } from "@/components/settings/ScrapeTargets";
 import { useCapabilities } from "@/components/use-capabilities";
 import type { AppConfig } from "@/lib/config";
 
@@ -21,7 +22,6 @@ export default function ScrapingSettings() {
   const [config, setConfig] = useState<AppConfig>({});
   const capabilities = useCapabilities();
 
-  const loc = config.preferences?.locations ?? {};
   const schedule = config.scraping?.schedule ?? "0 8 * * 1-5";
   const presetMatch = SCHEDULE_PRESETS.find((p) => p.value === schedule && p.value !== "custom");
   const [scheduleMode, setScheduleMode] = useState<string>(presetMatch ? schedule : "custom");
@@ -38,16 +38,6 @@ export default function ScrapingSettings() {
       })
       .catch(() => { toast.error("Failed to load config"); setLoading(false); });
   }, []);
-
-  function updateLocation(key: string, value: string | number) {
-    setConfig((prev) => ({
-      ...prev,
-      preferences: {
-        ...prev.preferences,
-        locations: { ...prev.preferences?.locations, [key]: value },
-      },
-    }));
-  }
 
   function updateSchedule(value: string) {
     setConfig((prev) => ({
@@ -70,7 +60,7 @@ export default function ScrapingSettings() {
         body: JSON.stringify(config),
       });
       if (!res.ok) throw new Error(await res.text());
-      toast.success("Scraping settings saved");
+      toast.success("Scrape schedule saved");
     } catch (err) {
       toast.error(`Save failed: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
@@ -85,17 +75,6 @@ export default function ScrapingSettings() {
       {capabilities && !capabilities.scraping.canScrape && (
         <Notice tone="warning" title="Scraping is off on this install">{capabilities.scraping.message}</Notice>
       )}
-      <SettingsSection title="Local hub" description="Used to qualify hybrid roles. The scraper checks if a listing's location matches your hub city or state.">
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Hub city">{(f) => <Input {...f} placeholder="e.g. St. Louis" value={loc.hub_city ?? ""} onChange={(e) => updateLocation("hub_city", e.target.value)} />}</Field>
-          <Field label="State">{(f) => <Input {...f} placeholder="MO" maxLength={2} value={loc.hub_state ?? ""} onChange={(e) => updateLocation("hub_state", e.target.value.toUpperCase())} />}</Field>
-          <Field label="ZIP">{(f) => <Input {...f} placeholder="00000" maxLength={10} value={loc.hub_zip ?? ""} onChange={(e) => updateLocation("hub_zip", e.target.value)} />}</Field>
-        </div>
-        <Field label="Hybrid radius (miles)" className="max-w-xs">
-          {(f) => <Input {...f} type="number" value={loc.hub_radius_miles ?? 25} onChange={(e) => updateLocation("hub_radius_miles", Number(e.target.value))} />}
-        </Field>
-      </SettingsSection>
-
       <SettingsSection title="Scrape schedule" description="Used by the GitHub Actions workflow to run automated scrapes. Cron syntax, UTC.">
         <RadioGroup aria-label="Scrape schedule" value={scheduleMode} onValueChange={(v) => handlePresetChange(String(v))}>
           {SCHEDULE_PRESETS.map((preset) => (
@@ -110,7 +89,9 @@ export default function ScrapingSettings() {
         <p className="text-xs text-muted-foreground">Example: <Code>0 8 * * 1-5</Code> runs weekdays at 8:00 UTC.</p>
       </SettingsSection>
 
-      <SaveBar onSave={save} saving={saving}>Save scraping settings</SaveBar>
+      <SaveBar onSave={save} saving={saving}>Save schedule</SaveBar>
+
+      <ScrapeTargets />
     </SettingsStack>
   );
 }

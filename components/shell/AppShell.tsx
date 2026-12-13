@@ -13,6 +13,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 
 import { useBoardView } from "@/components/use-board-view";
+import { useCapabilities } from "@/components/use-capabilities";
 import type { BoardView } from "@/lib/board-view";
 import { useMediaQuery } from "@/components/shell/use-media-query";
 import { AssistantContext, JOBS_CHANGED_EVENT, type AssistantApi } from "@/components/shell/assistant-context";
@@ -91,6 +92,8 @@ export default function AppShell({ children, width = "content" }: { children: Re
     },
   }), [open, setOpenPersisted]);
 
+  // Scraper coverage only means something on an install that can run the scraper.
+  const canScrape = useCapabilities()?.scraping.canScrape ?? false;
   const onBoard = pathname === "/";
   // On the board page the views swap in place (URL stays the source of truth); from other pages these are plain links.
   const select = (v: BoardView) => (onBoard ? () => setView(v) : undefined);
@@ -134,7 +137,7 @@ export default function AppShell({ children, width = "content" }: { children: Re
                   <MenuTrigger render={<IconButton label="Account and tools" variant="outline" />}><MoreHorizontal aria-hidden /></MenuTrigger>
                   <MenuContent>
                     <MenuItem render={<Link href="/find-jobs" />}><Search aria-hidden />Find jobs</MenuItem>
-                    <MenuItem render={<Link href="/scrape-sources" />}><Radar aria-hidden />Scraper coverage</MenuItem>
+                    {canScrape && <MenuItem render={<Link href="/scrape-sources" />}><Radar aria-hidden />Scraper coverage</MenuItem>}
                     <MenuItem render={<Link href="/settings" />}><Settings aria-hidden />Settings</MenuItem>
                     <MenuItem onClick={toggleTheme}>{dark ? <Sun aria-hidden /> : <Moon aria-hidden />}{dark ? "Light theme" : "Dark theme"}</MenuItem>
                     <MenuItem onClick={signOut}><LogOut aria-hidden />Sign out</MenuItem>

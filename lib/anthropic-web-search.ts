@@ -58,12 +58,18 @@ interface SearchRequest {
   apiKey: string;
   model: string;
   prompt: string;
+  /** Keeps every search on these sites, for a company's careers page. */
+  allowedDomains?: string[];
   fetchImpl?: typeof fetch;
 }
 
-async function postMessages(req: SearchRequest, messages: unknown[], container?: string): Promise<MessagesResponse> {
+function searchTool(req: SearchRequest) {
   const tool = { type: webSearchToolType(req.model), name: "web_search", max_uses: SEARCHES_PER_QUERY };
-  const body = { model: req.model, max_tokens: MAX_TOKENS, tools: [tool], messages, ...(container ? { container } : {}) };
+  return req.allowedDomains?.length ? { ...tool, allowed_domains: req.allowedDomains } : tool;
+}
+
+async function postMessages(req: SearchRequest, messages: unknown[], container?: string): Promise<MessagesResponse> {
+  const body = { model: req.model, max_tokens: MAX_TOKENS, tools: [searchTool(req)], messages, ...(container ? { container } : {}) };
   const res = await (req.fetchImpl ?? fetch)(ANTHROPIC_MESSAGES_URL, {
     method: "POST",
     headers: { "x-api-key": req.apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
