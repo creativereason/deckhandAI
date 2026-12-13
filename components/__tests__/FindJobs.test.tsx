@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import FindJobs from "@/components/find-jobs/FindJobs";
-import { botPrompt } from "@/components/find-jobs/BotCard";
+import { botPrompt, claudeCodeCommand } from "@/components/find-jobs/BotCard";
 import { addStep, EMPTY_SUMMARY } from "@/components/find-jobs/use-job-search";
 import type { JobSearchPlan, JobSearchStep } from "@/lib/job-search";
 
@@ -63,6 +63,13 @@ describe("botPrompt", () => {
     const prompt = botPrompt(["VP Design", "Head of Design"]);
     expect(prompt).toContain("VP Design or Head of Design roles");
     expect(prompt).toContain("add_pending_job");
+  });
+});
+
+describe("claudeCodeCommand", () => {
+  // O — One
+  it("points Claude Code at this install with the key as a header", () => {
+    expect(claudeCodeCommand("https://dh.example.com")).toBe('claude mcp add --transport http deckhand https://dh.example.com/api/mcp --header "Authorization: Bearer dk_..."');
   });
 });
 
@@ -154,6 +161,8 @@ describe("FindJobs", () => {
     mockApi({ status: 200, body: ANTHROPIC });
     render(<FindJobs />);
     expect(screen.getByText(`${window.location.origin}/api/mcp`)).toBeInTheDocument();
+    expect(screen.getByText(claudeCodeCommand(window.location.origin))).toBeInTheDocument();
+    expect(screen.getByText(/if your dialog doesn.t show that section, use Claude Code/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Settings > Agents" })).toHaveAttribute("href", "/settings/agents");
     expect(await screen.findByText(/Find open VP Design roles/)).toBeInTheDocument();
   });

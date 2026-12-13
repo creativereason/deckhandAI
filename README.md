@@ -180,6 +180,8 @@ Create a key under **Settings > Agents**. The page gives you the command to conn
 claude mcp add --transport http deckhand https://YOUR-HOST/api/mcp --header "Authorization: Bearer dk_…"
 ```
 
+Claude on the web or desktop can connect the same way if your account has the **Request headers** option. In Customize > Connectors, choose Add custom connector, enter `https://YOUR-HOST/api/mcp`, pick No sign-in, and under Request headers add `authorization` with the value `Bearer dk_…`. Anthropic is still rolling that option out, and Deckhand has no OAuth sign-in yet, so if you don't see it, use Claude Code. Any other MCP client that can send a request header works too.
+
 - **One key per bot.** The key is shown once and only a hash is stored. Revoke a bot and its next request is refused.
 - **Scopes.** A new bot can read jobs and add to the Inbox. You can grant editing, triage and archiving one at a time.
 - **Hard limits.** Bots can't delete or restore anything. Everything they add lands in the Inbox, duplicates are refused, and only `http(s)` links are accepted.

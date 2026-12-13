@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { Code, Notice, SettingsSection } from "@/components/settings/SettingsSection";
+import { mcpAddCommand } from "@/lib/agent-settings";
 
 const linkClass = "font-medium text-foreground underline underline-offset-4";
 const noSubscribe = () => () => {};
@@ -14,6 +15,19 @@ function useOrigin(): string {
 export function botPrompt(titles: string[]): string {
   const what = titles.length > 0 ? `${titles.join(" or ")} roles` : "roles that match my target titles";
   return `Find open ${what} that fit my preferences, and add each one to my Deckhand inbox with add_pending_job.`;
+}
+
+export const claudeCodeCommand = (origin: string) => mcpAddCommand(origin, "dk_...");
+
+/** How each kind of client sends the key. Claude's apps only take a fixed key with the Request headers option, which is in beta. */
+function ClientSteps({ origin }: { origin: string }) {
+  return (
+    <ul className="mt-2 flex list-disc flex-col gap-2 pl-5">
+      <li><strong className="font-medium">Claude Code:</strong> run <Code>{claudeCodeCommand(origin)}</Code> with your key in place of <Code>dk_...</Code>. Settings &gt; Agents builds this command for you.</li>
+      <li><strong className="font-medium">Claude on the web or desktop:</strong> in Customize &gt; Connectors, choose Add custom connector, enter the address, pick No sign-in and add the header <Code>authorization</Code> with the value <Code>Bearer dk_...</Code> under Request headers. Anthropic is still rolling Request headers out, so if your dialog doesn&apos;t show that section, use Claude Code for now.</li>
+      <li><strong className="font-medium">Other bots:</strong> any MCP client that lets you set a request header works. Send <Code>Authorization: Bearer dk_...</Code> with each call.</li>
+    </ul>
+  );
 }
 
 export function BotCard({ agentApi, titles }: { agentApi?: boolean; titles: string[] }) {
@@ -30,7 +44,7 @@ export function BotCard({ agentApi, titles }: { agentApi?: boolean; titles: stri
       )}
       <ol className="flex list-decimal flex-col gap-3 pl-5 text-sm">
         <li>Create an agent key in <Link href="/settings/agents" className={linkClass}>Settings &gt; Agents</Link>. The default scopes let a bot read your jobs and add to your inbox, nothing more.</li>
-        <li>In your bot&apos;s MCP settings, add a server with the URL <Code>{`${origin}/api/mcp`}</Code> and send the key as the header <Code>Authorization: Bearer dk_...</Code>. For Claude Code, Settings &gt; Agents builds the command for you.</li>
+        <li>Add Deckhand to your bot. Its MCP address is <Code>{`${origin}/api/mcp`}</Code> and it takes the key as a request header, not a sign-in.<ClientSteps origin={origin} /></li>
         <li>Ask it to search, for example: <q>{botPrompt(titles)}</q></li>
       </ol>
       <p className="text-xs text-muted-foreground">The bot pays for its own searches. Jobs it adds wait in your inbox for you to triage.</p>
