@@ -180,6 +180,8 @@ Create a key under **Settings > Agents**. The page gives you the command to conn
 claude mcp add --transport http deckhand https://YOUR-HOST/api/mcp --header "Authorization: Bearer dk_…"
 ```
 
+Claude on the web or desktop can connect the same way if your account has the **Request headers** option. In Customize > Connectors, choose Add custom connector, enter `https://YOUR-HOST/api/mcp`, pick No sign-in, and under Request headers add `authorization` with the value `Bearer dk_…`. Anthropic is still rolling that option out, and Deckhand has no OAuth sign-in yet, so if you don't see it, use Claude Code. Any other MCP client that can send a request header works too.
+
 - **One key per bot.** The key is shown once and only a hash is stored. Revoke a bot and its next request is refused.
 - **Scopes.** A new bot can read jobs and add to the Inbox. You can grant editing, triage and archiving one at a time.
 - **Hard limits.** Bots can't delete or restore anything. Everything they add lands in the Inbox, duplicates are refused, and only `http(s)` links are accepted.
@@ -188,6 +190,8 @@ claude mcp add --transport http deckhand https://YOUR-HOST/api/mcp --header "Aut
 The full list of scopes and the REST API are under [Bot scopes and the REST API](#bot-scopes-and-the-rest-api).
 
 ## Find jobs automatically
+
+**Search from Deckhand.** Open Find jobs from the menu. Deckhand builds searches from your target titles and location, shows what a run costs, and adds new openings to your Inbox. With an Anthropic key, Claude runs the web searches itself. Anthropic charges $10 per 1,000 web searches, and the pages Claude reads count as input tokens on your key. Other providers need `BRAVE_SEARCH_API_KEY`. To skip those costs, the same page walks you through letting your own bot add jobs over MCP. This works on Vercel. When setup finishes with a key that can search, the wizard asks whether to run your first search, shows the cost, and runs it only if you tick the box.
 
 **Scrape company career pages.** Add the companies you care about under Settings > Scrape Targets, then run the scraper on a schedule or ask the chat assistant to "scrape for new jobs." The scraper uses Playwright and Chromium, which Vercel can't run, so scheduled scraping runs from GitHub Actions or your own machine. On a Vercel install the app hides the scrape option and Settings > Scraping says why. See [docs/scheduled-scraping.md](docs/scheduled-scraping.md).
 

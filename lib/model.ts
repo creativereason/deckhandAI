@@ -9,6 +9,16 @@ export interface GenerateRequest {
 export const missingKeyMessage =
   "No AI key is set yet. Add one in Deckhand under Settings > AI Model.";
 
+/** The provider in use: env AI_PROVIDER, then config, then Anthropic. */
+export function aiProvider(config: AiConfig = {}): NonNullable<AiConfig["provider"]> {
+  return (process.env.AI_PROVIDER as AiConfig["provider"]) ?? config.provider ?? "anthropic";
+}
+
+/** The model in use: env AI_MODEL, then config, then the Anthropic default. */
+export function aiModel(config: AiConfig = {}): string {
+  return process.env.AI_MODEL ?? config.model ?? "claude-sonnet-4-6";
+}
+
 // Ollama and custom endpoints can run without a key; the hosted providers can't.
 const KEYLESS_PROVIDERS = new Set(["ollama", "custom"]);
 
