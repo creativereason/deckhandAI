@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -11,6 +12,9 @@ import { Textarea } from "@/components/ui/textarea";
 import AiKeyForm, { type AiKeyState } from "@/components/settings/AiKeyForm";
 import ResumeImportStep from "@/components/ResumeImportStep";
 import SetupChecklist from "@/components/onboarding/SetupChecklist";
+import { FirstSearchChoice } from "@/components/onboarding/FirstSearchChoice";
+import { useCapabilities } from "@/components/use-capabilities";
+import { FIRST_SEARCH_PATH, firstSearchOffer } from "@/lib/first-search";
 import { EducationEditor, HeadlineFields, PortfolioFields, StrengthGroupsEditor, WorkHistoryEditor, WritingRulesEditor } from "@/components/profile/ProfileEditors";
 import type { AppConfig } from "@/lib/config";
 import type { Profile } from "@/lib/profile";
@@ -53,6 +57,9 @@ interface Props {
 export default function OnboardingWizard({ onComplete, onCancel }: Props) {
   const [step, setStep] = useState(1);
   const [saving, setSaving] = useState(false);
+  const router = useRouter();
+  const capabilities = useCapabilities();
+  const [runFirstSearch, setRunFirstSearch] = useState(false);
 
   // Contact, location, target jobs and the AI provider. Running setup again starts from the saved config.
   const [saved, setSaved] = useState<AppConfig>({});
@@ -94,6 +101,8 @@ export default function OnboardingWizard({ onComplete, onCancel }: Props) {
   const fullName = `${form.firstName.trim()} ${form.lastName.trim()}`.trim();
   const buildConfig = () => configFromForm(form, saved);
 
+  const searchOffer = firstSearchOffer(buildConfig(), { hasKey: keyState.configured, braveSearch: capabilities?.braveSearch ?? false });
+
   const finalProfile = () => withoutEmptyRows({ ...profile, name: profile.name?.trim() || fullName });
 
   async function finish() {
@@ -104,6 +113,7 @@ export default function OnboardingWizard({ onComplete, onCancel }: Props) {
       const toSave = finalProfile();
       if (hasProfileContent(toSave)) await putJson("/api/profile", toSave);
       onComplete(config);
+      if (runFirstSearch && searchOffer) router.push(FIRST_SEARCH_PATH);
     } catch (err) {
       toast.error(`Setup failed: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
@@ -224,7 +234,9 @@ export default function OnboardingWizard({ onComplete, onCancel }: Props) {
             <>
               <SetupChecklist items={profileChecklist(buildConfig(), finalProfile())} />
               {!keyState.configured && <p className="text-sm">Add an AI key any time in <strong className="font-semibold">Settings → AI Model</strong>. Cover letters, tailoring and scoring wait for it.</p>}
-              <p className="text-sm">Next, Deckhand can look for openings that match your target titles. After you finish, open <strong className="font-semibold">Find jobs</strong> from the menu to run a search or connect your own bot.</p>
+              {searchOffer
+                ? <FirstSearchChoice offer={searchOffer} checked={runFirstSearch} onChange={setRunFirstSearch} />
+                : <p className="text-sm">Next, Deckhand can look for openings that match your target titles. After you finish, open <strong className="font-semibold">Find jobs</strong> from the menu to run a search or connect your own bot.</p>}
               <p className="text-xs text-muted-foreground">Use Back to fill a gap now, or change anything later in Settings → AI Profile and Settings.</p>
             </>
           )}

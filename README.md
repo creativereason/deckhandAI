@@ -191,7 +191,7 @@ The full list of scopes and the REST API are under [Bot scopes and the REST API]
 
 ## Find jobs automatically
 
-**Search from Deckhand.** Open Find jobs from the menu. Deckhand builds searches from your target titles and location, shows what a run costs, and adds new openings to your Inbox. With an Anthropic key, Claude runs the web searches itself. Anthropic charges $10 per 1,000 web searches, and the pages Claude reads count as input tokens on your key. Other providers need `BRAVE_SEARCH_API_KEY`. To skip those costs, the same page walks you through letting your own bot add jobs over MCP. This works on Vercel.
+**Search from Deckhand.** Open Find jobs from the menu. Deckhand builds searches from your target titles and location, shows what a run costs, and adds new openings to your Inbox. With an Anthropic key, Claude runs the web searches itself. Anthropic charges $10 per 1,000 web searches, and the pages Claude reads count as input tokens on your key. Other providers need `BRAVE_SEARCH_API_KEY`. To skip those costs, the same page walks you through letting your own bot add jobs over MCP. This works on Vercel. When setup finishes with a key that can search, the wizard asks whether to run your first search, shows the cost, and runs it only if you tick the box.
 
 **Scrape company career pages.** Add the companies you care about under Settings > Scrape Targets, then run the scraper on a schedule or ask the chat assistant to "scrape for new jobs." The scraper uses Playwright and Chromium, which Vercel can't run, so scheduled scraping runs from GitHub Actions or your own machine. On a Vercel install the app hides the scrape option and Settings > Scraping says why. See [docs/scheduled-scraping.md](docs/scheduled-scraping.md).
 

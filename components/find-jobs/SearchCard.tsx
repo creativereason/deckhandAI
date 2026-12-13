@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorState, LoadingState } from "@/components/ui/states";
 import { Notice, SettingsSection } from "@/components/settings/SettingsSection";
@@ -109,8 +109,21 @@ function RunButton({ plan, state, run }: { plan: JobSearchPlan; state: RunState;
   );
 }
 
-export function SearchCard({ plan, failed }: { plan: JobSearchPlan | null; failed: boolean }) {
+const canRun = (plan: JobSearchPlan) => !!plan.source && plan.passes.length > 0 && !plan.needsKey;
+
+/** Starts one run as soon as the plan can run, for a person who said yes to a first search in setup. */
+function useAutoRun(plan: JobSearchPlan | null, autoRun: boolean, run: () => Promise<void>) {
+  const started = useRef(false);
+  useEffect(() => {
+    if (!autoRun || started.current || !plan || !canRun(plan)) return;
+    started.current = true;
+    void run();
+  }, [autoRun, plan, run]);
+}
+
+export function SearchCard({ plan, failed, autoRun = false }: { plan: JobSearchPlan | null; failed: boolean; autoRun?: boolean }) {
   const { state, run } = useRunJobSearch(plan);
+  useAutoRun(plan, autoRun, run);
   if (failed) return <SettingsSection title="Search from Deckhand"><ErrorState compact description="Deckhand couldn't load your searches. Reload the page to try again." /></SettingsSection>;
   if (!plan) return <SettingsSection title="Search from Deckhand"><LoadingState compact label="Loading searches" /></SettingsSection>;
   const blocker = Blocker({ plan });

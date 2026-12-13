@@ -4,6 +4,8 @@ import "@testing-library/jest-dom";
 import OnboardingWizard from "@/components/OnboardingWizard";
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+const routerPush = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: routerPush }) }));
 
 type Handler = (init?: RequestInit) => { status: number; body: unknown };
 
@@ -238,6 +240,69 @@ describe("OnboardingWizard", () => {
     const config = lastCall(fetchMock, "PUT", "/api/config");
     expect(config).toMatchObject({ scraping: savedConfig.scraping, ai: savedConfig.ai, export: savedConfig.export });
     expect(config.preferences.hide_passed).toBe(true);
+  });
+
+  describe("first search offer", () => {
+    const anthropicConfig = {
+      candidate: { name: "Ada Lovelace" },
+      preferences: { titles: ["Head of Design", "Design Director"], locations: { remote: true } },
+      ai: { provider: "anthropic", model: "claude-sonnet-4-6" },
+    };
+    const toDoneStep = async (keyState: unknown, config: unknown, caps: unknown = { scraping: { canScrape: false }, braveSearch: false, agentApi: true }) => {
+      mockApi({
+        "GET /api/ai-key": ok(keyState),
+        "GET /api/config": ok(config),
+        "GET /api/profile": ok({ name: "Ada Lovelace" }),
+        "GET /api/capabilities": ok(caps),
+        "PUT /api/config": ok(),
+        "PUT /api/profile": ok(),
+      });
+      const onComplete = vi.fn();
+      render(<OnboardingWizard onComplete={onComplete} />);
+      await screen.findByText(/Step 1 of 8/);
+      click(/^(Continue|Skip for now)$/);
+      click("Skip for now");
+      expect(await screen.findByDisplayValue("Ada")).toBeInTheDocument();
+      for (let i = 0; i < 5; i++) click("Continue");
+      expect(screen.getByText(/Step 8 of 8/)).toBeInTheDocument();
+      return onComplete;
+    };
+
+    // O — One: an Anthropic key gets the offer with its cost, and a yes opens Find jobs to run it
+    it("asks before a first search and runs it only on a yes", async () => {
+      routerPush.mockClear();
+      const onComplete = await toDoneStep(SAVED_KEY, anthropicConfig);
+      expect(await screen.findByText(/up to 6 web searches, which Anthropic bills at \$10 per 1,000/)).toBeInTheDocument();
+      const box = screen.getByRole("checkbox", { name: "Run my first job search when I finish" });
+      expect(box).not.toBeChecked();
+      fireEvent.click(box);
+      click("Go to tracker");
+      await waitFor(() => expect(onComplete).toHaveBeenCalled());
+      expect(routerPush).toHaveBeenCalledWith("/find-jobs?run=first");
+    });
+
+    // Z — Zero: left unticked, setup finishes without searching
+    it("doesn't search when the box is left unticked", async () => {
+      routerPush.mockClear();
+      const onComplete = await toDoneStep(SAVED_KEY, anthropicConfig);
+      await screen.findByRole("checkbox", { name: "Run my first job search when I finish" });
+      click("Go to tracker");
+      await waitFor(() => expect(onComplete).toHaveBeenCalled());
+      expect(routerPush).not.toHaveBeenCalled();
+    });
+
+    // B — Boundary: Brave makes the offer for another provider
+    it("offers a Brave search for other providers when Brave is set up", async () => {
+      await toDoneStep(SAVED_KEY, { ...anthropicConfig, ai: { provider: "grok" } }, { scraping: { canScrape: false }, braveSearch: true, agentApi: true });
+      expect(await screen.findByText(/runs 2 searches on Brave/)).toBeInTheDocument();
+    });
+
+    // E — Exception: without a key there's no offer, only the pointer to Find jobs
+    it("points to Find jobs instead when there's no key", async () => {
+      await toDoneStep(NO_KEY, anthropicConfig);
+      expect(screen.getByText(/open/, { selector: "p" })).toHaveTextContent("Find jobs");
+      expect(screen.queryByRole("checkbox", { name: /first job search/ })).not.toBeInTheDocument();
+    });
   });
 
   // I — Interface: a first setup can't be closed; a setup run again by hand can

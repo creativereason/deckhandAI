@@ -2,7 +2,7 @@
 
 The next phase of onboarding. A new user finishes the setup wizard and has an empty board. This plan adds a "Find jobs" step after the wizard, works out whether this install can scrape, and gives every install at least one way to fill the inbox that doesn't need a browser.
 
-Status: steps 1 and 2 are built. Step 1 is the scrape capability check. Step 2 is `/api/job-search` with Anthropic's search tool and Brave, and a Find jobs page (menu > Find jobs) that shows the token cost before a run and offers connecting your own bot over MCP instead. The page also covers part of steps 3 and 6. `scripts/job-search.mjs` still has its own copy of the search loop for now. The rest is planned.
+Status: steps 1 and 2 are built. Step 1 is the scrape capability check. Step 2 is `/api/job-search` with Anthropic's search tool and Brave, and a Find jobs page (menu > Find jobs) that shows the token cost before a run and offers connecting your own bot over MCP instead. The wizard's last step offers to run a first search when the key can search (Anthropic, or Brave with another provider), with the cost shown and the box unticked. The page also covers part of steps 3 and 6. `scripts/job-search.mjs` still has its own copy of the search loop for now. The rest is planned.
 
 ## Where things stand
 

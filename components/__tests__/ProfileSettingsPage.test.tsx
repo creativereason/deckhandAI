@@ -4,6 +4,7 @@ import "@testing-library/jest-dom";
 import ProfileSettings from "@/app/settings/page";
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 const config = { candidate: { name: "Ada Lovelace", email: "ada@example.com" }, preferences: { titles: ["Head of Design"] } };
 
