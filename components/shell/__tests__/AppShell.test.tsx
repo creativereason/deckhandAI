@@ -4,11 +4,13 @@ import "@testing-library/jest-dom";
 import AppShell from "@/components/shell/AppShell";
 import { JOBS_CHANGED_EVENT, useAssistant } from "@/components/shell/assistant-context";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
+let pathname = "/";
+vi.mock("next/navigation", () => ({ usePathname: () => pathname, useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
 
 const jobsWithPending = (n: number) => ({ ok: true, json: async () => ({ pending: Array.from({ length: n }, () => ({})) }) });
 
-afterEach(() => vi.unstubAllGlobals());
+// The assistant test leaves the panel open in localStorage, which would hide the nav behind its dialog.
+afterEach(() => { vi.unstubAllGlobals(); pathname = "/"; window.localStorage.clear(); });
 
 describe("AppShell inbox badge", () => {
   // O — One: it shows how many jobs are waiting
@@ -73,5 +75,73 @@ describe("AppShell assistant", () => {
     await new Promise((r) => setTimeout(r, 100));
     expect(chatCalls).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Should I pursue this?")).not.toBeInTheDocument();
+  });
+});
+
+const capabilities = (webSearch: boolean, canScrape = false) => ({ scraping: { canScrape }, braveSearch: false, webSearch, agentApi: true });
+
+function stubApi(caps: ReturnType<typeof capabilities> | null) {
+  vi.stubGlobal("fetch", vi.fn(async (url: RequestInfo | URL) => {
+    if (String(url) === "/api/capabilities") return caps ? { ok: true, json: async () => caps } : { ok: false, json: async () => null };
+    return jobsWithPending(0);
+  }));
+}
+
+const findJobsLinks = () => screen.queryAllByRole("link", { name: "Find jobs" });
+
+describe("AppShell Find jobs in the main nav", () => {
+  // O — One: an install that can search the web gets Find jobs on the rail and the phone bar
+  it("shows Find jobs on the rail and the bottom bar when the install can search the web", async () => {
+    stubApi(capabilities(true));
+
+    render(<AppShell><p>page</p></AppShell>);
+
+    await waitFor(() => expect(findJobsLinks()).toHaveLength(2));
+    findJobsLinks().forEach((link) => expect(link).toHaveAttribute("href", "/find-jobs"));
+  });
+
+  // M — Many: it sits right after Inbox, before Settings
+  it("places Find jobs between Inbox and Settings", async () => {
+    stubApi(capabilities(true));
+
+    render(<AppShell><p>page</p></AppShell>);
+
+    await waitFor(() => expect(findJobsLinks()).toHaveLength(2));
+    const rail = screen.getAllByRole("navigation", { name: "Primary" })[0];
+    const labels = Array.from(rail.querySelectorAll("a")).map((a) => a.textContent);
+    expect(labels).toEqual(["Today", "Board", "Inbox", "Find jobs", "Settings"]);
+  });
+
+  // Z — Zero: a scrape-only install keeps the nav as it was
+  it("hides Find jobs on an install that can only scrape", async () => {
+    stubApi(capabilities(false, true));
+
+    render(<AppShell><p>page</p></AppShell>);
+
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/capabilities"));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(findJobsLinks()).toHaveLength(0);
+  });
+
+  // E — Exception: if capabilities can't load, the nav doesn't guess
+  it("hides Find jobs when capabilities fail to load", async () => {
+    stubApi(null);
+
+    render(<AppShell><p>page</p></AppShell>);
+
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/capabilities"));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(findJobsLinks()).toHaveLength(0);
+  });
+
+  // B — Boundary: on the Find jobs page the item is marked current
+  it("marks Find jobs as the current page on /find-jobs", async () => {
+    pathname = "/find-jobs";
+    stubApi(capabilities(true));
+
+    render(<AppShell><p>page</p></AppShell>);
+
+    await waitFor(() => expect(findJobsLinks()).toHaveLength(2));
+    findJobsLinks().forEach((link) => expect(link).toHaveAttribute("aria-current", "page"));
   });
 });
