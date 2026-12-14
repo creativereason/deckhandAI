@@ -171,7 +171,7 @@ function BoardContent() {
   const title = view === "today" ? "Today" : view === "inbox" ? "Inbox" : "Board";
   const description =
     view === "today" ? (displayName ? `${displayName}'s job search` : "Your job search at a glance")
-    : view === "inbox" ? "New jobs from scrapes and agents, waiting for your call."
+    : view === "inbox" ? "New jobs waiting for your call, and ways to find more."
     : `${jobs.applied.length} applied · ${taggedProspects.length} prospects · ${jobs.passed.length} passed${pendingCount ? ` · ${pendingCount} pending review` : ""}${totalNew ? ` · ${totalNew} new` : ""}`;
 
   const pipelineColumns = buildPipeline({ prospects: prospects, applied: jobs.applied.filter(matches) }, hiddenStatuses);

@@ -278,7 +278,7 @@ describe("OnboardingWizard", () => {
       fireEvent.click(box);
       click("Go to tracker");
       await waitFor(() => expect(onComplete).toHaveBeenCalled());
-      expect(routerPush).toHaveBeenCalledWith("/find-jobs?run=first");
+      expect(routerPush).toHaveBeenCalledWith("/?view=inbox&tab=find&run=first");
     });
 
     // Z — Zero: left unticked, setup finishes without searching

@@ -42,7 +42,7 @@ describe("Settings > Search", () => {
     render(<SearchSettings />);
 
     expect(await screen.findByText("No companies yet")).toBeInTheDocument();
-    expect(screen.getByText("Open Find jobs").closest("a")).toHaveAttribute("href", "/find-jobs");
+    expect(screen.getByText("Open Find jobs").closest("a")).toHaveAttribute("href", "/?view=inbox&tab=find");
     expect(screen.queryByText("Web search isn't set up yet")).not.toBeInTheDocument();
   });
 

@@ -3,6 +3,7 @@
 import type { AppConfig } from "@/lib/config";
 import { SEARCHES_PER_QUERY } from "@/lib/anthropic-web-search";
 import { buildSearchPasses } from "@/lib/job-search-queries";
+import { FIND_JOBS_HREF } from "@/lib/board-view";
 
 export interface FirstSearchOffer {
   source: "anthropic" | "brave";
@@ -25,5 +26,5 @@ export function firstSearchOffer(config: AppConfig, opts: { hasKey: boolean; bra
   return { source, searches, maxWebSearches: searches * perQuery };
 }
 
-/** The query string that tells the Find jobs page to start the run the person said yes to. */
-export const FIRST_SEARCH_PATH = "/find-jobs?run=first";
+/** The address that tells the Find jobs tab to start the run the person said yes to. */
+export const FIRST_SEARCH_PATH = `${FIND_JOBS_HREF}&run=first`;

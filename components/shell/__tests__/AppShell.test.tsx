@@ -89,59 +89,17 @@ function stubApi(caps: ReturnType<typeof capabilities> | null) {
 
 const findJobsLinks = () => screen.queryAllByRole("link", { name: "Find jobs" });
 
-describe("AppShell Find jobs in the main nav", () => {
-  // O — One: an install that can search the web gets Find jobs on the rail and the phone bar
-  it("shows Find jobs on the rail and the bottom bar when the install can search the web", async () => {
+// Find jobs lives as a tab on the Inbox page, so the rail stays the four places you go.
+describe("AppShell main nav", () => {
+  it("leaves Find jobs out of the rail even when the install can search the web", async () => {
     stubApi(capabilities(true));
 
     render(<AppShell><p>page</p></AppShell>);
 
-    await waitFor(() => expect(findJobsLinks()).toHaveLength(2));
-    findJobsLinks().forEach((link) => expect(link).toHaveAttribute("href", "/find-jobs"));
-  });
-
-  // M — Many: it sits right after Inbox, before Settings
-  it("places Find jobs between Inbox and Settings", async () => {
-    stubApi(capabilities(true));
-
-    render(<AppShell><p>page</p></AppShell>);
-
-    await waitFor(() => expect(findJobsLinks()).toHaveLength(2));
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/capabilities"));
+    await new Promise((r) => setTimeout(r, 0));
     const rail = screen.getAllByRole("navigation", { name: "Primary" })[0];
-    const labels = Array.from(rail.querySelectorAll("a")).map((a) => a.textContent);
-    expect(labels).toEqual(["Today", "Board", "Inbox", "Find jobs", "Settings"]);
-  });
-
-  // Z — Zero: a scrape-only install keeps the nav as it was
-  it("hides Find jobs on an install that can only scrape", async () => {
-    stubApi(capabilities(false, true));
-
-    render(<AppShell><p>page</p></AppShell>);
-
-    await waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/capabilities"));
-    await new Promise((r) => setTimeout(r, 0));
+    expect(Array.from(rail.querySelectorAll("a")).map((a) => a.textContent)).toEqual(["Today", "Board", "Inbox", "Settings"]);
     expect(findJobsLinks()).toHaveLength(0);
-  });
-
-  // E — Exception: if capabilities can't load, the nav doesn't guess
-  it("hides Find jobs when capabilities fail to load", async () => {
-    stubApi(null);
-
-    render(<AppShell><p>page</p></AppShell>);
-
-    await waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/capabilities"));
-    await new Promise((r) => setTimeout(r, 0));
-    expect(findJobsLinks()).toHaveLength(0);
-  });
-
-  // B — Boundary: on the Find jobs page the item is marked current
-  it("marks Find jobs as the current page on /find-jobs", async () => {
-    pathname = "/find-jobs";
-    stubApi(capabilities(true));
-
-    render(<AppShell><p>page</p></AppShell>);
-
-    await waitFor(() => expect(findJobsLinks()).toHaveLength(2));
-    findJobsLinks().forEach((link) => expect(link).toHaveAttribute("aria-current", "page"));
   });
 });

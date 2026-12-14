@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useSyncExternalStore } from "react";
-import { boardViewSearch, parseBoardView, type BoardView } from "@/lib/board-view";
+import { boardViewSearch, inboxTabSearch, parseBoardView, parseInboxTab, type BoardView, type InboxTab } from "@/lib/board-view";
 
 const CHANGE_EVENT = "boardviewchange";
 
@@ -17,15 +17,25 @@ const currentSearch = () => window.location.search;
 // The server cannot see the URL's query string, so it renders the default board.
 const serverSearch = () => "";
 
+function useSearch(): string {
+  return useSyncExternalStore(subscribe, currentSearch, serverSearch);
+}
+
+function pushSearch(next: string) {
+  window.history.pushState(null, "", `${window.location.pathname}${next}${window.location.hash}`);
+  window.dispatchEvent(new Event(CHANGE_EVENT));
+}
+
 /** The URL is the source of truth, so a reload, a shared link and the back button all agree. */
 export function useBoardView(): [BoardView, (view: BoardView) => void] {
-  const search = useSyncExternalStore(subscribe, currentSearch, serverSearch);
-
-  const setView = useCallback((view: BoardView) => {
-    const next = boardViewSearch(view, window.location.search);
-    window.history.pushState(null, "", `${window.location.pathname}${next}${window.location.hash}`);
-    window.dispatchEvent(new Event(CHANGE_EVENT));
-  }, []);
-
+  const search = useSearch();
+  const setView = useCallback((view: BoardView) => pushSearch(boardViewSearch(view, window.location.search)), []);
   return [parseBoardView(search), setView];
+}
+
+/** The inbox's tab, kept in the URL the same way as the view. */
+export function useInboxTab(): [InboxTab, (tab: InboxTab) => void] {
+  const search = useSearch();
+  const setTab = useCallback((tab: InboxTab) => pushSearch(inboxTabSearch(tab, window.location.search)), []);
+  return [parseInboxTab(search), setTab];
 }

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Notice, SettingsLoading, SettingsSection, SettingsStack } from "@/components/settings/SettingsSection";
 import { SearchCompanies, useSearchCompanies } from "@/components/settings/SearchCompanies";
 import { useCapabilities } from "@/components/use-capabilities";
+import { FIND_JOBS_HREF } from "@/lib/board-view";
 
 export default function SearchSettings() {
   const capabilities = useCapabilities();
@@ -18,7 +19,7 @@ export default function SearchSettings() {
         </Notice>
       )}
       <SettingsSection title="Search the web now" description="Runs your title and company searches. Find jobs shows what a run costs before it starts.">
-        <div><Button nativeButton={false} render={<Link href="/find-jobs" />}>Open Find jobs</Button></div>
+        <div><Button nativeButton={false} render={<Link href={FIND_JOBS_HREF} />}>Open Find jobs</Button></div>
       </SettingsSection>
       <SearchCompanies {...companies} />
     </SettingsStack>

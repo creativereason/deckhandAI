@@ -125,16 +125,16 @@ describe("FindJobs", () => {
   });
 
   it("runs once on its own when setup sent the person here, then clears the flag", async () => {
-    window.history.replaceState(null, "", "/find-jobs?run=first");
+    window.history.replaceState(null, "", "/?view=inbox&tab=find&run=first");
     const fetchMock = mockApi({ status: 200, body: ANTHROPIC }, [{ status: 200, body: step(0) }, { status: 200, body: step(1) }]);
     render(<FindJobs />);
     expect(await screen.findByText("Added 2 new jobs to your inbox.")).toBeInTheDocument();
     expect(postedIndexes(fetchMock)).toEqual([0, 1]);
-    expect(window.location.search).toBe("");
+    expect(window.location.search).toBe("?view=inbox&tab=find");
   });
 
   it("doesn't run on its own when the plan can't run", async () => {
-    window.history.replaceState(null, "", "/find-jobs?run=first");
+    window.history.replaceState(null, "", "/?view=inbox&tab=find&run=first");
     const fetchMock = mockApi({ status: 200, body: { ...ANTHROPIC, needsKey: true } });
     render(<FindJobs />);
     expect(await screen.findByText("Add an AI key first")).toBeInTheDocument();
