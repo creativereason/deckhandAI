@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Try the live demo
+    url: https://deckhand-ai.vercel.app
+    about: A shared board with sample data that resets every night. No sign-up.
+  - name: Use Deckhand from Claude
+    url: https://github.com/creativereason/deckhandAI/blob/main/docs/claude-quickstart.md
+    about: Connect Claude to your board over MCP.

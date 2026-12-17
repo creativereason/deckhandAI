@@ -1,0 +1,41 @@
+name: Setup feedback
+description: Tell us where you got stuck deploying Deckhand or connecting a bot
+title: "Setup: "
+labels: ["setup feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying Deckhand. Even "it worked, but step 3 was confusing" helps. Leave out your password, AI key, agent key and anything from your job search you'd rather keep private.
+  - type: dropdown
+    id: path
+    attributes:
+      label: How were you setting it up?
+      options:
+        - One-click deploy to Vercel
+        - Running it on my own machine
+        - Trying the demo (pnpm demo or the live demo)
+        - Connecting Claude or another bot
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: stuck
+    attributes:
+      label: Where did you get stuck?
+      description: The step you were on, what you expected and what happened instead. Paste any error message.
+    validations:
+      required: true
+  - type: textarea
+    id: fixed
+    attributes:
+      label: Did you get past it? How?
+  - type: input
+    id: provider
+    attributes:
+      label: AI provider
+      placeholder: Anthropic, OpenAI, Gemini, Ollama…
+  - type: input
+    id: time
+    attributes:
+      label: Roughly how long did setup take?

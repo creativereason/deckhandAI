@@ -1,8 +1,8 @@
 # Scheduled Career Page Scraping
 
-`.github/workflows/scrape.yml` runs `scripts/scrape-careers.mjs` on a schedule, scraping your target companies' career pages and appending qualifying roles to your `data/jobs.json`.
+A GitHub Actions workflow can run `scripts/scrape-careers.mjs` on a schedule, scraping your target companies' career pages and appending qualifying roles to your `data/jobs.json`. This repo doesn't include the workflow file. Copy it from [Option B](#option-b-host-the-workflow-in-your-data-repo-recommended) below.
 
-> **This workflow file is a template.** Do not add `GITHUB_DATA_REPO` / `DATA_REPO_TOKEN` secrets to the shared upstream `creativereason/deckhandAI` repo — that's the public OSS project, not a place for anyone's personal data or credentials. Configure secrets only on a repo you control: your own fork, or (recommended below) your own private data repo.
+> **The workflow below is a template.** Do not add `GITHUB_DATA_REPO` / `DATA_REPO_TOKEN` secrets to the shared upstream `creativereason/deckhandAI` repo — that's the public OSS project, not a place for anyone's personal data or credentials. Configure secrets only on a repo you control: your own fork, or (recommended below) your own private data repo.
 
 ---
 
@@ -23,7 +23,7 @@ Fork `creativereason/deckhandAI`, then in your fork's **Settings → Secrets and
 | `DATA_REPO_TOKEN` | GitHub PAT with write access to your data repo |
 | `GITHUB_DATA_BRANCH` | *(Optional)* branch to read/write, default `main` |
 
-The workflow file works as-is — no changes needed. Downside: your fork's code drifts from upstream over time, and you're responsible for pulling in fixes yourself.
+This repo no longer ships the workflow file, so you'd write one for your fork, starting from the Option B workflow below. That's why Option B is the recommended path. Downside: your fork's code drifts from upstream over time, and you're responsible for pulling in fixes yourself.
 
 ---
 
