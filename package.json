@@ -11,6 +11,7 @@
     "start": "next start",
     "lint": "eslint",
     "demo": "node scripts/demo.mjs",
+    "demo:reset": "tsx --env-file-if-exists=.env.local scripts/reset-demo-db.ts",
     "screenshots": "node scripts/screenshots.mjs",
     "screenshots:readme": "playwright test -c playwright.readme.config.ts",
     "test": "vitest run",
