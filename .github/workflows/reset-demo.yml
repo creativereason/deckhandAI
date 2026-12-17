@@ -9,15 +9,26 @@ on:
 jobs:
   reset:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
 
     steps:
       - name: Checkout app repo
         uses: actions/checkout@v4
 
-      - name: Reset demo data repo
-        run: node scripts/reset-demo-repo.mjs
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Reset the demo database
+        run: pnpm demo:reset
         env:
-          DEMO_DATA_REPO: ${{ secrets.DEMO_DATA_REPO }}
-          DEMO_DATA_REPO_TOKEN: ${{ secrets.DEMO_DATA_REPO_TOKEN }}
-          DEMO_DATA_BRANCH: ${{ secrets.DEMO_DATA_BRANCH }}
+          # The public demo's Supabase connection string. Never your own board's.
+          DEMO_DATABASE_URL: ${{ secrets.DEMO_DATABASE_URL }}
