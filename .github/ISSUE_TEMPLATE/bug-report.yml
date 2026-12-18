@@ -1,0 +1,47 @@
+name: Bug report
+description: Something in Deckhand doesn't work the way it should
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected and what you saw. Screenshots help, but crop out anything personal.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the Inbox
+        2. Press P on a job
+        3. …
+  - type: dropdown
+    id: install
+    attributes:
+      label: Where does your Deckhand run?
+      options:
+        - Vercel (one-click deploy)
+        - My own machine or server
+        - The live demo
+    validations:
+      required: true
+  - type: dropdown
+    id: backend
+    attributes:
+      label: Data backend
+      options:
+        - Supabase
+        - GitHub repo
+        - Not sure
+  - type: input
+    id: provider
+    attributes:
+      label: AI provider and model
+      placeholder: Anthropic Claude Sonnet, OpenAI, Gemini…
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: The version in package.json, or the commit your deploy is on.

@@ -6,7 +6,7 @@ This file governs every agent working in this codebase. Read it before touching 
 
 ## Project Overview
 
-deckhandAI is an open-source self-hosted job search tracker built on Next.js 16 + TypeScript + Tailwind CSS. Data lives in flat JSON files. No database.
+deckhandAI is an open-source self-hosted job search tracker built on Next.js 16 + TypeScript + Tailwind CSS. Data lives in Supabase (Postgres, the one-click deploy default) or as flat JSON files in a private GitHub repo, picked by `DATA_BACKEND` (see Architecture Notes).
 
 ## Commands
 

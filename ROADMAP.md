@@ -4,6 +4,14 @@ A self-hosted job search command center. Track prospects, scrape target career p
 
 ---
 
+## Where things stand (December 2026)
+
+Deckhand is past beta. Since the June snapshot below it gained a Supabase backend with an append-only change history, an Inbox and triage view, an MCP server and agent API with scoped keys, a full redesign, a one-click Vercel deploy, a setup wizard that reads a resume, and a Find jobs page that searches the web. [CHANGELOG.md](CHANGELOG.md) lists what shipped in 0.2.0.
+
+The milestones below are kept as a record of how it was built.
+
+---
+
 ## Current State (as of June 2026)
 
 The core tracker is functional. The following is built and working:

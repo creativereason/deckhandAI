@@ -5,7 +5,8 @@
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fcreativereason%2FdeckhandAI&project-name=deckhand&repository-name=deckhand&env=APP_PASSWORD&envDescription=Pick%20a%20password.%20You%20will%20use%20it%20to%20sign%20in%20to%20Deckhand.&envLink=https%3A%2F%2Fgithub.com%2Fcreativereason%2FdeckhandAI%23deploy-to-vercel&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22supabase%22%2C%22productSlug%22%3A%22supabase%22%2C%22protocol%22%3A%22storage%22%7D%5D)
 
 **[Try the live demo](https://deckhand-ai.vercel.app)** with no sign-up. It's a shared board with sample data that resets every night.<br>
-**[Read the product overview](https://creativereason.com/deckhandai/)** for the story behind it.
+**[Read the product overview](https://creativereason.com/deckhandai/)** for the story behind it.<br>
+**[Use Deckhand from Claude](docs/claude-quickstart.md)** in about ten minutes with the MCP server.
 
 <a href="https://raw.githubusercontent.com/creativereason/deckhandAI/main/docs/screenshots/board-pipeline--desktop.png"><img src="docs/screenshots/board-pipeline--desktop.png" alt="Pipeline board with Prospects, Applied, Screening, Interview and Offer columns" width="820"></a>
 
@@ -187,7 +188,7 @@ Claude on the web or desktop can connect the same way if your account has the **
 - **Hard limits.** Bots can't delete or restore anything. Everything they add lands in the Inbox, duplicates are refused, and only `http(s)` links are accepted.
 - **Audit trail.** Every change is recorded under the bot's name, and each bot is rate limited (120 requests a minute by default, set with `AGENT_RATE_LIMIT`).
 
-The full list of scopes and the REST API are under [Bot scopes and the REST API](#bot-scopes-and-the-rest-api).
+For a step-by-step walkthrough with example prompts, see the [Claude quickstart](docs/claude-quickstart.md). The full list of scopes and the REST API are under [Bot scopes and the REST API](#bot-scopes-and-the-rest-api).
 
 ## Find jobs automatically
 
@@ -202,7 +203,7 @@ npx playwright install chromium
 node scripts/scrape-careers.mjs
 ```
 
-`.github/workflows/scrape.yml` is a template. Never add your secrets to the shared upstream repo. Host the workflow in your own fork or, better, in your private data repo.
+To scrape on a schedule, copy the workflow in [docs/scheduled-scraping.md](docs/scheduled-scraping.md) into your private data repo. This repo doesn't ship the workflow, so your secrets never go near the shared upstream project.
 
 **Search job boards on a schedule.** Deckhand can also search job boards and fill your Inbox with no effort from you, using GitHub Actions, cron or Claude Code's scheduler. See [docs/scheduled-job-search.md](docs/scheduled-job-search.md).
 
