@@ -93,7 +93,10 @@ export default function AppShell({ children, width = "content" }: { children: Re
   }), [open, setOpenPersisted]);
 
   // Scraper coverage only means something on an install that can run the scraper.
-  const canScrape = useCapabilities()?.scraping.canScrape ?? false;
+  const capabilities = useCapabilities();
+  const canScrape = capabilities?.scraping.canScrape ?? false;
+  // Installs that search the web get Find jobs in the main nav; scrape-only installs keep it in the menu.
+  const canSearch = capabilities?.webSearch ?? false;
   const onBoard = pathname === "/";
   // On the board page the views swap in place (URL stays the source of truth); from other pages these are plain links.
   const select = (v: BoardView) => (onBoard ? () => setView(v) : undefined);
@@ -101,6 +104,7 @@ export default function AppShell({ children, width = "content" }: { children: Re
     { href: "/?view=today", label: "Today", icon: <Home aria-hidden />, active: onBoard && view === "today", onSelect: select("today") },
     { href: "/", label: "Board", icon: <KanbanSquare aria-hidden />, active: (onBoard && view === "board") || pathname.startsWith("/job"), onSelect: select("board") },
     { href: "/?view=inbox", label: "Inbox", icon: <Inbox aria-hidden />, badge: pending, active: onBoard && view === "inbox", onSelect: select("inbox") },
+    ...(canSearch ? [{ href: "/find-jobs", label: "Find jobs", icon: <Search aria-hidden />, active: pathname.startsWith("/find-jobs") }] : []),
     { href: "/settings", label: "Settings", icon: <Settings aria-hidden />, active: pathname.startsWith("/settings") || pathname.startsWith("/scrape-sources") },
   ];
 
@@ -136,7 +140,7 @@ export default function AppShell({ children, width = "content" }: { children: Re
                 <Menu>
                   <MenuTrigger render={<IconButton label="Account and tools" variant="outline" />}><MoreHorizontal aria-hidden /></MenuTrigger>
                   <MenuContent>
-                    <MenuItem render={<Link href="/find-jobs" />}><Search aria-hidden />Find jobs</MenuItem>
+                    {!canSearch && <MenuItem render={<Link href="/find-jobs" />}><Search aria-hidden />Find jobs</MenuItem>}
                     {canScrape && <MenuItem render={<Link href="/scrape-sources" />}><Radar aria-hidden />Scraper coverage</MenuItem>}
                     <MenuItem render={<Link href="/settings" />}><Settings aria-hidden />Settings</MenuItem>
                     <MenuItem onClick={toggleTheme}>{dark ? <Sun aria-hidden /> : <Moon aria-hidden />}{dark ? "Light theme" : "Dark theme"}</MenuItem>

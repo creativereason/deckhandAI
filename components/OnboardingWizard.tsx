@@ -236,7 +236,7 @@ export default function OnboardingWizard({ onComplete, onCancel }: Props) {
               {!keyState.configured && <p className="text-sm">Add an AI key any time in <strong className="font-semibold">Settings → AI Model</strong>. Cover letters, tailoring and scoring wait for it.</p>}
               {searchOffer
                 ? <FirstSearchChoice offer={searchOffer} checked={runFirstSearch} onChange={setRunFirstSearch} />
-                : <p className="text-sm">Next, Deckhand can look for openings that match your target titles. After you finish, open <strong className="font-semibold">Find jobs</strong> from the menu to run a search or connect your own bot.</p>}
+                : <p className="text-sm">Next, Deckhand can look for openings that match your target titles. After you finish, open <strong className="font-semibold">Find jobs</strong> to run a search or connect your own bot.</p>}
               <p className="text-xs text-muted-foreground">Use Back to fill a gap now, or change anything later in Settings → AI Profile and Settings.</p>
             </>
           )}

@@ -17,7 +17,7 @@ export function FirstSearchChoice({ offer, checked, onChange }: { offer: FirstSe
   return (
     <div className="flex flex-col gap-1 rounded-md border border-border p-3">
       <Checkbox label="Run my first job search when I finish" checked={checked} onCheckedChange={onChange} />
-      <p className="text-xs text-muted-foreground">{firstSearchCost(offer)} New jobs land in your Inbox, and you can run more from Find jobs in the menu.</p>
+      <p className="text-xs text-muted-foreground">{firstSearchCost(offer)} New jobs land in your Inbox, and you can run more from Find jobs.</p>
     </div>
   );
 }
