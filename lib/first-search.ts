@@ -3,9 +3,10 @@
 import type { AppConfig } from "@/lib/config";
 import { SEARCHES_PER_QUERY } from "@/lib/anthropic-web-search";
 import { buildSearchPasses } from "@/lib/job-search-queries";
+import { chooseSearchSource, type SearchSource } from "@/lib/search-source";
 
 export interface FirstSearchOffer {
-  source: "anthropic" | "brave";
+  source: SearchSource;
   /** Requests Deckhand makes, one per query. */
   searches: number;
   /** The most web searches the run can use. Anthropic bills these; Brave counts them on its plan. */
@@ -18,7 +19,7 @@ const KEYLESS_PROVIDERS = ["ollama", "custom"];
 export function firstSearchOffer(config: AppConfig, opts: { hasKey: boolean; braveSearch: boolean }): FirstSearchOffer | null {
   const provider = config.ai?.provider ?? "anthropic";
   if (!opts.hasKey && !KEYLESS_PROVIDERS.includes(provider)) return null;
-  const source = provider === "anthropic" ? "anthropic" : opts.braveSearch ? "brave" : null;
+  const source = chooseSearchSource({ provider, braveSearch: opts.braveSearch, preferred: config.search_source });
   const searches = buildSearchPasses(config).length;
   if (!source || searches === 0) return null;
   const perQuery = source === "anthropic" ? SEARCHES_PER_QUERY : 1;

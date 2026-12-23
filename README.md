@@ -16,6 +16,7 @@ If Deckhand helps your search, a star helps other job seekers find it.
 
 **Start here**
 - [Why Deckhand](#why-deckhand)
+- [Before you start](docs/before-you-start.md): what to have ready, and how to get an AI key
 - [Deploy to Vercel](#deploy-to-vercel) in about five minutes, free
 - [Run it on your own machine](#run-it-on-your-own-machine)
 - [How it works](#how-it-works), with screenshots
@@ -54,6 +55,8 @@ Job boards are built to keep you scrolling. Spreadsheets don't read job descript
 ---
 
 ## Deploy to Vercel
+
+**New to Vercel, Supabase or API keys?** Read [Before you start](docs/before-you-start.md) first. It explains each service in plain language and walks you through getting an AI key, which is the first thing setup asks for.
 
 1. Press **Deploy with Vercel** at the top of this page. Vercel copies Deckhand into a new repo for you and sets up a free Supabase database.
 2. Pick a password when Vercel asks. That's the only field.
@@ -142,16 +145,18 @@ Every feature runs through the provider you configure, so one key covers all of 
 
 ## Pick an AI provider
 
-The setup wizard and Settings > AI Model handle Anthropic, OpenAI, Gemini and Grok with just a key. Ollama and custom endpoints are set in Settings > AI Model or in `data/config.json`.
+The setup wizard and Settings > AI Setup handle Anthropic, OpenAI, Gemini and Grok with just a key. Ollama and custom endpoints are set in Settings > AI Setup or in `data/config.json`.
 
 | Provider | Default model | Notes |
 |---|---|---|
-| Anthropic | `claude-sonnet-4-6` | Needs an [Anthropic Console](https://console.anthropic.com) account with credits. A Claude.ai subscription doesn't include API access. |
-| OpenAI | `gpt-4o` | Needs a [platform.openai.com](https://platform.openai.com/api-keys) account with credits. |
-| Gemini | `gemini-2.0-flash` | Free tier with a Google account. Get a key at [Google AI Studio](https://aistudio.google.com/api-keys). |
+| Anthropic | `claude-sonnet-4-6` | Needs a [Claude Console](https://platform.claude.com) account with credits. Claude Max, Ultra and Team plans include some; Free and Pro don't. |
+| OpenAI | `gpt-6-luna` | Needs a [platform.openai.com](https://platform.openai.com/api-keys) account with credits. |
+| Gemini | `gemini-3.5-flash-lite` | Free tier with a Google account. Get a key at [Google AI Studio](https://aistudio.google.com/api-keys). |
 | Grok | `grok-4.3` | Get a key at the [xAI Console](https://console.x.ai). |
 | Ollama | `llama3` | Runs locally with no key and no per-call cost. |
 | Custom | your choice | Any OpenAI-compatible server, such as LM Studio or vLLM. |
+
+Settings > AI Setup lists cheaper and newer models for each provider with their prices. Maintainers keep that list current with [docs/updating-ai-models.md](docs/updating-ai-models.md).
 
 To set the provider in `data/config.json`:
 
@@ -167,7 +172,7 @@ To set the provider in `data/config.json`:
 
 `provider` is one of `anthropic`, `openai`, `gemini`, `grok`, `ollama` or `custom`. Gemini uses `https://generativelanguage.googleapis.com/v1beta/openai` as its `base_url` and Grok uses `https://api.x.ai/v1`. Anthropic and OpenAI leave it `null`. For Ollama, run `ollama pull llama3` once and `ollama serve` to start it.
 
-The key goes in `.env.local` as `AI_API_KEY`. With the Supabase backend you can enter it in the app instead, in the setup wizard or under Settings > AI Model. The app sends one short request to check it, then stores it in the `app_secrets` table, encrypted with AES-256-GCM using a key derived from the Supabase server key. It never goes into `config.json` or back to the browser. If you rotate the Supabase server key, enter the AI key again. An `AI_API_KEY` environment variable wins over a key saved in the app.
+The key goes in `.env.local` as `AI_API_KEY`. With the Supabase backend you can enter it in the app instead, in the setup wizard or under Settings > AI Setup. The app sends one short request to check it, then stores it in the `app_secrets` table, encrypted with AES-256-GCM using a key derived from the Supabase server key. It never goes into `config.json` or back to the browser. If you rotate the Supabase server key, enter the AI key again. An `AI_API_KEY` environment variable wins over a key saved in the app.
 
 ---
 
@@ -192,7 +197,7 @@ For a step-by-step walkthrough with example prompts, see the [Claude quickstart]
 
 ## Find jobs automatically
 
-**Search from Deckhand.** Open Find jobs from the menu. Deckhand builds searches from your target titles and location, shows what a run costs, and adds new openings to your Inbox. With an Anthropic key, Claude runs the web searches itself. Anthropic charges $10 per 1,000 web searches, and the pages Claude reads count as input tokens on your key. Other providers need `BRAVE_SEARCH_API_KEY`. To skip those costs, the same page walks you through letting your own bot add jobs over MCP. This works on Vercel. When setup finishes with a key that can search, the wizard asks whether to run your first search, shows the cost, and runs it only if you tick the box.
+**Search from Deckhand.** Open Find jobs from the menu. Deckhand builds searches from your target titles and location, shows what a run costs, and adds new openings to your Inbox. With an Anthropic key, Claude runs the web searches itself. Anthropic charges $10 per 1,000 web searches, and the pages Claude reads count as input tokens on your key. Other providers need `BRAVE_SEARCH_API_KEY`; Brave charges $5 per 1,000 searches and includes $5 in free credits a month. With both keys, choose which one searches in Settings > Search. To skip those costs, the same page walks you through letting your own bot add jobs over MCP. This works on Vercel. When setup finishes with a key that can search, the wizard asks whether to run your first search, shows the cost, and runs it only if you tick the box.
 
 **Target companies.** Settings > Search takes an optional list of companies, each with its careers page if you have it. Find jobs searches each one for your target titles and stays on that careers site. A run covers up to 3 companies, and a longer list picks up the next day where the last run stopped. Your hub city, which Find jobs uses for local searches, is under Settings > Profile.
 

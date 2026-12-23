@@ -1,4 +1,4 @@
-// Pure helpers for editing a profile, shared by Settings → AI Profile and the setup wizard.
+// Pure helpers for editing a profile, shared by Settings → Experience and the setup wizard.
 import type { EducationEntry, ExperienceEntry, Profile } from "@/lib/profile";
 import { linesToBullets } from "@/lib/resume-format";
 

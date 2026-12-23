@@ -9,6 +9,11 @@ afterEach(() => {
 
 describe("buildBody", () => {
   describe("when the endpoint is Gemini's OpenAI-compatible API", () => {
+    it("omits thinking_budget for Gemini 3 models, which replaced it with thinking levels", () => {
+      const body = JSON.parse(buildBody({ provider: "gemini", model: "gemini-3.5-flash-lite" }, [{ role: "user", content: "hi" }]));
+      expect(body.extra_body).toBeUndefined();
+    });
+
     it("disables thinking via extra_body so the reasoning budget doesn't eat the visible answer", () => {
       // Arrange
       process.env.AI_PROVIDER = "custom";
@@ -38,6 +43,39 @@ describe("buildBody", () => {
     });
   });
 
+  describe("per-model request settings from the catalog", () => {
+    const msgs = [{ role: "user" as const, content: "hi" }];
+
+    it("turns thinking off for Haiku 5.5, which thinks by default and would use up the answer's tokens", () => {
+      const body = JSON.parse(buildBody({ provider: "anthropic", model: "claude-haiku-5-5" }, msgs));
+      expect(body.thinking).toEqual({ type: "disabled" });
+      expect(body.max_tokens).toBe(2048);
+    });
+
+    it("leaves room for Sonnet 5.6's thinking, which can't be turned off", () => {
+      const body = JSON.parse(buildBody({ provider: "anthropic", model: "claude-sonnet-5-6" }, msgs));
+      expect(body.output_config).toEqual({ effort: "low" });
+      expect(body.max_tokens).toBeGreaterThan(2048);
+    });
+
+    it("sends OpenAI max_completion_tokens, since its newer models reject max_tokens", () => {
+      const body = JSON.parse(buildBody({ provider: "openai", model: "gpt-6-luna" }, msgs));
+      expect(body).toMatchObject({ max_completion_tokens: 2048, reasoning_effort: "none" });
+      expect(body.max_tokens).toBeUndefined();
+    });
+
+    it("keeps max_tokens when the openai provider points at another server", () => {
+      const body = JSON.parse(buildBody({ provider: "openai", model: "llama3", base_url: "https://llm.example.com/v1" }, msgs));
+      expect(body.max_tokens).toBe(2048);
+      expect(body.max_completion_tokens).toBeUndefined();
+    });
+
+    it("keeps max_tokens for other OpenAI-compatible servers", () => {
+      const body = JSON.parse(buildBody({ provider: "custom", model: "llama3" }, msgs));
+      expect(body.max_tokens).toBe(2048);
+    });
+  });
+
   describe("output length", () => {
     const msgs = [{ role: "user" as const, content: "hi" }];
 
@@ -53,9 +91,9 @@ describe("buildBody", () => {
       expect(JSON.parse(buildBody({}, msgs, { stream: false, maxTokens: 8192 })).max_tokens).toBe(8192);
     });
 
-    it("uses the requested limit for OpenAI-compatible requests", () => {
+    it("uses the requested limit for OpenAI requests", () => {
       process.env.AI_PROVIDER = "openai";
-      expect(JSON.parse(buildBody({}, msgs, { stream: false, maxTokens: 8192 })).max_tokens).toBe(8192);
+      expect(JSON.parse(buildBody({}, msgs, { stream: false, maxTokens: 8192 })).max_completion_tokens).toBe(8192);
     });
   });
 });
@@ -86,8 +124,8 @@ describe("missing AI key", () => {
   });
 
   // I — Interface: the message points to the page in the app where the key goes
-  it("names the AI Model settings page", () => {
-    expect(missingKeyMessage).toContain("Settings > AI Model");
+  it("names the AI Setup settings page", () => {
+    expect(missingKeyMessage).toContain("Settings > AI Setup");
   });
 });
 

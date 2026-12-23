@@ -150,7 +150,7 @@ export default function OnboardingWizard({ onComplete, onCancel }: Props) {
           {step === STEP.ai && (
             <>
               {keyState.source !== "env" && !hostedProvider && (
-                <p className="text-sm">You use {providerLabel(form.provider)}, set in Settings → AI Model.</p>
+                <p className="text-sm">You use {providerLabel(form.provider)}, set in Settings → AI Setup.</p>
               )}
               {keyState.source !== "env" && hostedProvider && (
                 <RadioGroup aria-label="AI provider" value={form.provider} onValueChange={(v) => set("provider", v as ProviderId)}>
@@ -158,7 +158,7 @@ export default function OnboardingWizard({ onComplete, onCancel }: Props) {
                 </RadioGroup>
               )}
               <AiKeyForm ai={buildConfig().ai ?? presetAi(form.provider)} keyState={keyState} onChange={setKeyState} />
-              <p className="text-xs text-muted-foreground">Ollama and custom endpoints are in Settings → AI Model.</p>
+              <p className="text-xs text-muted-foreground">Ollama and custom endpoints are in Settings → AI Setup.</p>
             </>
           )}
 
@@ -233,11 +233,11 @@ export default function OnboardingWizard({ onComplete, onCancel }: Props) {
           {step === STEP.done && (
             <>
               <SetupChecklist items={profileChecklist(buildConfig(), finalProfile())} />
-              {!keyState.configured && <p className="text-sm">Add an AI key any time in <strong className="font-semibold">Settings → AI Model</strong>. Cover letters, tailoring and scoring wait for it.</p>}
+              {!keyState.configured && <p className="text-sm">Add an AI key any time in <strong className="font-semibold">Settings → AI Setup</strong>. Cover letters, tailoring and scoring wait for it.</p>}
               {searchOffer
                 ? <FirstSearchChoice offer={searchOffer} checked={runFirstSearch} onChange={setRunFirstSearch} />
                 : <p className="text-sm">Next, Deckhand can look for openings that match your target titles. After you finish, open <strong className="font-semibold">Find jobs</strong> from the menu to run a search or connect your own bot.</p>}
-              <p className="text-xs text-muted-foreground">Use Back to fill a gap now, or change anything later in Settings → AI Profile and Settings.</p>
+              <p className="text-xs text-muted-foreground">Use Back to fill a gap now, or change anything later in Settings.</p>
             </>
           )}
         </div>

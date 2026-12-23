@@ -1,5 +1,6 @@
 import type { AiConfig } from "@/lib/config";
 import { resolveAiKey } from "@/lib/ai-key";
+import { defaultModelFor, outputSettings } from "@/lib/ai-models";
 
 export interface GenerateRequest {
   messages: { role: "system" | "user" | "assistant"; content: string }[];
@@ -7,7 +8,7 @@ export interface GenerateRequest {
 }
 
 export const missingKeyMessage =
-  "No AI key is set yet. Add one in Deckhand under Settings > AI Model.";
+  "No AI key is set yet. Add one in Deckhand under Settings > AI Setup.";
 
 /** The provider in use: env AI_PROVIDER, then config, then Anthropic. */
 export function aiProvider(config: AiConfig = {}): NonNullable<AiConfig["provider"]> {
@@ -16,7 +17,7 @@ export function aiProvider(config: AiConfig = {}): NonNullable<AiConfig["provide
 
 /** The model in use: env AI_MODEL, then config, then the Anthropic default. */
 export function aiModel(config: AiConfig = {}): string {
-  return process.env.AI_MODEL ?? config.model ?? "claude-sonnet-4-6";
+  return process.env.AI_MODEL ?? config.model ?? defaultModelFor("anthropic");
 }
 
 // Ollama and custom endpoints can run without a key; the hosted providers can't.
@@ -75,7 +76,7 @@ const DEFAULT_MAX_TOKENS = 2048;
 export interface GenerateOptions { stream?: boolean; maxTokens?: number; apiKey?: string }
 
 export function buildBody(config: AiConfig, messages: GenerateRequest["messages"], { stream = false, maxTokens = DEFAULT_MAX_TOKENS }: GenerateOptions = {}): string {
-  const model = process.env.AI_MODEL ?? config.model ?? "claude-sonnet-4-6";
+  const model = process.env.AI_MODEL ?? config.model ?? defaultModelFor("anthropic");
   const provider = (process.env.AI_PROVIDER as AiConfig["provider"]) ?? config.provider ?? "anthropic";
 
   if (provider === "anthropic") {
@@ -83,21 +84,22 @@ export function buildBody(config: AiConfig, messages: GenerateRequest["messages"
     const userMsgs = messages.filter((m) => m.role !== "system");
     return JSON.stringify({
       model,
-      max_tokens: maxTokens,
+      ...outputSettings({ provider }, model, maxTokens),
       stream,
       system: systemMsg?.content ?? "",
       messages: userMsgs,
     });
   }
 
-  // Gemini 2.5+ models think by default, and that reasoning shares the same
+  // Gemini 2.5 models can think by default, and that reasoning shares the same
   // max_tokens budget as the visible answer — on longer prompts the thinking
   // can consume the whole budget and leave an empty/truncated response.
-  const extraBody = isGeminiEndpoint(config)
+  // Gemini 3 and later replaced thinking_budget with levels and can't turn thinking off.
+  const extraBody = isGeminiEndpoint(config) && model.startsWith("gemini-2.5")
     ? { extra_body: { google: { thinking_config: { thinking_budget: 0 } } } }
     : {};
 
-  return JSON.stringify({ model, messages, stream, max_tokens: maxTokens, ...extraBody });
+  return JSON.stringify({ model, messages, stream, ...outputSettings({ provider, baseUrl: process.env.AI_BASE_URL || config.base_url }, model, maxTokens), ...extraBody });
 }
 
 export async function fetchGenerate(

@@ -1,5 +1,5 @@
 "use client";
-// Editors for each part of the AI profile, shared by Settings → AI Profile and the setup wizard.
+// Editors for each part of the profile, shared by Settings → Experience and the setup wizard.
 import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";

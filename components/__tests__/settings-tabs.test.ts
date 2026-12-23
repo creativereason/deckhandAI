@@ -13,12 +13,12 @@ const labels = (c: AppCapabilities | null, path?: string) => settingsTabs(c, pat
 describe("settingsTabs", () => {
   // Z — Zero: before the capabilities load, neither Scraping nor Search shows
   it("leaves out Scraping and Search until it knows what the install can do", () => {
-    expect(labels(null)).toEqual(["Profile", "AI Profile", "AI Model", "Export Style", "Agents"]);
+    expect(labels(null)).toEqual(["Profile", "Experience", "AI Setup", "Export Style", "Agents"]);
   });
 
   // O — One: a Vercel install with an Anthropic key searches, so it gets Search and not Scraping
   it("shows Search and hides Scraping when the install can't scrape", () => {
-    expect(labels(caps(false, true))).toEqual(["Profile", "Search", "AI Profile", "AI Model", "Export Style", "Agents"]);
+    expect(labels(caps(false, true))).toEqual(["Profile", "Search", "Experience", "AI Setup", "Export Style", "Agents"]);
   });
 
   // O — One: a scraping install without web search gets Scraping only
