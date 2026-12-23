@@ -6,7 +6,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Code, Notice } from "@/components/settings/SettingsSection";
 import type { AiConfig } from "@/lib/config";
-import { KEY_PAGES, type ProviderId } from "@/lib/ai-providers";
+import { KEY_GUIDE_URL, KEY_PAGES, type ProviderId } from "@/lib/ai-providers";
 import { removeAiKey, submitAiKey } from "@/lib/ai-key-client";
 
 export interface AiKeyState { configured: boolean; source: "env" | "stored" | null; storable: boolean }
@@ -24,6 +24,7 @@ function KeyPageLink({ provider }: { provider: ProviderId }) {
     <p className="text-xs text-muted-foreground">
       {page.url ? <>Get a key at <a href={page.url} target="_blank" rel="noreferrer" className="underline">{page.label}<span className="sr-only"> (opens in a new tab)</span></a>.</> : null}
       {page.note && <> {page.note}</>}
+      {page.url && <> <a href={KEY_GUIDE_URL} target="_blank" rel="noreferrer" className="underline">Step-by-step instructions<span className="sr-only"> (opens in a new tab)</span></a></>}
     </p>
   );
 }

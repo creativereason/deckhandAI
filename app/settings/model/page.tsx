@@ -5,6 +5,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioItem } from "@/components/ui/radio-group";
 import { Code, Notice, SaveBar, SettingsLoading, SettingsSection, SettingsStack } from "@/components/settings/SettingsSection";
+import ModelChoices from "@/components/settings/ModelChoices";
 import AiKeyForm, { type AiKeyState } from "@/components/settings/AiKeyForm";
 import type { AppConfig, AiConfig } from "@/lib/config";
 import type { AiSettingsView } from "@/lib/ai-settings";
@@ -113,6 +114,7 @@ export default function ModelSettings() {
         <Field label="Model name">
           {(f) => <Input {...f} disabled={locked.model} placeholder={PROVIDERS.find((p) => p.value === ai.provider)?.defaultModel ?? ""} value={ai.model ?? ""} onChange={(e) => updateAi({ model: e.target.value })} />}
         </Field>
+        <ModelChoices provider={ai.provider ?? "anthropic"} model={ai.model ?? ""} onPick={(model) => updateAi({ model })} disabled={locked.model} />
         {showBaseUrl && (
           <Field label="Base URL">
             {(f) => <Input {...f} disabled={locked.base_url} placeholder={PROVIDERS.find((p) => p.value === ai.provider)?.baseUrl ?? "https://your-endpoint.example.com/v1"} value={ai.base_url ?? ""} onChange={(e) => updateAi({ base_url: e.target.value })} />}

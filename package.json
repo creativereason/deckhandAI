@@ -23,6 +23,7 @@
     "db:migrate": "tsx --env-file-if-exists=.env.local scripts/apply-migrations.ts",
     "check:tokens": "node redesign/tools/check-tokens.mjs",
     "check:contrast": "node redesign/tools/contrast.mjs",
+    "check:models": "node scripts/check-ai-models.mjs",
     "verify": "pnpm tsc --noEmit && pnpm lint && pnpm check:tokens && pnpm check:contrast && pnpm test:coverage && pnpm e2e"
   },
   "dependencies": {

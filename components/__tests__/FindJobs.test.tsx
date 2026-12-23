@@ -150,7 +150,7 @@ describe("FindJobs", () => {
   it("explains Brave's cost for other providers", async () => {
     mockApi({ status: 200, body: { ...ANTHROPIC, source: "brave", provider: "grok", searchesPerQuery: 1 } });
     render(<FindJobs />);
-    expect(await screen.findByText(/Brave runs each search on your Brave Search plan/)).toBeInTheDocument();
+    expect(await screen.findByText(/Brave charges \$5 per 1,000 web searches, with about 1,000 free each month/)).toBeInTheDocument();
     expect(screen.getByText(/Your Grok key then reads the results/)).toBeInTheDocument();
   });
 
