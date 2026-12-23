@@ -85,6 +85,8 @@ export interface AppConfig {
   preferences?: PreferencesConfig;
   websearch_passes?: Record<string, WebSearchPassConfig[]>;
   search_companies?: SearchCompanyConfig[];
+  /** Who runs Find jobs searches when both an Anthropic and a Brave key are set. Anthropic when unset. */
+  search_source?: "anthropic" | "brave";
   scraping?: ScrapingConfig;
   ai?: AiConfig;
   export?: ExportStyle;

@@ -13,7 +13,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
 
   return (
     <AppShell>
-      <PageHeader title="Settings" description="Your profile, job search, AI model and agent access." />
+      <PageHeader title="Settings" description="Your profile, experience, job search, AI setup and agent access." />
       <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
         <nav aria-label="Settings sections" className="flex gap-1 overflow-x-auto border-b border-border lg:flex-col lg:self-start lg:overflow-visible lg:border-b-0">
           {tabs.map((tab) => {

@@ -11,8 +11,9 @@ import { Input } from "@/components/ui/input";
 import { ListGroup, ListRow } from "@/components/ui/list-row";
 import { EmptyState } from "@/components/ui/states";
 import { SettingsSection } from "@/components/settings/SettingsSection";
-import type { AppConfig, SearchCompanyConfig } from "@/lib/config";
+import type { AiConfig, AppConfig, SearchCompanyConfig } from "@/lib/config";
 import { careersDomain, COMPANIES_PER_RUN } from "@/lib/job-search-queries";
+import type { SearchSource } from "@/lib/search-source";
 
 const BLANK = { company: "", careers_url: "" };
 
@@ -32,23 +33,31 @@ async function trySave(run: () => Promise<void>, done: string): Promise<boolean>
   }
 }
 
-export function useSearchCompanies() {
-  const [config, setConfig] = useState<AppConfig | null>(null);
+/** The parts of config this page edits. Each change saves at once and shows only if it was saved. */
+export function useSearchSettings() {
+  const [config, setConfig] = useState<(AppConfig & { ai_effective?: AiConfig }) | null>(null);
   const [saving, setSaving] = useState(false);
   useEffect(() => {
     fetch("/api/config").then((r) => r.json()).then((data: AppConfig) => setConfig(data))
       .catch(() => { toast.error("Failed to load config"); setConfig({}); });
   }, []);
-  const companies = config?.search_companies ?? [];
-  async function save(next: SearchCompanyConfig[], done: string): Promise<boolean> {
+  async function update(patch: Partial<AppConfig>, done: string): Promise<boolean> {
     setSaving(true);
-    const updated = { ...config, search_companies: next };
+    const updated = { ...config, ...patch };
     const ok = await trySave(() => putConfig(updated), done);
     if (ok) setConfig(updated);
     setSaving(false);
     return ok;
   }
-  return { loading: config === null, companies, saving, save };
+  return {
+    loading: config === null,
+    saving,
+    provider: config?.ai_effective?.provider,
+    preferredSource: config?.search_source,
+    saveSource: (source: SearchSource) => update({ search_source: source }, "Search service saved"),
+    companies: config?.search_companies ?? [],
+    save: (next: SearchCompanyConfig[], done: string) => update({ search_companies: next }, done),
+  };
 }
 
 function CompanyRows({ companies, saving, onRemove }: { companies: SearchCompanyConfig[]; saving: boolean; onRemove: (i: number) => void }) {
@@ -89,7 +98,7 @@ function cleanEntry(entry: SearchCompanyConfig): SearchCompanyConfig {
   return { company: entry.company?.trim(), ...(careers ? { careers_url: careers } : {}) };
 }
 
-export function SearchCompanies({ companies, saving, save }: Omit<ReturnType<typeof useSearchCompanies>, "loading">) {
+export function SearchCompanies({ companies, saving, save }: Pick<ReturnType<typeof useSearchSettings>, "companies" | "saving" | "save">) {
   const [adding, setAdding] = useState(false);
   async function add(entry: SearchCompanyConfig) {
     const clean = cleanEntry(entry);

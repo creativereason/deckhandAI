@@ -54,9 +54,32 @@ describe("searchSource", () => {
     expect(searchSource("openai", {})).toBeNull();
     expect(searchSource("openai", { BRAVE_SEARCH_API_KEY: "b" })).toBe("brave");
   });
+
+  it("keeps Anthropic's search when a Brave key is set but nobody chose Brave", () => {
+    expect(searchSource("anthropic", { BRAVE_SEARCH_API_KEY: "b" })).toBe("anthropic");
+  });
+
+  it("uses Brave with an Anthropic key when the person chose it", () => {
+    expect(searchSource("anthropic", { BRAVE_SEARCH_API_KEY: "b" }, "brave")).toBe("brave");
+  });
+
+  it("goes back to Anthropic's search when Brave was chosen but its key is gone", () => {
+    expect(searchSource("anthropic", {}, "brave")).toBe("anthropic");
+    expect(searchSource("anthropic", { BRAVE_SEARCH_API_KEY: "  " }, "brave")).toBe("anthropic");
+  });
+
+  it("ignores a saved Anthropic choice for a provider that can't use it", () => {
+    expect(searchSource("gemini", { BRAVE_SEARCH_API_KEY: "b" }, "anthropic")).toBe("brave");
+  });
 });
 
 describe("jobSearchPlan", () => {
+  it("plans one Brave search per query when Brave is the saved choice", async () => {
+    const config = { search_source: "brave" as const, preferences: { titles: ["VP Design"] } };
+    const plan = await jobSearchPlan(config, { env: { BRAVE_SEARCH_API_KEY: "b" }, hasKey: async () => true });
+    expect(plan).toMatchObject({ source: "brave", provider: "anthropic", searchesPerQuery: 1 });
+  });
+
   it("lists the searches and how many web searches each one uses", async () => {
     const plan = await jobSearchPlan({ preferences: { titles: ["VP Design"] } }, { env: {}, hasKey: async () => true });
 

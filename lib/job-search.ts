@@ -11,9 +11,9 @@ import type { JobRepository } from "@/lib/job-repository";
 import { jobRepository } from "@/lib/jobs-repository";
 import type { PendingJob } from "@/lib/jobs";
 import { aiModel, aiProvider, fetchGenerate, missingKeyMessage } from "@/lib/model";
+import { chooseSearchSource, type SearchSource } from "@/lib/search-source";
 import { searchWeb, type WebSearchOutcome } from "@/lib/web-search";
 
-export type SearchSource = "anthropic" | "brave";
 type Env = Record<string, string | undefined>;
 
 export interface JobSearchPlan {
@@ -39,7 +39,7 @@ export interface JobSearchStep {
 }
 
 export const NO_SOURCE_MESSAGE =
-  "Deckhand can't search with this AI provider yet. Use an Anthropic key in Settings > AI Model, set BRAVE_SEARCH_API_KEY, or let your own bot add jobs over MCP.";
+  "Deckhand can't search with this AI provider yet. Use an Anthropic key in Settings > AI Setup, set BRAVE_SEARCH_API_KEY, or let your own bot add jobs over MCP.";
 export const NO_SEARCHES_MESSAGE = "Add target titles under Settings > Job preferences so Deckhand knows what to search for.";
 
 export class JobSearchUnavailableError extends Error {
@@ -48,15 +48,13 @@ export class JobSearchUnavailableError extends Error {
 
 const KEYLESS = new Set(["ollama", "custom"]);
 
-/** Anthropic searches with the AI key itself; any other provider needs Brave for the search half. */
-export function searchSource(provider: string, env: Env = process.env): SearchSource | null {
-  if (provider === "anthropic") return "anthropic";
-  return env.BRAVE_SEARCH_API_KEY ? "brave" : null;
+export function searchSource(provider: string, env: Env = process.env, preferred?: SearchSource): SearchSource | null {
+  return chooseSearchSource({ provider, braveSearch: Boolean(env.BRAVE_SEARCH_API_KEY?.trim()), preferred });
 }
 
 export async function jobSearchPlan(config: AppConfig, deps: Pick<JobSearchDeps, "env" | "hasKey"> = defaultDeps()): Promise<JobSearchPlan> {
   const provider = aiProvider(config.ai);
-  const source = searchSource(provider, deps.env);
+  const source = searchSource(provider, deps.env, config.search_source);
   const needsKey = !KEYLESS.has(provider) && !(await deps.hasKey());
   const searchesPerQuery = source === "anthropic" ? SEARCHES_PER_QUERY : source ? 1 : 0;
   const titles = (config.preferences?.titles ?? []).map((t) => t.trim()).filter(Boolean);
