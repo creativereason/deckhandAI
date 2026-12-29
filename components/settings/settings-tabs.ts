@@ -21,8 +21,8 @@ export function settingsTabs(capabilities: AppCapabilities | null, pathname = ""
     { label: "Profile", href: "/settings" },
     ...(showScraping ? [SCRAPING] : []),
     ...(showSearch ? [SEARCH] : []),
-    { label: "AI Profile", href: "/settings/profile-ai" },
-    { label: "AI Model", href: "/settings/model" },
+    { label: "Experience", href: "/settings/profile-ai" },
+    { label: "AI Setup", href: "/settings/model" },
     { label: "Export Style", href: "/settings/export" },
     { label: "Agents", href: "/settings/agents" },
   ];

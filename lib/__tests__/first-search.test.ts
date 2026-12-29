@@ -43,6 +43,11 @@ describe("firstSearchOffer", () => {
     expect(firstSearchOffer(withTitles("ollama"), { hasKey: false, braveSearch: true })?.source).toBe("brave");
   });
 
+  it("quotes Brave's cost when an Anthropic user chose Brave", () => {
+    expect(firstSearchOffer({ ...withTitles("anthropic"), search_source: "brave" }, { hasKey: true, braveSearch: true }))
+      .toEqual({ source: "brave", searches: 1, maxWebSearches: 1 });
+  });
+
   // E — Exception
   it("offers nothing for other providers without Brave", () => {
     expect(firstSearchOffer(withTitles("openai"), { hasKey: true, braveSearch: false })).toBeNull();

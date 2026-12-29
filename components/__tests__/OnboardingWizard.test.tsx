@@ -139,7 +139,7 @@ describe("OnboardingWizard", () => {
 
     await waitFor(() => expect(onComplete).toHaveBeenCalled());
     const config = lastCall(fetchMock, "PUT", "/api/config");
-    expect(config.ai).toEqual({ provider: "openai", model: "gpt-4o", base_url: null });
+    expect(config.ai).toEqual({ provider: "openai", model: "gpt-6-luna", base_url: null });
     expect(config.candidate.name).toBe("Ada Lovelace");
     expect(config.preferences.locations.hub_city).toBe("London");
     const saved = lastCall(fetchMock, "PUT", "/api/profile");
@@ -272,7 +272,7 @@ describe("OnboardingWizard", () => {
     it("asks before a first search and runs it only on a yes", async () => {
       routerPush.mockClear();
       const onComplete = await toDoneStep(SAVED_KEY, anthropicConfig);
-      expect(await screen.findByText(/up to 6 web searches, which Anthropic bills at \$10 per 1,000/)).toBeInTheDocument();
+      expect(await screen.findByText(/up to 6 web searches, which Anthropic bills at \$10 per 1,000 web searches/)).toBeInTheDocument();
       const box = screen.getByRole("checkbox", { name: "Run my first job search when I finish" });
       expect(box).not.toBeChecked();
       fireEvent.click(box);
@@ -294,7 +294,7 @@ describe("OnboardingWizard", () => {
     // B — Boundary: Brave makes the offer for another provider
     it("offers a Brave search for other providers when Brave is set up", async () => {
       await toDoneStep(SAVED_KEY, { ...anthropicConfig, ai: { provider: "grok" } }, { scraping: { canScrape: false }, braveSearch: true, agentApi: true });
-      expect(await screen.findByText(/runs 2 searches on Brave/)).toBeInTheDocument();
+      expect(await screen.findByText(/runs 2 searches on Brave.*\$5 per 1,000/)).toBeInTheDocument();
     });
 
     // E — Exception: without a key there's no offer, only the pointer to Find jobs

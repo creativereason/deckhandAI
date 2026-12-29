@@ -89,6 +89,44 @@ describe("Settings > Search", () => {
     expect(await screen.findByText("Web search isn't set up yet")).toBeInTheDocument();
   });
 
+  describe("choosing a search service", () => {
+    const both = { caps: { ...CAPS, braveSearch: true } };
+
+    it("saves Brave when it's picked, keeping the rest of the config", async () => {
+      const puts = mockApi({ ai_effective: { provider: "anthropic" }, search_companies: [{ company: "Globex" }] }, both);
+      render(<SearchSettings />);
+      expect(await screen.findByRole("radio", { name: /Anthropic/ })).toBeChecked();
+      fireEvent.click(screen.getByRole("radio", { name: /Brave/ }));
+
+      await waitFor(() => expect(puts).toHaveLength(1));
+      expect(puts[0].body).toMatchObject({ search_source: "brave", search_companies: [{ company: "Globex" }] });
+      await waitFor(() => expect(screen.getByRole("radio", { name: /Brave/ })).toBeChecked());
+    });
+
+    it("keeps the old choice when the save fails", async () => {
+      mockApi({ ai_effective: { provider: "anthropic" } }, { ...both, putOk: false });
+      render(<SearchSettings />);
+      fireEvent.click(await screen.findByRole("radio", { name: /Brave/ }));
+
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Save failed: disk full"));
+      expect(screen.getByRole("radio", { name: /Anthropic/ })).toBeChecked();
+    });
+
+    it("says how to get the cheaper option when there's no Brave key", async () => {
+      mockApi({ ai_effective: { provider: "anthropic" } });
+      render(<SearchSettings />);
+      expect(await screen.findByText(/BRAVE_SEARCH_API_KEY/)).toBeInTheDocument();
+      expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    });
+
+    it("offers no choice to other providers, which can only use Brave", async () => {
+      mockApi({ ai_effective: { provider: "gemini" } }, both);
+      render(<SearchSettings />);
+      expect(await screen.findByText("No companies yet")).toBeInTheDocument();
+      expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    });
+  });
+
   // E — Exceptions: a failed save keeps the form open and the list unchanged
   it("keeps the form open when the save fails", async () => {
     mockApi({}, { putOk: false });

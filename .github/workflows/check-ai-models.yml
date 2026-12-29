@@ -1,0 +1,31 @@
+name: Check AI models
+
+on:
+  schedule:
+    # Mondays at 9am CT (3pm UTC).
+    - cron: "0 15 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    # People's own copies of the repo shouldn't open issues about it.
+    if: github.repository == 'creativereason/deckhandAI'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Open an issue when the model list is out of date
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: Update the AI model list
+        run: |
+          if node scripts/check-ai-models.mjs > report.md; then cat report.md; exit 0; fi
+          cat report.md
+          open=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq length)
+          if [ "$open" = "0" ]; then gh issue create --title "$TITLE" --body-file report.md; fi

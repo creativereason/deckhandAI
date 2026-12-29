@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { defaultModelFor, outputSettings } from "@/lib/ai-models";
 import type { AiConfig } from "@/lib/config";
 import { readConfig } from "@/lib/config-repository";
 import { ANTHROPIC_TOOLS, OPENAI_TOOLS, executeTool } from "@/lib/chat-tools";
@@ -49,7 +50,7 @@ function getProvider(ai: AiConfig) {
 }
 
 function getModel(ai: AiConfig) {
-  return process.env.AI_MODEL ?? ai.model ?? "claude-sonnet-4-6";
+  return process.env.AI_MODEL ?? ai.model ?? defaultModelFor("anthropic");
 }
 
 // The chat route resolves the key once per request and carries it with the AI settings.
@@ -122,7 +123,7 @@ async function runAnthropic(
       headers,
       body: JSON.stringify({
         model,
-        max_tokens: 4096,
+        ...outputSettings({ provider: "anthropic" }, model, 4096),
         system,
         tools: ANTHROPIC_TOOLS,
         messages: thread,
@@ -196,7 +197,7 @@ async function runOpenAI(
     const res = await fetch(url, {
       method: "POST",
       headers,
-      body: JSON.stringify({ model, max_tokens: 4096, tools: OPENAI_TOOLS, messages: thread }),
+      body: JSON.stringify({ model, ...outputSettings({ provider: getProvider(ai), baseUrl: process.env.AI_BASE_URL || ai.base_url }, model, 4096), tools: OPENAI_TOOLS, messages: thread }),
     });
     if (!res.ok) throw new Error(`AI error ${res.status}: ${await res.text()}`);
 

@@ -73,7 +73,7 @@ describe("configFromForm", () => {
   // M — Many: switching provider uses that provider's preset
   it("uses the preset model when the provider changes", () => {
     const config = configFromForm({ ...formFromConfig(saved), provider: "gemini" }, saved);
-    expect(config.ai).toEqual({ provider: "gemini", model: "gemini-2.0-flash", base_url: "https://generativelanguage.googleapis.com/v1beta/openai" });
+    expect(config.ai).toEqual({ provider: "gemini", model: "gemini-3.5-flash-lite", base_url: "https://generativelanguage.googleapis.com/v1beta/openai" });
   });
 
   // B — Boundary: titles are trimmed and blank lines dropped; a bad radius falls back to 25

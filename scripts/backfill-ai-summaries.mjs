@@ -23,7 +23,7 @@
  * Optional:
  *   GITHUB_DATA_BRANCH  — branch to read/write (default: main)
  *   AI_PROVIDER         — anthropic | openai | ollama | gemini | grok | custom (default: anthropic)
- *   AI_MODEL            — model name (default: claude-sonnet-4-6)
+ *   AI_MODEL            — model name (default: the Anthropic default in lib/ai-models.json)
  *   AI_BASE_URL         — base URL for OpenAI-compatible endpoints
  */
 
@@ -33,6 +33,7 @@ import { fileURLToPath } from "url";
 import { createSupabaseData, usesSupabase } from "./lib/supabase-data.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
+const CATALOG = JSON.parse(readFileSync(resolve(__dirname, "../lib/ai-models.json"), "utf8")).providers;
 const DRY_RUN = process.argv.includes("--dry-run");
 
 // ---------------------------------------------------------------------------
@@ -102,9 +103,18 @@ NOTES:
 ${job.notes}`;
 }
 
+// Same rules as outputSettings in lib/ai-models.ts — keep in sync.
+function outputSettings(provider, model, maxTokens) {
+  const entry = Object.values(CATALOG).flatMap((p) => p.models).find((m) => m.id === model);
+  const baseUrl = process.env.AI_BASE_URL;
+  const isOpenAi = provider === "openai" && (!baseUrl || baseUrl.includes("api.openai.com"));
+  const limitField = isOpenAi ? "max_completion_tokens" : "max_tokens";
+  return { [limitField]: maxTokens + (entry?.extraOutputTokens ?? 0), ...entry?.request };
+}
+
 async function generateSummary(job) {
   const provider = process.env.AI_PROVIDER || "anthropic";
-  const model = process.env.AI_MODEL || "claude-sonnet-4-6";
+  const model = process.env.AI_MODEL || CATALOG.anthropic.default;
   const apiKey = process.env.AI_API_KEY || "";
 
   if (provider === "anthropic") {
@@ -117,7 +127,7 @@ async function generateSummary(job) {
       },
       body: JSON.stringify({
         model,
-        max_tokens: 300,
+        ...outputSettings(provider, model, 300),
         system: SYSTEM_PROMPT,
         messages: [{ role: "user", content: buildUserPrompt(job) }],
       }),
@@ -141,7 +151,7 @@ async function generateSummary(job) {
     },
     body: JSON.stringify({
       model,
-      max_tokens: 300,
+      ...outputSettings(provider, model, 300),
       messages: [
         { role: "system", content: SYSTEM_PROMPT },
         { role: "user", content: buildUserPrompt(job) },

@@ -19,4 +19,13 @@ describe("HOSTED_PROVIDERS", () => {
     expect(HOSTED_PROVIDERS.map((p) => p.value)).toEqual(["anthropic", "openai", "gemini", "grok"]);
     for (const p of HOSTED_PROVIDERS) expect(KEY_PAGES[p.value]?.url).toMatch(/^https:\/\//);
   });
+
+  it("defaults Gemini to a model Google still serves on the free tier", () => {
+    // gemini-2.0-flash shut down June 1, 2026, which made a valid new key fail its check.
+    expect(presetAi("gemini").model).toBe("gemini-3.5-flash-lite");
+  });
+
+  it("does not tell people to expect the retired AIza key format", () => {
+    expect(KEY_PAGES.gemini?.note).not.toContain("AIza");
+  });
 });

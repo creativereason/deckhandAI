@@ -23,7 +23,8 @@ describe("AiKeyForm", () => {
   it("keeps the save button off until a key is entered", () => {
     render(<AiKeyForm ai={anthropic} keyState={empty} onChange={vi.fn()} />);
     expect(screen.getByRole("button", { name: "Check and save key" })).toBeDisabled();
-    expect(screen.getByRole("link", { name: /Anthropic Console/ })).toHaveAttribute("href", "https://console.anthropic.com");
+    expect(screen.getByRole("link", { name: /Anthropic Console/ })).toHaveAttribute("href", "https://platform.claude.com/keys/api-keys");
+    expect(screen.getByRole("link", { name: /Step-by-step instructions/ })).toHaveAttribute("href", expect.stringContaining("before-you-start.md#get-your-ai-key"));
   });
 
   // O — One: a working key is checked, saved and reported as stored

@@ -2,6 +2,8 @@
 
 A self-hosted job search command center. Track prospects, scrape target career pages, and generate cover letters with any AI model.
 
+Planned work from first-time tester feedback (December 2026) is in [docs/roadmap.md](docs/roadmap.md).
+
 ---
 
 ## Where things stand (December 2026)

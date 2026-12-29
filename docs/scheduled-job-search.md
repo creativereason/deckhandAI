@@ -40,12 +40,12 @@ In your deckhandAI repo's **Settings → Secrets and variables → Actions**, ad
 | Secret | Value |
 |--------|-------|
 | `AI_API_KEY` | Your AI provider API key |
-| `AI_MODEL` | Model name (e.g. `gemini-2.0-flash`, `gpt-4o-mini`) |
+| `AI_MODEL` | Model name (e.g. `gemini-3.5-flash-lite`, `gpt-6-luna`) |
 | `AI_BASE_URL` | Base URL for your provider (omit for OpenAI) |
 | `DATA_REPO_TOKEN` | GitHub PAT with write access to your data repo |
 | `GITHUB_DATA_REPO` | e.g. `your-org/your-private-repo` |
 | `GITHUB_DATA_BRANCH` | e.g. `main` |
-| `BRAVE_SEARCH_API_KEY` | *(Optional)* [Brave Search API](https://brave.com/search/api/) key — free tier (2k/mo) is plenty. Falls back to DuckDuckGo if not set. |
+| `BRAVE_SEARCH_API_KEY` | *(Optional)* [Brave Search API](https://brave.com/search/api/) key — $5 in free credits a month covers about 1,000 searches. Falls back to DuckDuckGo if not set. |
 
 ### Workflow file
 
@@ -207,7 +207,7 @@ The pending queue is append-only from the script — it never moves or deletes e
 - Scheduled workflows are disabled on repos with no recent activity — trigger once manually via `workflow_dispatch` to re-enable
 
 **DuckDuckGo returning few or no results**
-- Add a `BRAVE_SEARCH_API_KEY` — the free tier (2,000 calls/month) is well within the needs of a weekly pass
+- Add a `BRAVE_SEARCH_API_KEY` — its $5 in free monthly credits covers about 1,000 searches, well above what a weekly pass needs
 
 **Indeed MCP tool not found**
 - You are not in a claude.ai session — use the WebSearch pass instead

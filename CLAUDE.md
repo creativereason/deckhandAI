@@ -80,6 +80,7 @@ data/
 - Auth is session-based via `iron-session`
 - Scraper uses Playwright; Chromium must be installed separately (`npx playwright install chromium`)
 - AI generation proxies through `/api/generate` — API key stays server-side, never exposed to browser
+- Model names, prices, shutdown dates and per-model request settings live only in `lib/ai-models.json` (read through `lib/ai-models.ts`); never hard-code a default model elsewhere. Update it by following `docs/updating-ai-models.md`; `pnpm check:models` says when it is due
 - Any OpenAI-compatible endpoint works for AI generation (Anthropic, OpenAI, Ollama, custom)
 - Jobs data lives in a private GitHub repo defined by `GITHUB_DATA_REPO` in `.env.local` — never in this repo
 - Storage is selected by `DATA_BACKEND` (`github` default, or `supabase`; see `lib/data-backend.ts`). Jobs go through `lib/jobs-repository.ts` (`readJobs`/`writeJobs`); config, profile and scrape-targets go through `lib/data-store.ts`. Nothing outside those two modules and `lib/github.ts` may call `githubRead`/`githubWrite`.
@@ -441,6 +442,13 @@ Do not suppress warnings. Do not add `// eslint-disable` unless the finding is a
 | 27a | Triage view — the inbox one job at a time (`components/TriageView.tsx`, `lib/triage.ts`) | **Done** — default Inbox mode, with the old list one click away (choice saved in the browser). Keys: P pass, K keep, S or right arrow skip, left arrow back. Full width, with Up next on top and Your Deckhand in the bottom half of the right pane (`components/AssistantSlot.tsx`); the list mode keeps the assistant as a right rail. No API or data change |
 | 27b | Pipeline board — kanban columns as a second board layout (Prospects, Applied, Screening, Interview, Offer), declined still hidden by default | **Done** — `lib/pipeline.ts` (columns, `moveAction`), `lib/pipeline-client.ts` (`applyMove`), `components/PipelineBoard.tsx`; List / Pipeline switch saved in `board-filters`. Full width; Your Deckhand becomes an Ask Deckhand button and panel (`components/AssistantOverlay.tsx`). Cards move by drag or a Move to menu; moving only changes `status` or section, nothing is deleted |
 | 27c | Home ("Today") — needs-you list, pipeline funnel, AI briefing, activity feed from `job_events` | **Mostly done** — `components/TodayView.tsx` + `lib/today.ts` (needs-you from offers, interviews, new strong fits, 14-day-stale applications and the inbox count; funnel; assistant prompts), reached at `/?view=today`. Remaining: the activity feed, which needs one read-only `job_events` route (Supabase only) |
+| 29 | Before you start guide — accounts, API keys, what Vercel and Supabase do | **Mostly done** — `docs/before-you-start.md`, linked from the README and the AI key step. Remaining: test the new OpenAI and Gemini defaults with real keys, screenshots; see `docs/roadmap.md` |
+| 30 | Import from another AI tool — sample prompt, paste back, review before saving | **Planned**; see `docs/roadmap.md` |
+| 31 | Outcome-led product page and README | **Planned**; see `docs/roadmap.md` |
+| 32 | Usage meter and cost estimates — record tokens per feature, price by model | **Planned**; see `docs/roadmap.md` |
+| 33 | AI feature switches — turn features on or off by estimated cost | **Planned** — blocked on #32; see `docs/roadmap.md` |
+| 34 | Company brief — stage, size, news and open roles, with sources | **Planned** — blocked on #32, #33; see `docs/roadmap.md` |
+| 35 | People to contact — possible hiring managers for a role, no LinkedIn scraping | **Planned** — blocked on #32, #33, #34; see `docs/roadmap.md` |
 
 **Starting a slice:** Load only the files listed in the Token Routing table for this task type. Write the Z test. Run it. Confirm it fails. Then proceed.
 

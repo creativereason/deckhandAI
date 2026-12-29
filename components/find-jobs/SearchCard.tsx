@@ -4,6 +4,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorState, LoadingState } from "@/components/ui/states";
 import { Notice, SettingsSection } from "@/components/settings/SettingsSection";
+import { searchPriceLabel } from "@/lib/ai-models";
 import { PROVIDERS } from "@/lib/ai-providers";
 import type { JobSearchPlan } from "@/lib/job-search";
 import { useRunJobSearch, type RunState, type RunSummary } from "@/components/find-jobs/use-job-search";
@@ -28,7 +29,7 @@ function sourceLine(plan: JobSearchPlan): string {
 function Blocker({ plan }: { plan: JobSearchPlan }): ReactNode {
   if (!plan.source) return (
     <Notice tone="warning" title={`Deckhand can't search with ${providerName(plan.provider)} yet`}>
-      <p>Searching from Deckhand works with an Anthropic key, or with any provider once <code>BRAVE_SEARCH_API_KEY</code> is set. Change keys in <Link href="/settings/model" className={linkClass}>Settings &gt; AI Model</Link>, or use your own bot below.</p>
+      <p>Searching from Deckhand works with an Anthropic key, or with any provider once <code>BRAVE_SEARCH_API_KEY</code> is set. Change keys in <Link href="/settings/model" className={linkClass}>Settings &gt; AI Setup</Link>, or use your own bot below.</p>
     </Notice>
   );
   if (plan.passes.length === 0) return (
@@ -38,7 +39,7 @@ function Blocker({ plan }: { plan: JobSearchPlan }): ReactNode {
   );
   if (plan.needsKey) return (
     <Notice tone="warning" title="Add an AI key first">
-      <p>Searches run on your own key. Add one in <Link href="/settings/model" className={linkClass}>Settings &gt; AI Model</Link>.</p>
+      <p>Searches run on your own key. Add one in <Link href="/settings/model" className={linkClass}>Settings &gt; AI Setup</Link>.</p>
     </Notice>
   );
   return null;
@@ -51,10 +52,10 @@ function CostNote({ plan }: { plan: JobSearchPlan }) {
       {plan.source === "anthropic" ? (
         <>
           <p>Each search is one request to Anthropic on your API key. Claude runs up to {plan.searchesPerQuery} web searches per request, so this run can use up to {webSearches(most)}.</p>
-          <p>Anthropic charges $10 per 1,000 web searches. The pages Claude reads also count as input tokens, often several thousand per web search, at your model&apos;s rate.</p>
+          <p>Anthropic charges {searchPriceLabel("anthropic")}. The pages Claude reads also count as input tokens, often several thousand per web search, at your model&apos;s rate.</p>
         </>
       ) : (
-        <p>Brave runs each search on your Brave Search plan. Your {providerName(plan.provider)} key then reads the results, usually under 5,000 tokens per search.</p>
+        <p>Brave charges {searchPriceLabel("brave")}. Your {providerName(plan.provider)} key then reads the results, usually under 5,000 tokens per search.</p>
       )}
       <p>New jobs are scored when you open the inbox, which uses a few more tokens. To skip these costs, use your own bot instead.</p>
     </Notice>

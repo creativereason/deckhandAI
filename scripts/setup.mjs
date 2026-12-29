@@ -96,7 +96,7 @@ async function main() {
   console.log('    pnpm dev\n')
   console.log('  On first login, you\'ll be walked through your profile,')
   console.log('  location, and job preferences. AI provider setup is in')
-  console.log('  Settings → AI Model.\n')
+  console.log('  Settings → AI Setup.\n')
   console.log('  Deploying to Vercel? Add these env vars in your project')
   console.log('  settings (same values as .env.local):')
   console.log('    GITHUB_TOKEN, GITHUB_DATA_REPO, GITHUB_DATA_BRANCH,')

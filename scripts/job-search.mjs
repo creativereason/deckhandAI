@@ -11,7 +11,7 @@
  *
  * Required env vars:
  *   AI_API_KEY          — your AI provider API key
- *   AI_MODEL            — model to use (e.g. gemini-2.0-flash, gpt-4o-mini)
+ *   AI_MODEL            — model to use (e.g. gemini-3.5-flash-lite, gpt-6-luna)
  *   GITHUB_TOKEN        — PAT with write access to your data repo
  *   GITHUB_DATA_REPO    — e.g. your-org/your-private-repo
  *   GITHUB_DATA_BRANCH  — e.g. main

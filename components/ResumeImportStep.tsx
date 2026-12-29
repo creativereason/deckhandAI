@@ -25,7 +25,7 @@ export default function ResumeImportStep({ aiReady, result, onImported }: Props)
   if (!aiReady) {
     return (
       <Notice title="Reading a resume needs an AI key">
-        <p>Go back a step to add one, or skip this for now. You can fill in your work history later under Settings → AI Profile.</p>
+        <p>Go back a step to add one, or skip this for now. You can fill in your work history later under Settings → Experience.</p>
       </Notice>
     );
   }
