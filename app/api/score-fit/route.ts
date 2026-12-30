@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { scorePendingJob } from "@/lib/score";
+import { refuseIfOff } from "@/lib/ai-feature-gate";
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({})) as {
@@ -15,6 +16,9 @@ export async function POST(req: NextRequest) {
   if (!company || !role) {
     return NextResponse.json({ error: "company and role are required" }, { status: 400 });
   }
+
+  const refusal = await refuseIfOff("score");
+  if (refusal) return refusal;
 
   try {
     const result = await scorePendingJob({ company, role, salary, notes, url });

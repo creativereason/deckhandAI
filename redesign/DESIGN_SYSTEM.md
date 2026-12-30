@@ -128,5 +128,6 @@ One shell on every authenticated screen: **rail** (≥768px) / **bottom bar** (p
 ## Layout
 
 - Page: `max-w-(--container-content)`, 16px gutter on phones, 24px from `sm`.
-- Settings and forms: `max-w-(--container-prose)`.
+- A whole card that opens something uses the `interactive` card, a hand cursor, a title that underlines on hover, and a chevron at the right.
+- Reading text and single-column forms: `max-w-(--container-prose)`. Pages of lists, tables or choices (AI & bots, Settings) use the full page width and add columns with container queries (`@container` on the page, `@3xl:` and so on inside), because the assistant panel changes the space left.
 - Breakpoints: 390 phone (bottom nav, single column, pipeline shows one stage at a time), 768 tablet (rail, two columns), 1280 desktop (rail + content + optional assistant panel).

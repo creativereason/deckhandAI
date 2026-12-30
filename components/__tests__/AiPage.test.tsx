@@ -54,12 +54,23 @@ describe("AI & bots overview", () => {
   });
 
   // M
-  it("counts the bots that still work and names the model", async () => {
-    mockApi({ agents: { body: { agents: [AGENT, { ...AGENT, id: "2", name: "Duet" }, { ...AGENT, id: "3", name: "Old", revokedAt: "2026-12-01" }] } } });
+  it("says how many bots are working and quiet, and names the active bots", async () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    mockApi({ agents: { body: { agents: [
+      { ...AGENT, lastUsedAt: new Date().toISOString() },
+      { ...AGENT, id: "2", name: "Duet", lastUsedAt: new Date(Date.now() - 4 * DAY).toISOString() },
+      { ...AGENT, id: "3", name: "Old", revokedAt: "2026-12-01", lastUsedAt: new Date().toISOString() },
+    ] } } });
     render(<Overview />);
-    expect(await screen.findByText("2 bots")).toBeInTheDocument();
+    expect(await screen.findByText("1 working, 1 quiet")).toBeInTheDocument();
     expect(screen.getByText("Muse, Duet")).toBeInTheDocument();
     expect(await screen.findByText("Claude Sonnet 4.6")).toBeInTheDocument();
+  });
+
+  it("says bots that have never checked in are not used yet", async () => {
+    mockApi({ agents: { body: { agents: [AGENT, { ...AGENT, id: "2", name: "Duet" }] } } });
+    render(<Overview />);
+    expect(await screen.findByText("2 not used yet")).toBeInTheDocument();
   });
 
   it("shows the five steps and links to who does what", () => {

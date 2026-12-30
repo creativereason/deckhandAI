@@ -12,8 +12,13 @@ import { RadioGroup, RadioItem } from "@/components/ui/radio-group";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { Notice, SettingsSection } from "@/components/settings/SettingsSection";
 import type { AgentScope } from "@/lib/agent-scopes";
-import { mcpAddCommand, NEW_BOT_SCOPES, offeredScopes, SCOPE_DESCRIPTIONS, SCOPE_LABELS, SCOPE_PRESETS, toggleScope } from "@/lib/agent-settings";
+import { mcpAddCommand, NEW_BOT_SCOPES, offeredScopes, SCOPE_DESCRIPTIONS, SCOPE_PRESETS, toggleScope } from "@/lib/agent-settings";
 import type { AgentRecord } from "@/lib/agents";
+import { useJson } from "@/components/ai-page/use-json";
+import { activityView } from "@/components/ai-page/bot-activity-view";
+import type { BotActivityReply } from "@/components/ai-page/bot-activity-types";
+import BotTeamList from "@/components/ai-page/BotTeamList";
+import BotWorkWaiting from "@/components/ai-page/BotWorkWaiting";
 
 interface ScopeChecklistProps {
   owner: string;
@@ -24,7 +29,7 @@ interface ScopeChecklistProps {
 
 function ScopeChecklist({ owner, scopes, disabled, onToggle }: ScopeChecklistProps) {
   return (
-    <ul className="flex flex-col gap-3">
+    <ul className="grid gap-3 @3xl:grid-cols-2 @3xl:gap-x-8">
       {offeredScopes(scopes).map((scope) => (
         <li key={scope} className="flex items-start gap-3 text-sm">
           <Checkbox aria-label={`${owner}: ${SCOPE_DESCRIPTIONS[scope]}`} checked={scopes.includes(scope)} disabled={disabled} onCheckedChange={() => onToggle(scope)} />
@@ -37,27 +42,6 @@ function ScopeChecklist({ owner, scopes, disabled, onToggle }: ScopeChecklistPro
 
 function formatDate(iso: string | null): string {
   return iso ? new Date(iso).toLocaleDateString() : "never";
-}
-
-function AgentSummaryRow({ agent, onOpen }: { agent: AgentRecord; onOpen: () => void }) {
-  const revoked = agent.revokedAt !== null;
-  return (
-    <li>
-      <button type="button" onClick={onOpen} aria-label={`Open ${agent.name}`} className="flex w-full flex-col gap-2 rounded-lg border border-border bg-card p-4 text-left transition-shadow duration-(--duration-base) hover:shadow-md">
-        <div className="flex items-baseline justify-between gap-3">
-          <h3 className="flex items-center gap-2 text-base font-semibold">
-            {agent.name}
-            {revoked && <Badge variant="danger">Revoked</Badge>}
-          </h3>
-          <code className="font-mono text-xs text-muted-foreground">{agent.keyPrefix}…</code>
-        </div>
-        <ul className="flex flex-wrap gap-2" aria-label={`${agent.name} permissions`}>
-          {agent.scopes.map((scope) => <li key={scope}><Badge variant="neutral">{SCOPE_LABELS[scope]}</Badge></li>)}
-        </ul>
-        <p className="text-xs text-muted-foreground">Created {formatDate(agent.createdAt)} · {agent.lastUsedAt ? `last used ${formatDate(agent.lastUsedAt)}` : "not used yet"}</p>
-      </button>
-    </li>
-  );
 }
 
 interface AgentDetailProps {
@@ -159,7 +143,7 @@ function BotPicker({ name, onName }: { name: string; onName: (name: string) => v
   }
   return (
     <Step title="1. Which bot?">
-      <RadioGroup aria-label="Which bot" value={picked} onValueChange={(v) => pick(v as string)} className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+      <RadioGroup aria-label="Which bot" value={picked} onValueChange={(v) => pick(v as string)} className="grid grid-cols-2 gap-2 @2xl:grid-cols-5">
         {BOTS.map((bot) => <RadioItem key={bot} value={bot} label={bot} />)}
       </RadioGroup>
       <Field label="Bot name">{(f) => <Input {...f} maxLength={40} value={name} onChange={(e) => onName(e.target.value)} />}</Field>
@@ -258,6 +242,7 @@ export default function AgentsSettings() {
   const [newKey, setNewKey] = useState<NewKey | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { changeScopes, revoke } = agentActions(setAgents, setError);
+  const activity = activityView(useJson<BotActivityReply>("/api/agents/activity"));
 
   function addCreated(agent: AgentRecord, key: string) {
     setError(null);
@@ -290,9 +275,8 @@ export default function AgentsSettings() {
             <Button onClick={() => setView({ kind: "create" })}><Plus aria-hidden />Add a bot</Button>
           </div>
           {agents.length === 0 && <Card padding="none"><EmptyState compact title="No bots yet" description="Create one to let a bot add jobs to your inbox." /></Card>}
-          <ul className="flex flex-col gap-3">
-            {agents.map((a) => <AgentSummaryRow key={a.id} agent={a} onOpen={() => setView({ kind: "detail", id: a.id })} />)}
-          </ul>
+          <BotTeamList agents={agents} activity={activity} onOpen={(id) => setView({ kind: "detail", id })} />
+          <BotWorkWaiting activity={activity} />
         </>
       )}
     </div>

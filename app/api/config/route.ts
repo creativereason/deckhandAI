@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readConfig, writeConfig } from "@/lib/config-repository";
+import { readSavedConfig, writeConfig } from "@/lib/config-repository";
 import { resolveAiSettings } from "@/lib/ai-settings";
 import { aiKeyStatus } from "@/lib/ai-key";
 
 export async function GET() {
   try {
-    const config = await readConfig();
+    const config = await readSavedConfig();
+    // Pages save back what they load here, so an unreadable config must not look like an empty one.
+    if (!config) return NextResponse.json({ error: "Couldn't read your settings. Try again." }, { status: 503 });
     const { effective, envLocked } = resolveAiSettings(config.ai);
     const key = await aiKeyStatus();
     return NextResponse.json({

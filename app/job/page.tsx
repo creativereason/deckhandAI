@@ -356,7 +356,7 @@ function JobChat({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ url, company, role }),
     });
-    if (!res.ok || !res.body) throw new Error("Could not evaluate the job URL");
+    if (!res.ok || !res.body) throw new Error((await res.json().catch(() => ({})) as { error?: string }).error ?? "Could not evaluate the job URL");
     const evaluation = await readEvaluationStream(res.body);
     if (
       evaluation.retrieval.retrieval_limited ||
@@ -421,6 +421,7 @@ function JobChat({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: nextMessages, jobContext }),
       });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({})) as { error?: string }).error ?? `The chat failed (${res.status}).`);
       if (!res.body) throw new Error("No response body");
       const reader = res.body.getReader();
       const decoder = new TextDecoder();

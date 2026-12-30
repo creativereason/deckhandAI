@@ -8,6 +8,7 @@ import type { UsageHistoryReply, UsageReply } from "@/components/ai-page/usage-t
 import { modelsFor } from "@/lib/ai-models";
 import type { AiConfig } from "@/lib/config";
 import type { AgentRecord } from "@/lib/agents";
+import { botStatus, type BotStatus } from "@/lib/bot-status";
 import { cn } from "@/lib/utils";
 
 interface Summary {
@@ -34,18 +35,30 @@ function SummaryCard({ title, value, note, action }: Summary & { title: string }
   );
 }
 
-function botSummary(agents: AgentRecord[]): Summary {
-  const names = agents.filter((a) => a.revokedAt === null).map((a) => a.name);
-  if (names.length === 0) {
+const STATUS_ORDER: BotStatus[] = ["working", "quiet", "unused"];
+const STATUS_WORDS: Record<BotStatus, string> = { working: "working", quiet: "quiet", unused: "not used yet" };
+
+/** "2 working, 1 quiet": only the states that have bots in them. */
+function statusLine(statuses: BotStatus[]): string {
+  return STATUS_ORDER.map((s) => ({ s, n: statuses.filter((x) => x === s).length }))
+    .filter(({ n }) => n > 0)
+    .map(({ s, n }) => `${n} ${STATUS_WORDS[s]}`)
+    .join(", ");
+}
+
+function botSummary(agents: AgentRecord[], now: Date): Summary {
+  const active = agents.filter((a) => a.revokedAt === null);
+  if (active.length === 0) {
     return { value: "No bots yet", note: "Add one and it can find jobs for you.", action: { label: "Add a bot", href: "/ai/bots" } };
   }
-  return { value: `${names.length} ${names.length === 1 ? "bot" : "bots"}`, note: names.join(", "), action: { label: "Manage bots", href: "/ai/bots" } };
+  const statuses = active.map((a) => botStatus(a.lastUsedAt, now));
+  return { value: statusLine(statuses), note: active.map((a) => a.name).join(", "), action: { label: "Manage bots", href: "/ai/bots" } };
 }
 
 function useBotSummary(): Summary {
   const loaded = useJson<{ agents: AgentRecord[] }>("/api/agents");
   if (loaded.state === "loading") return LOADING;
-  if (loaded.state === "ready") return botSummary(loaded.data.agents);
+  if (loaded.state === "ready") return botSummary(loaded.data.agents, new Date());
   if (loaded.status === NO_AGENTS_HERE) return { value: "Not available here", note: "Bots need Supabase to store their keys." };
   return FAILED;
 }
@@ -87,7 +100,7 @@ export default function OverviewCards() {
   const bots = useBotSummary();
   const key = useKeySummary();
   return (
-    <div className={cn("grid gap-6 md:grid-cols-2", cost && "lg:grid-cols-3")}>
+    <div className={cn("grid gap-6 @lg:grid-cols-2", cost && "@5xl:grid-cols-3")}>
       <SummaryCard title="Bots" {...bots} />
       {cost && <SummaryCard title="Deckhand's AI this month" {...cost} />}
       <SummaryCard title="AI key" {...key} />

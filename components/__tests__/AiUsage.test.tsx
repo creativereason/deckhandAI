@@ -13,7 +13,7 @@ const READY = {
   available: true,
   month: { since: "2026-12-01", features: [feature({})], costUsd: 0.004, unpricedCalls: 0 },
   brave: { searches: 0, freeSearches: 1000, freeUsed: 0, costBeyondCreditUsd: 0, note: "Only searches made in this app are counted.", source: "https://example.com/brave", checkedOn: "2026-12-23" },
-  estimate: { basedOnDays: 12, monthlyUsd: 1.5, partial: false, brave: { searchesPerMonth: 0, costBeyondCreditUsd: 0 } },
+  estimate: { basedOnDays: 12, features: [], monthlyUsd: 1.5, partial: false, brave: { searchesPerMonth: 0, costBeyondCreditUsd: 0 } },
   comparison: { days: 30, calls: 4, webSearchCalls: 0, excludedCalls: 0, models: [model({})] },
 };
 const EMPTY = { ...READY, month: { ...READY.month, features: [], costUsd: null }, estimate: null, comparison: { ...READY.comparison, calls: 0, models: [] } };
@@ -81,7 +81,8 @@ describe("Usage and cost", () => {
     expect(rows[1]).toHaveTextContent("Web search calls: $3.00");
     expect(rows[2]).toHaveTextContent("Free tier");
     expect(rows[2]).toHaveTextContent("Can't compare");
-    expect(screen.getByText(/Other providers can't run/)).toBeInTheDocument();
+    expect(screen.getByText(/Each row adds that cost only for models that run their own search/)).toBeInTheDocument();
+    expect(screen.queryByText(/Claude's web search/)).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Change model" })).toHaveAttribute("href", "/ai/setup");
   });
 

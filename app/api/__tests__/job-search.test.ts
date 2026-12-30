@@ -4,6 +4,7 @@ import { GET, POST } from "@/app/api/job-search/route";
 import { readConfig } from "@/lib/config-repository";
 import { jobSearchPlan, JobSearchUnavailableError, runJobSearchStep } from "@/lib/job-search";
 
+vi.mock("@/lib/ai-feature-gate", () => ({ refuseIfOff: vi.fn().mockResolvedValue(null), mayRunByItself: vi.fn().mockResolvedValue(true) }));
 vi.mock("@/lib/config-repository", () => ({ readConfig: vi.fn() }));
 vi.mock("@/lib/job-search", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/job-search")>();

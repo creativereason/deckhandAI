@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET, PUT } from "@/app/api/config/route";
-import { readConfig, writeConfig } from "@/lib/config-repository";
+import { readSavedConfig, writeConfig } from "@/lib/config-repository";
 
 vi.mock("@/lib/config-repository", () => ({
-  readConfig: vi.fn(),
+  readSavedConfig: vi.fn(),
   writeConfig: vi.fn(),
 }));
 
@@ -20,9 +20,19 @@ afterEach(() => {
 });
 
 describe("GET /api/config", () => {
+  // E — Exception: a page would save an empty answer back over the real settings
+  it("answers 503 when the saved config can't be read", async () => {
+    vi.mocked(readSavedConfig).mockResolvedValue(null);
+
+    const res = await GET();
+
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ error: "Couldn't read your settings. Try again." });
+  });
+
   describe("when AI_MODEL is set in the environment", () => {
     it("reports the env model as effective while leaving the stored config untouched", async () => {
-      vi.mocked(readConfig).mockResolvedValue({ ai: { provider: "anthropic", model: "claude-sonnet-4-5" } });
+      vi.mocked(readSavedConfig).mockResolvedValue({ ai: { provider: "anthropic", model: "claude-sonnet-4-5" } });
       process.env.AI_MODEL = "claude-haiku-5-5";
 
       const body = await (await GET()).json();
@@ -35,7 +45,7 @@ describe("GET /api/config", () => {
 
   describe("when no AI env vars are set", () => {
     it("reports the stored config as effective and locks nothing", async () => {
-      vi.mocked(readConfig).mockResolvedValue({ ai: { provider: "openai", model: "gpt-4o" } });
+      vi.mocked(readSavedConfig).mockResolvedValue({ ai: { provider: "openai", model: "gpt-4o" } });
 
       const body = await (await GET()).json();
 
@@ -48,7 +58,7 @@ describe("GET /api/config", () => {
 describe("AI key status in GET /api/config", () => {
   // Z — Zero
   it("reports no key on a setup without one", async () => {
-    vi.mocked(readConfig).mockResolvedValue({});
+    vi.mocked(readSavedConfig).mockResolvedValue({});
     vi.stubEnv("AI_API_KEY", "");
     vi.stubEnv("DATA_BACKEND", "github");
 
@@ -62,7 +72,7 @@ describe("AI key status in GET /api/config", () => {
 
   // O — One
   it("reports a key from the environment", async () => {
-    vi.mocked(readConfig).mockResolvedValue({});
+    vi.mocked(readSavedConfig).mockResolvedValue({});
     vi.stubEnv("AI_API_KEY", "sk-env");
 
     const body = await (await GET()).json();

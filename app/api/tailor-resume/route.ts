@@ -6,6 +6,8 @@ import { buildSystemPrompt } from "@/lib/prompts";
 import { fetchJdText } from "@/lib/fetch-jd";
 import type { Profile } from "@/lib/profile";
 import { parseTailoredResume } from "@/lib/parse-tailored-resume";
+import { refuseIfOff } from "@/lib/ai-feature-gate";
+import { bulletRanges, fitToRanges } from "@/lib/resume-bullets";
 
 /** Generating a long JSON answer can take over a minute; give the function room instead of the platform default. */
 export const maxDuration = 120;
@@ -27,6 +29,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "company and role are required" }, { status: 400 });
     }
 
+    const refusal = await refuseIfOff("tailor-resume");
+    if (refusal) return refusal;
+
     const [config, profileRaw] = await Promise.all([
       readConfig(),
       readDataFile("data/profile.json"),
@@ -37,11 +42,14 @@ export async function POST(req: NextRequest) {
 
     const systemPrompt = buildSystemPrompt(profile);
 
-    const experienceList = (profile.experience ?? [])
+    const experience = profile.experience ?? [];
+    const ranges = bulletRanges(experience);
+    const experienceList = experience
       .map((e, idx) => {
-        const budget = idx < 2 ? 4 : 2;
+        const { min, max } = ranges[idx];
+        const budget = min === max ? `${max}` : `${min} to ${max}`;
         const pool = e.bullets.map((b, i) => `    ${i + 1}. ${b}`).join("\n");
-        return `- ${e.role} at ${e.company} (select ${budget} bullets)\n  Available pool:\n${pool}`;
+        return `- ${e.role} at ${e.company} (${e.start || "dates unknown"} to ${e.end ?? (e.start ? "present" : "unknown")}; select ${budget} bullets)\n  Available pool:\n${pool}`;
       })
       .join("\n\n");
 
@@ -65,7 +73,7 @@ Return a JSON object with this exact shape:
 Rules:
 - title: mirror the target role's language, max 3 segments
 - profileBullets: reorder or lightly reword the existing 4 profile bullets to front-load what this JD emphasizes most — do not invent new ones
-- experience: for each role, choose the BEST bullets from its available pool and lightly reword them to match JD keywords — do not fabricate bullets not in the pool; include all positions; the two most recent roles get exactly 4 bullets, all older roles get exactly 2 bullets
+- experience: for each role, choose only the bullets from its available pool that best show what this job asks for, most relevant first, and lightly reword them to match JD keywords — do not fabricate bullets not in the pool and do not merge several into one; include all positions; stay within the number of bullets stated for each role, using the higher number only when the extra bullet is clearly relevant to this job
 - Apply all writing style rules from the system prompt
 - Return only the JSON object, nothing else`;
 
@@ -75,7 +83,8 @@ Rules:
       { role: "user", content: userPrompt },
     ], { feature: "tailor-resume", maxTokens: TAILOR_MAX_TOKENS });
 
-    return NextResponse.json(parseTailoredResume(raw));
+    const tailored = parseTailoredResume(raw);
+    return NextResponse.json({ ...tailored, experience: fitToRanges(tailored.experience, experience) });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     return NextResponse.json({ error: message }, { status: 500 });

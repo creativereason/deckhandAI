@@ -32,6 +32,11 @@ function mockApi(routes: Record<string, Handler>) {
   return fetchMock;
 }
 
+/** Every call except the bot-activity read, which is separate from the bot list and its writes. */
+function agentRequests(fetchMock: ReturnType<typeof mockApi>) {
+  return fetchMock.mock.calls.filter(([url]) => url !== "/api/agents/activity");
+}
+
 /** The list shows summaries; permissions and Revoke live on an agent's own view. */
 async function openAgent(name: string) {
   fireEvent.click(await screen.findByRole("button", { name: `Open ${name}` }));
@@ -135,7 +140,7 @@ describe("AgentsSettings", () => {
 
       // Assert
       expect(read).toBeChecked();
-      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(agentRequests(fetchMock)).toHaveLength(1);
     });
   });
 
@@ -219,7 +224,7 @@ describe("AgentsSettings", () => {
       fireEvent.click(await screen.findByRole("button", { name: "Revoke Grokbot" }));
 
       // Assert
-      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(agentRequests(fetchMock)).toHaveLength(1);
       expect(screen.queryByText("Revoked")).not.toBeInTheDocument();
     });
   });

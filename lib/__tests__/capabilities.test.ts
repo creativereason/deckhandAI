@@ -72,4 +72,10 @@ describe("appCapabilities", () => {
     vi.mocked(readConfig).mockRejectedValueOnce(new Error("no config"));
     expect((await appCapabilities(canScrape, undefined, model)).webSearch).toBe(true);
   });
+
+  it("reports web search for an OpenAI key on a model that can search", async () => {
+    vi.stubEnv("BRAVE_SEARCH_API_KEY", "");
+    const luna = async () => ({ id: "gpt-6-luna", fromEnv: false });
+    expect(await appCapabilities(canScrape, openai, luna)).toMatchObject({ webSearch: true, ownSearch: "openai" });
+  });
 });

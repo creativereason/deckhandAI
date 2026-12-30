@@ -1,9 +1,11 @@
 // Reads several answers together and compares them with what is already saved. Pure and
-// client-safe. Jobs and roles are matched only by lib/listing-match.ts.
+// client-safe. Jobs are matched only by lib/listing-match.ts, past roles by lib/role-match.ts.
 import type { Answer, ImportedJob } from "@/lib/import-answer";
 import type { AppConfig } from "@/lib/config";
-import { bestMatch, listingKeys, matchListings, type MatchableListing } from "@/lib/listing-match";
+import { splitNew, type Covered, type Kind } from "@/lib/already-covered";
+import { matchListings, type ListingMatch } from "@/lib/listing-match";
 import type { ExperienceEntry, Profile } from "@/lib/profile";
+import { matchRoles, savedRole } from "@/lib/role-match";
 
 export interface Existing {
   config?: AppConfig;
@@ -35,6 +37,10 @@ export interface ListRow {
   /** Only the items that aren't saved yet. */
   items: string[];
   from: string[];
+  /** Left out because something saved, or an earlier item, already says it. */
+  covered: Covered[];
+  /** Something is saved already, so each new item is the person's choice. */
+  pickEach: boolean;
 }
 
 export type Part<T> = T & { source: string };
@@ -44,6 +50,8 @@ export interface Group<T> {
   parts: Part<T>[];
   /** An earlier group that may be the same one. The person decides. */
   possibleOf?: string;
+  /** The saved role it may be, when `possibleOf` is "profile". */
+  known?: { company: string; role: string };
 }
 
 export interface Merged {
@@ -59,7 +67,6 @@ export interface Merged {
 }
 
 export const lower = (text: string) => text.trim().toLowerCase();
-export const companyKey = (name: string) => listingKeys({ company: name, role: "" }).company || lower(name);
 export const unique = <T>(items: T[]) => [...new Set(items)];
 
 export function uniqueBy(items: string[], key: (item: string) => string): string[] {
@@ -123,36 +130,36 @@ interface ListSpec {
   key: ListKey;
   label: string;
   saved: (existing: Existing) => string[];
-  same?: (item: string) => string;
+  kind: Kind;
 }
 
 const LISTS: ListSpec[] = [
-  { key: "titles", label: "Target titles", saved: (e) => e.config?.preferences?.titles ?? [] },
-  { key: "targetCompanies", label: "Target companies", saved: (e) => (e.config?.search_companies ?? []).map((c) => c.company ?? ""), same: companyKey },
-  { key: "avoidCompanies", label: "Companies to avoid", saved: (e) => e.config?.preferences?.avoid_companies ?? [], same: companyKey },
-  { key: "dealBreakers", label: "Deal-breakers", saved: (e) => e.config?.preferences?.deal_breakers ?? [] },
-  { key: "strengths", label: "Strengths", saved: (e) => [...(e.profile?.strengths ?? []), ...(e.profile?.strengthGroups ?? []).flatMap((g) => g.items)] },
-  { key: "writingStyle", label: "Writing style", saved: (e) => e.profile?.writing_rules ?? [] },
+  { key: "titles", label: "Target titles", saved: (e) => e.config?.preferences?.titles ?? [], kind: "title" },
+  { key: "targetCompanies", label: "Watch companies", saved: (e) => (e.config?.search_companies ?? []).map((c) => c.company ?? ""), kind: "company" },
+  { key: "avoidCompanies", label: "Companies to avoid", saved: (e) => e.config?.preferences?.avoid_companies ?? [], kind: "company" },
+  { key: "dealBreakers", label: "Deal-breakers", saved: (e) => e.config?.preferences?.deal_breakers ?? [], kind: "wording" },
+  { key: "strengths", label: "Strengths", saved: (e) => [...(e.profile?.strengths ?? []), ...(e.profile?.strengthGroups ?? []).flatMap((g) => g.items)], kind: "wording" },
+  { key: "writingStyle", label: "Writing style", saved: (e) => e.profile?.writing_rules ?? [], kind: "wording" },
 ];
 
 function listRow(spec: ListSpec, answers: Answer[], existing: Existing): ListRow | "matching" | undefined {
-  const same = spec.same ?? lower;
   const giving = answers.filter((a) => a[spec.key].length);
   if (!giving.length) return undefined;
-  const saved = new Set(spec.saved(existing).map(same));
-  // Companies are compared by tidied name, so "Acme" and "Acme Inc." are saved once, as first written.
-  const items = uniqueBy(giving.flatMap((a) => a[spec.key]), same).filter((item) => !saved.has(same(item)));
-  return items.length ? { key: spec.key, label: spec.label, items, from: unique(giving.map((a) => a.source)) } : "matching";
+  const saved = spec.saved(existing);
+  const { added: items, covered } = splitNew(spec.kind, uniqueBy(giving.flatMap((a) => a[spec.key]), lower), saved);
+  const reworded = covered.filter(({ item, by }) => lower(item) !== lower(by));
+  if (!items.length && !reworded.length) return "matching";
+  return { key: spec.key, label: spec.label, items, from: unique(giving.map((a) => a.source)), covered: reworded, pickEach: saved.length > 0 };
 }
 
 /** "Same" entries join a group; a "possible" one starts its own and points at the group it may belong to. */
-function cluster<T extends MatchableListing>(parts: Part<T>[], prefix: string): Group<T>[] {
+function cluster<T>(parts: Part<T>[], prefix: string, match: (a: T, b: T) => ListingMatch): Group<T>[] {
   const groups: Group<T>[] = [];
   for (const part of parts) {
-    const same = groups.find((g) => g.parts.some((p) => matchListings(p, part) === "same"));
+    const same = groups.find((g) => g.parts.some((p) => match(p, part) === "same"));
     if (same) same.parts.push(part);
     else {
-      const possible = groups.find((g) => g.parts.some((p) => matchListings(p, part) === "possible"));
+      const possible = groups.find((g) => g.parts.some((p) => match(p, part) === "possible"));
       groups.push({ id: `${prefix}${groups.length}`, parts: [part], ...(possible && { possibleOf: possible.id }) });
     }
   }
@@ -160,14 +167,15 @@ function cluster<T extends MatchableListing>(parts: Part<T>[], prefix: string): 
 }
 
 function newRoles(answers: Answer[], profile: Profile) {
-  const have = (profile.experience ?? []).map((e) => ({ keys: listingKeys(e) }));
-  const all = answers.flatMap((a) => a.roles.map((role) => ({ ...role, source: a.source })));
-  const groups = cluster(all, "r");
-  const fresh = groups.filter((g) => !g.parts.some((p) => bestMatch(p, have)?.match === "same"));
-  const roles = fresh.map((g) => {
-    const flagged = g.possibleOf || g.parts.some((p) => bestMatch(p, have));
-    return flagged ? { ...g, possibleOf: g.possibleOf ?? "profile" } : g;
+  const have = profile.experience ?? [];
+  const groups = cluster<ExperienceEntry>(answers.flatMap((a) => a.roles.map((role) => ({ ...role, source: a.source }))), "r", matchRoles);
+  const compared = groups.map((group) => {
+    const found = group.parts.map((part) => savedRole(part, have)).filter((f) => !!f);
+    return { group, found: found.find((f) => f.match === "same") ?? found[0] };
   });
+  const fresh = compared.filter(({ found }) => found?.match !== "same");
+  const roles = fresh.map(({ group, found }): Group<ExperienceEntry> =>
+    found ? { ...group, possibleOf: "profile", known: { company: found.entry.company, role: found.entry.role } } : group);
   return { roles, knownRoles: groups.length - fresh.length };
 }
 
@@ -175,7 +183,7 @@ export function mergeAnswers(answers: Answer[], existing: Existing): Merged {
   const merged: Merged = {
     fields: [], lists: [], matching: [],
     ...newRoles(answers, existing.profile ?? {}),
-    jobs: cluster(answers.flatMap((a) => a.jobs.map((job) => ({ ...job, source: a.source }))), "j"),
+    jobs: cluster(answers.flatMap((a) => a.jobs.map((job) => ({ ...job, source: a.source }))), "j", matchListings),
     skipped: answers.flatMap((a) => a.skipped.map((problem) => `${a.source}: ${problem}`)),
   };
   for (const spec of LISTS) {

@@ -3,6 +3,9 @@ import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { Code, Notice, SettingsSection } from "@/components/settings/SettingsSection";
 import { mcpAddCommand } from "@/lib/agent-settings";
+import { useJson } from "@/components/ai-page/use-json";
+import { BotSearchSection } from "@/components/find-jobs/BotSearchSection";
+import { activeBots } from "@/components/find-jobs/BotNames";
 
 const linkClass = "font-medium text-foreground underline underline-offset-4";
 const noSubscribe = () => () => {};
@@ -30,7 +33,16 @@ function ClientSteps({ origin }: { origin: string }) {
   );
 }
 
+/** With an active bot, the bot panel; with none, or if the list can't be read, the setup steps. */
 export function BotCard({ agentApi, titles }: { agentApi?: boolean; titles: string[] }) {
+  const agents = useJson<unknown>("/api/agents");
+  if (agents.state === "loading") return null;
+  const bots = agents.state === "ready" ? activeBots(agents.data) : [];
+  if (bots.length > 0) return <BotSearchSection bots={bots} />;
+  return <BotSetup agentApi={agentApi} titles={titles} />;
+}
+
+function BotSetup({ agentApi, titles }: { agentApi?: boolean; titles: string[] }) {
   const origin = useOrigin();
   return (
     <SettingsSection

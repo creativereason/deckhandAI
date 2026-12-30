@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { ProfileData } from "@/lib/docx-resume";
 import type { CandidateConfig } from "@/lib/config";
 import { formatDateRange, companySlug } from "@/lib/resume-format";
+import { defaultBullets } from "@/lib/resume-bullets";
 
 const FONT_DIR = join(process.cwd(), "assets", "fonts", "inter");
 
@@ -129,10 +130,10 @@ function renderSkillsSection(profile: ProfileData): string {
 
 function renderExperienceSection(profile: ProfileData, tailoredBullets?: Record<string, string[]>): string {
   if (!profile.experience?.length) return "";
+  const defaults = defaultBullets(profile.experience);
   const roles = profile.experience.map((job, idx) => {
     const key = `${job.company}::${job.role}`;
-    const bulletLimit = idx < 2 ? 4 : 2;
-    const bullets = tailoredBullets?.[key] ?? job.bullets.slice(0, bulletLimit);
+    const bullets = tailoredBullets?.[key] ?? defaults[idx];
     return `<div class="role-block">
   <div class="role-head">
     <h3>${escapeHtml(job.role)}</h3>

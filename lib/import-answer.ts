@@ -222,7 +222,7 @@ function toAnswer(data: Fields, source: string): Answer {
     source,
     titles: list("titles", "Target titles"),
     ...(minSalary && { minSalary }), ...(minHourly && { minHourly }), ...(location && { location }), ...(work && { work }),
-    targetCompanies: list("targetCompanies", "Target companies"),
+    targetCompanies: list("targetCompanies", "Watch companies"),
     avoidCompanies: list("avoidCompanies", "Companies to avoid"),
     dealBreakers: list("dealBreakers", "Deal-breakers"),
     strengths: list("strengths", "Strengths"),

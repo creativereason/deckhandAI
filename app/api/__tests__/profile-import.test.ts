@@ -6,6 +6,7 @@ import { hasAiKey } from "@/lib/ai-key";
 import { readConfig } from "@/lib/config-repository";
 import { fetchGenerate, missingKeyMessage } from "@/lib/model";
 
+vi.mock("@/lib/ai-feature-gate", () => ({ refuseIfOff: vi.fn().mockResolvedValue(null), mayRunByItself: vi.fn().mockResolvedValue(true) }));
 vi.mock("@/lib/ai-key", () => ({ hasAiKey: vi.fn() }));
 vi.mock("@/lib/config-repository", () => ({ readConfig: vi.fn() }));
 vi.mock("@/lib/model", async (importOriginal) => ({

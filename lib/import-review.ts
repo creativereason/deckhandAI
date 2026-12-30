@@ -2,7 +2,7 @@
 import type { ImportedJob } from "@/lib/import-answer";
 import type { ImportChanges } from "@/lib/import-apply";
 import type { ImportJob } from "@/lib/import-schemas";
-import { lower, unique, uniqueBy, type FieldKey, type Group, type Merged, type Part } from "@/lib/import-merge";
+import { lower, unique, uniqueBy, type FieldKey, type Group, type ListRow, type Merged, type Part } from "@/lib/import-merge";
 import type { JobSection } from "@/lib/jobs";
 import type { MatchReason } from "@/lib/listing-match";
 import type { ExperienceEntry } from "@/lib/profile";
@@ -28,9 +28,11 @@ export interface Picks {
   split: string[];
   /** Possible matches the person says are one job. */
   combined: string[];
+  /** Roles that look saved, which the person says are different ones. */
+  separate: string[];
 }
 
-export const EMPTY_PICKS: Picks = { ticks: {}, fields: {}, jobFields: {}, split: [], combined: [] };
+export const EMPTY_PICKS: Picks = { ticks: {}, fields: {}, jobFields: {}, split: [], combined: [], separate: [] };
 
 export interface Disagreement {
   key: string;
@@ -42,6 +44,7 @@ export interface Entry<T> {
   id: string;
   parts: Part<T>[];
   possibleOf?: string;
+  known?: Group<T>["known"];
   /** Came from splitting one group. */
   wasSplit?: boolean;
   disagreements: Disagreement[];
@@ -84,9 +87,14 @@ function resolve<T>(group: Group<T>, keys: readonly (keyof T & string)[], picks:
   return { disagreements, chosen };
 }
 
+/** On the board now, so a tick can't add it again. One that was removed can come back. */
+export const isTracked = (match?: BoardMatch) => match?.match === "same" && !match.archived;
+
 function toEntry<T>(group: Group<T> & { wasSplit?: boolean }, keys: readonly (keyof T & string)[], picks: Picks, match?: BoardMatch): Entry<T> {
-  const flagged = !!group.possibleOf || !!match;
-  return { ...group, ...resolve(group, keys, picks), match, ticked: picks.ticks[group.id] ?? !flagged };
+  const known = picks.separate.includes(group.id) ? undefined : group.known;
+  const possibleOf = group.known ? known && group.possibleOf : group.possibleOf;
+  const ticked = !known && !isTracked(match) && (picks.ticks[group.id] ?? !(possibleOf || match));
+  return { ...group, possibleOf, known, ...resolve(group, keys, picks), match, ticked };
 }
 
 /** The strongest match among the answers that were merged into one job. */
@@ -114,13 +122,17 @@ function toRole(entry: Entry<ExperienceEntry>): ExperienceEntry {
   return { company, role, start, end: end || null, bullets: uniqueBy(entry.parts.flatMap((p) => p.bullets), lower) };
 }
 
+/** One tick covers a whole new list. Once something is saved, each item has its own, off to start. */
+export const itemKey = (row: ListRow, index: number) => `${row.key}.${index}`;
+const tickedItems = (row: ListRow, { ticks }: Picks) =>
+  row.pickEach ? row.items.filter((_, i) => ticks[itemKey(row, i)]) : ticks[row.key] ?? true ? row.items : [];
+
 function chosenChanges(merged: Merged, picks: Picks) {
   const changes: ImportChanges = { titles: [], targetCompanies: [], avoidCompanies: [], dealBreakers: [], strengths: [], writingStyle: [], roles: [] };
   let answers = 0;
   for (const row of merged.lists) {
-    if (!(picks.ticks[row.key] ?? true)) continue;
-    changes[row.key] = row.items;
-    answers++;
+    changes[row.key] = tickedItems(row, picks);
+    if (changes[row.key].length) answers++;
   }
   for (const row of merged.fields) {
     const pick = row.conflict ? picks.fields[row.key] : (picks.ticks[row.key] ?? true) ? "0" : undefined;

@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth";
 import { readConfig } from "@/lib/config-repository";
 import { generateAiSummary } from "@/lib/job-summary-server";
 import { hasAiKey } from "@/lib/ai-key";
+import { refuseIfOff } from "@/lib/ai-feature-gate";
 
 export const dynamic = "force-dynamic";
 
@@ -20,11 +21,12 @@ async function isAuthenticated(): Promise<boolean> {
   return session.authenticated === true;
 }
 
-/** Whether Regenerate can produce anything — same check generateAiSummary applies. */
+/** Whether Regenerate can produce anything. The button is hidden when this says no. */
 export async function GET() {
   if (!(await isAuthenticated())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (await refuseIfOff("summary")) return NextResponse.json({ configured: false });
   const config = await readConfig();
   const configured =
     (await hasAiKey()) ||
@@ -43,6 +45,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
-  const aiSummary = await generateAiSummary(parsed.data);
+  const refusal = await refuseIfOff("summary");
+  if (refusal) return refusal;
+
+  const aiSummary = await generateAiSummary(parsed.data, { asked: true });
   return NextResponse.json({ aiSummary });
 }

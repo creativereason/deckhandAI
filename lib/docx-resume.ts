@@ -11,6 +11,7 @@ import {
 import type { CandidateConfig, ExportStyle } from "@/lib/config";
 import { resolveExportStyle } from "@/lib/config";
 import { formatDateRange, companySlug } from "@/lib/resume-format";
+import { defaultBullets } from "@/lib/resume-bullets";
 
 export interface ProfileData {
   name?: string;
@@ -189,10 +190,10 @@ export async function generateResumeDOCX(
   if (profile.experience?.length) {
     experienceParagraphs.push(sectionHeader("Experience"));
 
+    const defaults = defaultBullets(profile.experience);
     for (const [idx, job] of profile.experience.entries()) {
       const jobKey = `${job.company}::${job.role}`;
-      const bulletLimit = idx < 2 ? 4 : 2;
-      const bullets = tailoredBullets?.[jobKey] ?? job.bullets.slice(0, bulletLimit);
+      const bullets = tailoredBullets?.[jobKey] ?? defaults[idx];
 
       // Job title
       experienceParagraphs.push(

@@ -15,7 +15,7 @@ const ImportJobSchema = z.strictObject({
   date: z.iso.date().optional(),
   /** The person was told this may already be tracked and ticked it anyway. */
   confirmed: z.boolean().optional(),
-  /** The person was told this is already tracked and asked to add it anyway. */
+  /** This was removed from the board and the person asked to add it again. */
   addAnyway: z.boolean().optional(),
 });
 

@@ -5,6 +5,9 @@ import type { AiConfig, AppConfig } from "@/lib/config";
 import { readConfig } from "@/lib/config-repository";
 import { hasAiKey, resolveAiKey } from "@/lib/ai-key";
 import { searchWithAnthropic, SEARCHES_PER_QUERY } from "@/lib/anthropic-web-search";
+import { searchWithGrok } from "@/lib/grok-web-search";
+import { searchWithOpenAi } from "@/lib/openai-web-search";
+import { bestMatch, cleanJobUrl, listingKeys } from "@/lib/listing-match";
 import { extractionPrompt, parseFoundJobs, type FoundJob } from "@/lib/job-search-extract";
 import { buildSearchPasses, type SearchPass } from "@/lib/job-search-queries";
 import type { JobRepository } from "@/lib/job-repository";
@@ -13,7 +16,7 @@ import type { PendingJob } from "@/lib/jobs";
 import { aiModel, aiProvider, fetchGenerate, missingKeyMessage } from "@/lib/model";
 import { aiCall, braveSearchCall } from "@/lib/usage";
 import { startUsageRun, type UsageRun } from "@/lib/usage-recorder";
-import { chooseSearchSource, type SearchSource } from "@/lib/search-source";
+import { chooseSearchSource, modelToPick, type OwnSearch, type SearchAi, type SearchSource } from "@/lib/search-source";
 import { searchWeb, type WebSearchOutcome } from "@/lib/web-search";
 
 type Env = Record<string, string | undefined>;
@@ -23,6 +26,8 @@ export interface JobSearchPlan {
   provider: string;
   needsKey: boolean;
   searchesPerQuery: number;
+  /** The label of a model to switch to, when the chosen one can't search. */
+  pickModel?: string;
   passes: SearchPass[];
   /** For the bot prompt the page suggests. */
   titles: string[];
@@ -41,7 +46,7 @@ export interface JobSearchStep {
 }
 
 export const NO_SOURCE_MESSAGE =
-  "Deckhand can't search with this AI provider yet. Use an Anthropic key in AI & bots > Setup, set BRAVE_SEARCH_API_KEY, or let your own bot add jobs over MCP.";
+  "Deckhand can't search with this AI provider yet. Use an Anthropic, OpenAI or Grok key in AI & bots > Setup, set BRAVE_SEARCH_API_KEY, or let your own bot add jobs over MCP.";
 export const NO_SEARCHES_MESSAGE = "Add target titles under Settings > Job preferences so Deckhand knows what to search for.";
 
 export class JobSearchUnavailableError extends Error {
@@ -50,17 +55,33 @@ export class JobSearchUnavailableError extends Error {
 
 const KEYLESS = new Set(["ollama", "custom"]);
 
-export function searchSource(provider: string, env: Env = process.env, preferred?: SearchSource): SearchSource | null {
-  return chooseSearchSource({ provider, braveSearch: Boolean(env.BRAVE_SEARCH_API_KEY?.trim()), preferred });
+function searchAi(config: AppConfig, env: Env): SearchAi {
+  return { provider: aiProvider(config.ai), model: aiModel(config.ai), baseUrl: env.AI_BASE_URL || config.ai?.base_url };
+}
+
+export function searchSource(config: AppConfig, env: Env = process.env): SearchSource | null {
+  const braveSearch = Boolean(env.BRAVE_SEARCH_API_KEY?.trim());
+  return chooseSearchSource({ ...searchAi(config, env), braveSearch, preferred: config.search_source });
+}
+
+function searchesPerQueryOf(source: SearchSource | null): number {
+  if (!source) return 0;
+  return source === "brave" ? 1 : SEARCHES_PER_QUERY;
+}
+
+function noSourceMessage(pickModel?: string): string {
+  if (!pickModel) return NO_SOURCE_MESSAGE;
+  return `The model you chose can't search the web from Deckhand. Pick ${pickModel} in AI & bots > Setup, or set BRAVE_SEARCH_API_KEY.`;
 }
 
 export async function jobSearchPlan(config: AppConfig, deps: Pick<JobSearchDeps, "env" | "hasKey"> = defaultDeps()): Promise<JobSearchPlan> {
   const provider = aiProvider(config.ai);
-  const source = searchSource(provider, deps.env, config.search_source);
+  const source = searchSource(config, deps.env);
   const needsKey = !KEYLESS.has(provider) && !(await deps.hasKey());
-  const searchesPerQuery = source === "anthropic" ? SEARCHES_PER_QUERY : source ? 1 : 0;
+  const searchesPerQuery = searchesPerQueryOf(source);
+  const pickModel = source ? undefined : modelToPick(searchAi(config, deps.env));
   const titles = (config.preferences?.titles ?? []).map((t) => t.trim()).filter(Boolean);
-  return { source, provider, needsKey, searchesPerQuery, passes: buildSearchPasses(config), titles };
+  return { source, provider, needsKey, searchesPerQuery, passes: buildSearchPasses(config), titles, ...(pickModel ? { pickModel } : {}) };
 }
 
 export interface JobSearchDeps {
@@ -70,6 +91,8 @@ export interface JobSearchDeps {
   hasKey: () => Promise<boolean>;
   apiKey: () => Promise<string>;
   searchAnthropic: typeof searchWithAnthropic;
+  searchOpenAi: typeof searchWithAnthropic;
+  searchGrok: typeof searchWithAnthropic;
   searchBrave: (query: string, onBilled: () => void) => Promise<WebSearchOutcome>;
   generate: (ai: AiConfig, prompt: string, run: UsageRun) => Promise<string>;
   today: () => string;
@@ -83,6 +106,8 @@ export function defaultDeps(): JobSearchDeps {
     hasKey: hasAiKey,
     apiKey: resolveAiKey,
     searchAnthropic: searchWithAnthropic,
+    searchOpenAi: searchWithOpenAi,
+    searchGrok: searchWithGrok,
     searchBrave: (query, onBilled) => searchWeb({ query, onBilled }),
     generate: (ai, prompt, run) => fetchGenerate(ai, [{ role: "user", content: prompt }], { feature: "find-jobs", run, maxTokens: 4096 }),
     today: () => new Date().toISOString().slice(0, 10),
@@ -93,16 +118,23 @@ interface PassOutcome { jobs: FoundJob[]; searches: number; tokens?: number; err
 
 interface Pass { pass: SearchPass; config: AppConfig; deps: JobSearchDeps; run: UsageRun }
 
-async function anthropicPass({ pass, config, deps, run }: Pass): Promise<PassOutcome> {
+const OWN_SEARCHES = { anthropic: "searchAnthropic", openai: "searchOpenAi", grok: "searchGrok" } as const;
+
+// OpenAI and Grok add tracking codes such as utm_source to links, which would hide a repeat.
+const untracked = (jobs: FoundJob[]) => jobs.map((job) => ({ ...job, url: cleanJobUrl(job.url) }));
+
+/** The AI provider searches and reads the pages itself. */
+async function ownSearchPass(source: OwnSearch, { pass, config, deps, run }: Pass): Promise<PassOutcome> {
   const apiKey = await deps.apiKey();
   if (!apiKey) return { jobs: [], searches: 0, error: missingKeyMessage };
   const prompt = extractionPrompt({ prefs: config.preferences, query: pass.query });
   const allowedDomains = pass.domain ? [pass.domain] : undefined;
   const model = aiModel(config.ai);
-  const onUsage: Parameters<typeof deps.searchAnthropic>[0]["onUsage"] = (usage) => run.record(aiCall("anthropic", model, usage));
-  const answer = await deps.searchAnthropic({ apiKey, model, prompt, allowedDomains, onUsage });
+  const onUsage: Parameters<typeof deps.searchAnthropic>[0]["onUsage"] = (usage) => run.record(aiCall(source, model, usage));
+  const answer = await deps[OWN_SEARCHES[source]]({ apiKey, model, prompt, allowedDomains, onUsage });
   const tokens = answer.inputTokens + answer.outputTokens;
-  return { jobs: parseFoundJobs(answer.text), searches: answer.searches, tokens, error: answer.error };
+  const jobs = parseFoundJobs(answer.text);
+  return { jobs: source === "anthropic" ? jobs : untracked(jobs), searches: answer.searches, tokens, error: answer.error };
 }
 
 async function bravePass({ pass, config, deps, run }: Pass): Promise<PassOutcome> {
@@ -116,9 +148,9 @@ async function bravePass({ pass, config, deps, run }: Pass): Promise<PassOutcome
 
 async function runPass(source: SearchSource, pass: SearchPass, config: AppConfig, deps: JobSearchDeps): Promise<PassOutcome> {
   const run = startUsageRun("find-jobs");
-  const search = source === "anthropic" ? anthropicPass : bravePass;
+  const input = { pass, config, deps, run };
   try {
-    return await search({ pass, config, deps, run });
+    return source === "brave" ? await bravePass(input) : await ownSearchPass(source, input);
   } catch (err) {
     return { jobs: [], searches: 0, error: err instanceof Error ? err.message : String(err) };
   } finally {
@@ -126,15 +158,23 @@ async function runPass(source: SearchSource, pass: SearchPass, config: AppConfig
   }
 }
 
-/** Listings not already on the board (archived ones included) and not repeated in this batch. */
+const withNote = (job: FoundJob, note: string): FoundJob => ({ ...job, notes: [note, job.notes].filter(Boolean).join("\n") });
+
+/**
+ * Listings not already tracked (archived ones included) and not repeated in this batch. The same
+ * company and role under another link is nearly always a repeat, so it is left out too. The same
+ * words in another order may be a different job: it is added with a note.
+ */
 export async function newPendingJobs(found: FoundJob[], pass: SearchPass, repo: JobRepository, today: string): Promise<PendingJob[]> {
-  const seen = new Set<string>();
+  if (found.length === 0) return [];
+  const known = (await repo.listForMatching()).map((job) => ({ company: job.company, role: job.role, archived: job.archived, keys: listingKeys(job) }));
   const fresh: PendingJob[] = [];
   for (const job of found) {
-    if (seen.has(job.url)) continue;
-    seen.add(job.url);
-    if (await repo.findExisting({ url: job.url, company: job.company, role: job.role })) continue;
-    fresh.push({ ...job, scrapeGroup: pass.scrapeGroup, scrapeDate: today });
+    const hit = bestMatch(job, known);
+    if (hit && hit.reason !== "word-order") continue;
+    known.push({ company: job.company, role: job.role, archived: false, keys: listingKeys(job) });
+    const kept = hit ? withNote(job, `Possible duplicate: ${hit.found.role} at ${hit.found.company}`) : job;
+    fresh.push({ ...kept, scrapeGroup: pass.scrapeGroup, scrapeDate: today });
   }
   return fresh;
 }
@@ -142,7 +182,7 @@ export async function newPendingJobs(found: FoundJob[], pass: SearchPass, repo: 
 async function planFor(index: number, deps: JobSearchDeps): Promise<{ config: AppConfig; source: SearchSource; passes: SearchPass[] }> {
   const config = await deps.readConfig();
   const plan = await jobSearchPlan(config, deps);
-  if (!plan.source) throw new JobSearchUnavailableError(NO_SOURCE_MESSAGE, 409);
+  if (!plan.source) throw new JobSearchUnavailableError(noSourceMessage(plan.pickModel), 409);
   if (plan.passes.length === 0) throw new JobSearchUnavailableError(NO_SEARCHES_MESSAGE, 409);
   if (!plan.passes[index]) throw new JobSearchUnavailableError("There is no search with that number.", 400);
   return { config, source: plan.source, passes: plan.passes };

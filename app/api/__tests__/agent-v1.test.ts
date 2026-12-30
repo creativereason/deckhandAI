@@ -15,9 +15,15 @@ import { jobsDataToRows } from "@/lib/jobs-mapping";
 import type { JobsData } from "@/lib/jobs";
 import { fakeAgentStore } from "@/lib/__tests__/helpers/fake-agent-store";
 import { fakeJobStore } from "@/lib/__tests__/helpers/fake-job-store";
+import { fakeAgentWorkStore } from "@/lib/__tests__/helpers/fake-agent-work-store";
 
 let agents = fakeAgentStore();
 let jobs = fakeJobStore();
+let work = fakeAgentWorkStore();
+vi.mock("@/lib/agent-work-store", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/agent-work-store")>()),
+  agentWorkStore: () => work.store,
+}));
 vi.mock("@/lib/data-backend", () => ({ dataBackend: vi.fn() }));
 vi.mock("@/lib/supabase", () => ({ getSupabase: () => ({}) }));
 vi.mock("@/lib/supabase-agent-store", () => ({ createAgentStore: () => agents }));
@@ -39,6 +45,7 @@ const none = { params: Promise.resolve({}) };
 const ID = "7f1c2f0e-3c1d-4b8e-9a52-1f0a5d6c7e11";
 
 beforeEach(() => {
+  work = fakeAgentWorkStore();
   agents = fakeAgentStore();
   seed({});
   vi.mocked(dataBackend).mockReturnValue("supabase");
@@ -437,6 +444,18 @@ describe("POST /api/agent/v1/jobs/[id]/archive", () => {
   });
 });
 
+describe("repeats", () => {
+  it("counts a refused add against the bot, and nothing for a new job", async () => {
+    seed({ pending: [{ company: "Acme", role: "Lead", url: "", salary: "", notes: "" }] } as never);
+    const headers = await agentWith("Muse", ["jobs:add_pending"]);
+
+    await jobsRoute.POST(req("POST", headers, { company: "Acme", role: "Lead" }), none);
+    await jobsRoute.POST(req("POST", headers, { company: "Acme", role: "Writer" }), none);
+
+    expect(work.refusals).toHaveLength(1);
+  });
+});
+
 describe("there is no hard delete", () => {
   // B — Boundary: the API surface itself offers no way to erase or restore
   it("exposes no DELETE handler on any agent route", () => {
@@ -448,6 +467,6 @@ describe("there is no hard delete", () => {
   it("offers no restore: that stays with the signed-in user", () => {
     const dir = join(process.cwd(), "app/api/agent/v1/jobs/[id]");
 
-    expect(readdirSync(dir).sort()).toEqual(["archive", "move", "route.ts"]);
+    expect(readdirSync(dir).sort()).toEqual(["archive", "move", "route.ts", "score"]);
   });
 });

@@ -2,11 +2,13 @@
 // It holds no job rules of its own: every tool calls an operation in lib/agent-job-ops.ts.
 import type { JobRepository } from "@/lib/job-repository";
 import { hasScope } from "@/lib/agent-scopes";
+import type { AgentWorkStore } from "@/lib/agent-work-store";
 import { MCP_TOOLS, type McpTool } from "@/lib/mcp-tools";
 
 export interface McpContext {
-  agent: { scopes: readonly string[] };
+  agent: { id: string; scopes: readonly string[] };
   repo: JobRepository;
+  work: AgentWorkStore;
 }
 
 type Id = string | number | null;
@@ -40,7 +42,8 @@ async function callTool(id: Id, params: unknown, ctx: McpContext): Promise<RpcRe
   const tool = visibleTools(ctx).find((t) => t.name === name);
   if (!tool) return fail(id, -32602, "Unknown tool");
   const input = args && typeof args === "object" && !Array.isArray(args) ? (args as Record<string, unknown>) : {};
-  const { status, body } = await tool.run(ctx.repo, input);
+  const caller = { agentId: ctx.agent.id, scopes: ctx.agent.scopes, work: ctx.work };
+  const { status, body } = await tool.run(ctx.repo, input, caller);
   return ok(id, { content: [{ type: "text", text: JSON.stringify(body) }], isError: status >= 400 });
 }
 

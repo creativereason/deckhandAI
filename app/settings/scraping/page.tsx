@@ -8,6 +8,7 @@ import { Code, Notice, SaveBar, SettingsLoading, SettingsSection, SettingsStack 
 import { ScrapeTargets } from "@/components/settings/ScrapeTargets";
 import { useCapabilities } from "@/components/use-capabilities";
 import type { AppConfig } from "@/lib/config";
+import { CONFIG_LOAD_ERROR, patchConfig } from "@/lib/config-client";
 
 const SCHEDULE_PRESETS = [
   { label: "Weekdays at 8am", value: "0 8 * * 1-5" },
@@ -18,6 +19,7 @@ const SCHEDULE_PRESETS = [
 
 export default function ScrapingSettings() {
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [config, setConfig] = useState<AppConfig>({});
   const capabilities = useCapabilities();
@@ -28,7 +30,7 @@ export default function ScrapingSettings() {
 
   useEffect(() => {
     fetch("/api/config")
-      .then((r) => r.json())
+      .then((r) => { if (!r.ok) throw new Error(CONFIG_LOAD_ERROR); return r.json(); })
       .then((data: AppConfig) => {
         setConfig(data);
         const s = data.scraping?.schedule ?? "0 8 * * 1-5";
@@ -36,7 +38,7 @@ export default function ScrapingSettings() {
         setScheduleMode(match ? s : "custom");
         setLoading(false);
       })
-      .catch(() => { toast.error("Failed to load config"); setLoading(false); });
+      .catch(() => { toast.error("Failed to load config"); setLoadError(CONFIG_LOAD_ERROR); setLoading(false); });
   }, []);
 
   function updateSchedule(value: string) {
@@ -54,12 +56,7 @@ export default function ScrapingSettings() {
   async function save() {
     setSaving(true);
     try {
-      const res = await fetch("/api/config", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(config),
-      });
-      if (!res.ok) throw new Error(await res.text());
+      await patchConfig({ scraping: config.scraping });
       toast.success("Scrape schedule saved");
     } catch (err) {
       toast.error(`Save failed: ${err instanceof Error ? err.message : String(err)}`);
@@ -69,6 +66,7 @@ export default function ScrapingSettings() {
   }
 
   if (loading) return <SettingsLoading />;
+  if (loadError) return <SettingsStack><Notice tone="warning" title="Couldn't load your settings">{loadError}</Notice></SettingsStack>;
 
   return (
     <SettingsStack>

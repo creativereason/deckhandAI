@@ -8,7 +8,7 @@ import { Code, Notice, SaveBar, SettingsLoading, SettingsSection, SettingsStack 
 import ModelChoices from "@/components/settings/ModelChoices";
 import AiKeyForm, { type AiKeyState } from "@/components/settings/AiKeyForm";
 import type { AppConfig, AiConfig } from "@/lib/config";
-import { patchConfig } from "@/lib/config-client";
+import { CONFIG_LOAD_ERROR, patchConfig } from "@/lib/config-client";
 import type { AiSettingsView } from "@/lib/ai-settings";
 import { PROVIDERS } from "@/lib/ai-providers";
 
@@ -29,6 +29,7 @@ const NEEDS_BASE_URL: Array<AiConfig["provider"]> = ["ollama", "gemini", "grok",
 /** AI provider, model and key. */
 export default function ModelSettings({ onSaved }: { onSaved?: () => void }) {
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [config, setConfig] = useState<AppConfig>({});
   const [keyState, setKeyState] = useState<AiKeyState>({ configured: true, source: null, storable: false });
@@ -47,7 +48,7 @@ export default function ModelSettings({ onSaved }: { onSaved?: () => void }) {
 
   useEffect(() => {
     fetch("/api/config")
-      .then((r) => r.json())
+      .then((r) => { if (!r.ok) throw new Error(CONFIG_LOAD_ERROR); return r.json(); })
       .then((data: AppConfig & { ai_key_configured?: boolean; ai_key_source?: AiKeyState["source"]; ai_key_storable?: boolean; ai_effective?: AiConfig; ai_env_locked?: AiSettingsView["envLocked"] }) => {
         setKeyState({ configured: data.ai_key_configured ?? false, source: data.ai_key_source ?? null, storable: data.ai_key_storable ?? false });
         setEffective(data.ai_effective ?? {});
@@ -57,7 +58,7 @@ export default function ModelSettings({ onSaved }: { onSaved?: () => void }) {
         setConfig(rest);
         setLoading(false);
       })
-      .catch(() => { toast.error("Failed to load config"); setLoading(false); });
+      .catch(() => { toast.error("Failed to load config"); setLoadError(CONFIG_LOAD_ERROR); setLoading(false); });
   }, []);
 
   function updateAi(updates: Partial<AiConfig>) {
@@ -89,6 +90,7 @@ export default function ModelSettings({ onSaved }: { onSaved?: () => void }) {
   }
 
   if (loading) return <SettingsLoading />;
+  if (loadError) return <SettingsStack><Notice tone="warning" title="Couldn't load your settings">{loadError}</Notice></SettingsStack>;
 
   const showBaseUrl = NEEDS_BASE_URL.includes(ai.provider);
 
@@ -102,7 +104,7 @@ export default function ModelSettings({ onSaved }: { onSaved?: () => void }) {
 
       <SettingsSection title="AI provider" description="Used for cover letter and resume generation. Bring your own model and API key.">
         {locked.provider && <EnvLockNotice names={lockedNames(["provider"])} />}
-        <RadioGroup aria-label="AI provider" value={ai.provider ?? ""} onValueChange={(v) => handleProviderChange(v as AiConfig["provider"])} disabled={locked.provider}>
+        <RadioGroup aria-label="AI provider" value={ai.provider ?? ""} onValueChange={(v) => handleProviderChange(v as AiConfig["provider"])} disabled={locked.provider} className="grid gap-2 @xl:grid-cols-2 @4xl:grid-cols-3">
           {PROVIDERS.map((p) => <RadioItem key={p.value} value={p.value} label={p.label} disabled={locked.provider} />)}
         </RadioGroup>
       </SettingsSection>

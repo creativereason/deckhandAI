@@ -3,15 +3,14 @@ import { fetchGenerate, missingKeyMessage } from "@/lib/model";
 import { buildScorePrompt } from "@/lib/prompts";
 import type { JobFit, PendingJob } from "@/lib/jobs";
 import { hasAiKey } from "@/lib/ai-key";
+import { safeFetchText } from "@/lib/safe-fetch";
 
+// The link can come from a bot, so it is only ever fetched through safeFetchText.
 export async function fetchJdText(url: string): Promise<string> {
   try {
-    const res = await fetch(url, {
-      headers: { "User-Agent": "Mozilla/5.0 (compatible; deckhandAI/1.0)" },
-      signal: AbortSignal.timeout(8000),
-    });
+    const res = await safeFetchText(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; deckhandAI/1.0)" }, timeoutMs: 8000 });
     if (!res.ok) return "";
-    const html = await res.text();
+    const html = res.text;
     return html
       .replace(/<script[\s\S]*?<\/script>/gi, "")
       .replace(/<style[\s\S]*?<\/style>/gi, "")

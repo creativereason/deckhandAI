@@ -39,7 +39,7 @@ function Caveats({ comparison }: { comparison: ModelComparison }) {
   return (
     <div className="flex flex-col gap-1 text-sm text-muted-foreground">
       <p>This is approximate, because models count tokens differently. A cheaper model may give weaker answers.</p>
-      {comparison.webSearchCalls > 0 && <p>{plural(comparison.webSearchCalls, "request")} used Claude&apos;s web search. Other providers can&apos;t run those calls, so their cost is shown apart.</p>}
+      {comparison.webSearchCalls > 0 && <p>{plural(comparison.webSearchCalls, "request")} used web search. Each row adds that cost only for models that run their own search.</p>}
       {comparison.excludedCalls > 0 && <p>Left out: {plural(comparison.excludedCalls, "request")} with no token counts.</p>}
     </div>
   );

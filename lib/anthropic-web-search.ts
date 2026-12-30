@@ -57,7 +57,7 @@ function textOf(blocks: Block[]): string {
   return blocks.filter((b) => b.type === "text" && b.text).map((b) => b.text).join("");
 }
 
-interface SearchRequest {
+export interface SearchRequest {
   apiKey: string;
   model: string;
   prompt: string;

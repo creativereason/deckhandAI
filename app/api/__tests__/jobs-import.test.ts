@@ -56,6 +56,9 @@ describe("POST /api/jobs/import", () => {
 
   it("adds a same or possible match only when the person asked, and only once", async () => {
     tracked = [known()];
+    expect(await outcomes(await post({ jobs: [job({ addAnyway: true })] }))).toEqual(["skipped"]);
+
+    tracked = [known({ archived: true })];
     expect(await outcomes(await post({ jobs: [job()] }))).toEqual(["skipped"]);
     expect(await outcomes(await post({ jobs: [job({ addAnyway: true })] }))).toEqual(["saved"]);
     expect(await outcomes(await post({ jobs: [job({ addAnyway: true })] }))).toEqual(["skipped"]);

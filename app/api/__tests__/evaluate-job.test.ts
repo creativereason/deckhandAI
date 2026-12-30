@@ -6,6 +6,7 @@ import { fetchJobDetails } from "@/lib/job-fetcher";
 import { addJob, readJobs } from "@/lib/jobs-repository";
 import { fetchGenerate } from "@/lib/model";
 
+vi.mock("@/lib/ai-feature-gate", () => ({ refuseIfOff: vi.fn().mockResolvedValue(null), mayRunByItself: vi.fn().mockResolvedValue(true) }));
 vi.mock("@/lib/auth", () => ({
   getSession: vi.fn(),
 }));

@@ -1,5 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchJobDetails } from "@/lib/job-fetcher";
+import { fakeNetwork, networkFromFetch } from "@/lib/__tests__/helpers/fake-network";
+
+type JobOptions = Parameters<typeof fetchJobDetails>[0];
+
+// Brave stays on the scripted fetch mock. Page requests go through the safe network, which here
+// replays the same mock, so each test still scripts responses in order.
+function runWithFetch(options: JobOptions & { fetchImpl: typeof fetch }) {
+  return fetchJobDetails({ ...options, network: networkFromFetch(options.fetchImpl) });
+}
 
 function response(html: string, init?: ResponseInit) {
   return new Response(html, {
@@ -8,6 +17,11 @@ function response(html: string, init?: ResponseInit) {
     ...init,
   });
 }
+
+const LONG_JD =
+  "<main><h1>Senior Product Designer</h1><p>Own design strategy for the platform team. Responsibilities include discovery, prototyping and partnering with engineering. Qualifications: 7+ years of product design experience and a strong portfolio. Compensation: $160k to $190k. Fully remote in the US. " +
+  "You will lead research with customers, set interaction patterns for shared components, and mentor designers across product squads. The team ships every two weeks and values clear written decisions. " +
+  "</p></main>";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -20,7 +34,7 @@ describe("fetchJobDetails", () => {
     vi.stubEnv("ENABLE_PLAYWRIGHT_FALLBACK", "false");
     const fetchImpl = vi.fn().mockResolvedValue(response(""));
 
-    const result = await fetchJobDetails({ url: "https://jobs.example.com/empty", fetchImpl });
+    const result = await runWithFetch({ url: "https://jobs.example.com/empty", fetchImpl });
 
     expect(result).toEqual({
       ok: false,
@@ -53,7 +67,7 @@ describe("fetchJobDetails", () => {
     `;
     const fetchImpl = vi.fn().mockResolvedValue(response(html));
 
-    const result = await fetchJobDetails({ url: "https://jobs.example.com/designer", fetchImpl });
+    const result = await runWithFetch({ url: "https://jobs.example.com/designer", fetchImpl });
 
     expect(result).toMatchObject({
       ok: true,
@@ -73,7 +87,7 @@ describe("fetchJobDetails", () => {
       </body></html>`;
     const fetchImpl = vi.fn().mockResolvedValue(response(html));
 
-    const result = await fetchJobDetails({ url: "https://jobs.example.com/designer", fetchImpl });
+    const result = await runWithFetch({ url: "https://jobs.example.com/designer", fetchImpl });
 
     expect(result.text).toContain("Experience & Engagement");
     expect(result.text).not.toContain("&amp;");
@@ -89,7 +103,7 @@ describe("fetchJobDetails", () => {
     </head><body><div id="root"></div></body></html>`;
     const fetchImpl = vi.fn().mockResolvedValue(response(ashbyShell));
 
-    const result = await fetchJobDetails({
+    const result = await runWithFetch({
       url: "https://jobs.ashbyhq.com/owner/0ab7a1e4-0164-499e-9b2f-b10d8b2fae41",
       company: "Owner",
       role: "Senior Product Designer",
@@ -117,7 +131,7 @@ describe("fetchJobDetails", () => {
       .mockResolvedValueOnce(response(spaShell))
       .mockResolvedValueOnce(response(mdContent, { headers: { "Content-Type": "text/markdown" } }));
 
-    const result = await fetchJobDetails({
+    const result = await runWithFetch({
       url: "https://apply.workable.com/lifemdcareers/j/52BB9B1B01/",
       company: "LifeMD",
       role: "Director of UX",
@@ -141,7 +155,7 @@ describe("fetchJobDetails", () => {
     vi.stubEnv("ENABLE_PLAYWRIGHT_FALLBACK", "false");
     const fetchImpl = vi.fn().mockRejectedValue(new Error("blocked"));
 
-    const result = await fetchJobDetails({ url: "https://jobs.example.com/blocked", fetchImpl });
+    const result = await runWithFetch({ url: "https://jobs.example.com/blocked", fetchImpl });
 
     expect(result).toMatchObject({
       ok: false,
@@ -166,7 +180,7 @@ describe("fetchJobDetails", () => {
       }))
       .mockResolvedValueOnce(response("<main><h1>Senior Product Designer</h1><p>Own design strategy for Acme teams, lead discovery, partner with product and engineering, and shape enterprise workflows. You will define the design vision, establish interaction patterns, and mentor a small team of designers embedded in cross-functional squads. The role requires 8+ years of experience and a track record of shipping at scale. Compensation: $170k–$200k. Remote-first, US-based candidates preferred.</p></main>"));
 
-    const result = await fetchJobDetails({
+    const result = await runWithFetch({
       url: "https://acme.myworkdayjobs.com/job/123",
       company: "Acme",
       role: "Senior Product Designer",
@@ -197,7 +211,7 @@ describe("fetchJobDetails", () => {
       return response(full);
     });
 
-    const result = await fetchJobDetails({
+    const result = await runWithFetch({
       url: "https://jobs.lever.co/thrivent/blocked",
       company: "Thrivent",
       role: "Director, Design Systems Operations",
@@ -225,7 +239,7 @@ describe("fetchJobDetails", () => {
     const loadPlaywrightImpl = vi.fn().mockResolvedValue({ chromium: { launch: vi.fn().mockResolvedValue(browser) } });
     const fetchImpl = vi.fn().mockResolvedValue(response(""));
 
-    const result = await fetchJobDetails({
+    const result = await runWithFetch({
       url: "https://acme.myworkdayjobs.com/job/123",
       fetchImpl,
       loadPlaywrightImpl,
@@ -239,6 +253,28 @@ describe("fetchJobDetails", () => {
     expect(result.text).toContain("Lead UX strategy for complex SaaS workflows");
     expect(page.goto).toHaveBeenCalledWith("https://acme.myworkdayjobs.com/job/123", expect.any(Object));
     expect(close).toHaveBeenCalled();
+  });
+
+  // E — Exception: the browser would open a link the plain fetch refuses
+  it("never loads the browser for a link to a private address", async () => {
+    vi.stubEnv("ENABLE_PLAYWRIGHT_FALLBACK", "true");
+    const loadPlaywrightImpl = vi.fn();
+
+    const result = await fetchJobDetails({ url: "http://169.254.169.254/latest", network: fakeNetwork(), loadPlaywrightImpl });
+
+    expect(result.ok).toBe(false);
+    expect(loadPlaywrightImpl).not.toHaveBeenCalled();
+  });
+
+  it("sends the browser's traffic through the checking proxy, localhost included", async () => {
+    vi.stubEnv("ENABLE_PLAYWRIGHT_FALLBACK", "true");
+    const launch = vi.fn().mockRejectedValue(new Error("stop here"));
+
+    await fetchJobDetails({ url: "https://acme.example/job", network: fakeNetwork(), loadPlaywrightImpl: async () => ({ chromium: { launch } }) });
+
+    expect(launch).toHaveBeenCalledWith(expect.objectContaining({
+      proxy: { server: expect.stringMatching(/^http:\/\/127\.0\.0\.1:\d+$/), bypass: "<-loopback>" },
+    }));
   });
 
   it("skips scraper documentation search results before trying Playwright", async () => {
@@ -267,7 +303,7 @@ describe("fetchJobDetails", () => {
         },
       }));
 
-    const result = await fetchJobDetails({
+    const result = await runWithFetch({
       url: "https://lifemd.workable.com/jobs/123",
       company: "LifeMD",
       role: "Senior Product Designer",
@@ -296,7 +332,7 @@ describe("fetchJobDetails", () => {
       });
       const loadPlaywrightImpl = vi.fn();
 
-      const result = await fetchJobDetails({
+      const result = await runWithFetch({
         url: "https://jobs.example.com/empty",
         fetchImpl,
         loadPlaywrightImpl,
@@ -331,7 +367,7 @@ describe("fetchJobDetails", () => {
           return response("");
         });
 
-      const result = await fetchJobDetails({
+      const result = await runWithFetch({
         url: "https://acme.myworkdayjobs.com/job/123",
         company: "Acme",
         role: "Designer",
@@ -356,7 +392,7 @@ describe("fetchJobDetails", () => {
           "<main>" + "Acme builds logistics software for freight teams worldwide, helping them route shipments and manage vendors more efficiently every day. ".repeat(3) + "</main>"
         )); // homepage fetch
 
-      const result = await fetchJobDetails({
+      const result = await runWithFetch({
         url: "https://careers.acme.com/jobs/123",
         company: "Acme",
         fetchImpl,
@@ -380,14 +416,14 @@ describe("fetchJobDetails", () => {
           "Acme builds logistics software for freight teams worldwide, helping them route shipments and manage vendors more efficiently every day. ".repeat(3)
         )); // fetch of the company-name-derived homepage
 
-      const result = await fetchJobDetails({
+      const result = await runWithFetch({
         url: "https://jobs.ashbyhq.com/acme/123",
         company: "Acme",
         fetchImpl,
       });
 
       expect(result.source_url).toBe("https://www.acme.com");
-      expect(fetchImpl).toHaveBeenNthCalledWith(2, "https://www.acme.com", expect.any(Object));
+      expect(fetchImpl).toHaveBeenNthCalledWith(2, "https://www.acme.com/", expect.any(Object));
     });
 
     // E — Exception: an exhausted time budget must skip the homepage leg too.
@@ -399,7 +435,7 @@ describe("fetchJobDetails", () => {
         return response("");
       });
 
-      const result = await fetchJobDetails({
+      const result = await runWithFetch({
         url: "https://careers.acme.com/jobs/123",
         company: "Acme",
         fetchImpl,
@@ -420,7 +456,7 @@ describe("fetchJobDetails", () => {
         .mockResolvedValueOnce(response(""))
         .mockResolvedValueOnce(Response.json({ web: { results: [] } }));
 
-      await fetchJobDetails({
+      await runWithFetch({
         url: "https://jobs.example.com/empty",
         fetchImpl,
       });
@@ -451,7 +487,7 @@ describe("fetchJobDetails", () => {
       const browser = { newPage: vi.fn().mockResolvedValue(page), close };
       const loadPlaywrightImpl = vi.fn().mockResolvedValue({ chromium: { launch: vi.fn().mockResolvedValue(browser) } });
 
-      const result = await fetchJobDetails({
+      const result = await runWithFetch({
         url: "https://www.coinbase.com/careers/positions/8014564",
         fetchImpl,
         loadPlaywrightImpl,
@@ -473,7 +509,7 @@ describe("counting Brave searches", () => {
   async function searches(braveStatus: number): Promise<number> {
     vi.stubEnv("BRAVE_SEARCH_API_KEY", "brave-key");
     const onBraveSearch = vi.fn();
-    await fetchJobDetails({ url: "https://careers.acme.com/jobs/design-lead", fetchImpl: blocked(braveStatus), onBraveSearch });
+    await runWithFetch({ url: "https://careers.acme.com/jobs/design-lead", fetchImpl: blocked(braveStatus), onBraveSearch });
     return onBraveSearch.mock.calls.length;
   }
 
@@ -485,5 +521,137 @@ describe("counting Brave searches", () => {
   // E — Exceptions: Brave does not bill a failed request
   it("reports nothing for a failed search", async () => {
     expect(await searches(429)).toBe(0);
+  });
+});
+
+describe("links that point at a private address", () => {
+  const blankPage = () => vi.fn().mockResolvedValue(response(""));
+  const requestedUrls = (fetchImpl: ReturnType<typeof blankPage>) =>
+    fetchImpl.mock.calls.map(([input]) => String(input));
+
+  // E — Exception: a refused link is never requested, and reads like any other page that could not be read.
+  it.each([
+    "http://127.0.0.1/jobs/1",
+    "http://10.0.0.5/jobs/1",
+    "http://169.254.169.254/latest/meta-data/",
+    "http://[::1]/jobs/1",
+  ])("never requests %s and returns the unreadable-page result", async (url) => {
+    vi.stubEnv("ENABLE_PLAYWRIGHT_FALLBACK", "false");
+    const network = fakeNetwork({ pages: { [url]: { body: LONG_JD } } });
+    const fetchImpl = blankPage();
+
+    const result = await fetchJobDetails({ url, network, fetchImpl });
+
+    expect(network.sent).toEqual([]);
+    expect(requestedUrls(fetchImpl)).toEqual([]);
+    expect(result).toEqual({
+      ok: false,
+      url,
+      text: "",
+      retrieval_method: "fetch_only",
+      retrieval_limited: true,
+      warning: "Content could not be retrieved automatically. Copy the job description text and paste it directly.",
+    });
+  });
+
+  it("refuses a name that resolves to a loopback address and does not show that address", async () => {
+    vi.stubEnv("ENABLE_PLAYWRIGHT_FALLBACK", "false");
+    const url = "https://jobs.internal.acme.example/jobs/1";
+    const network = fakeNetwork({
+      hosts: { "jobs.internal.acme.example": [{ address: "127.0.0.1", family: 4 }] },
+      pages: { [url]: { body: LONG_JD } },
+    });
+    const fetchImpl = blankPage();
+
+    const result = await fetchJobDetails({ url, network, fetchImpl });
+
+    expect(network.sent.filter((sent) => sent.includes("internal"))).toEqual([]);
+    expect(requestedUrls(fetchImpl).filter((sent) => sent.includes("internal"))).toEqual([]);
+    expect(result).toMatchObject({ ok: false, retrieval_limited: true });
+    expect(JSON.stringify(result)).not.toContain("127.0.0.1");
+  });
+
+  it("refuses a Brave alternate that points at the metadata address", async () => {
+    vi.stubEnv("BRAVE_SEARCH_API_KEY", "brave-key");
+    vi.stubEnv("ENABLE_PLAYWRIGHT_FALLBACK", "false");
+    const network = fakeNetwork();
+    const fetchImpl = vi
+      .fn()
+      // The ATS-limited query drops this host; the open query keeps any result that names the company.
+      .mockResolvedValueOnce(Response.json({ web: { results: [] } }))
+      .mockResolvedValueOnce(Response.json({ web: { results: [{ title: "Designer - Acme", url: "http://169.254.169.254/jobs/7" }] } }))
+      .mockResolvedValue(response(""));
+
+    const result = await fetchJobDetails({
+      url: "https://acme.myworkdayjobs.com/job/123",
+      company: "Acme",
+      role: "Designer",
+      network,
+      fetchImpl,
+    });
+
+    expect(network.sent.some((sent) => sent.includes("169.254"))).toBe(false);
+    expect(requestedUrls(fetchImpl).some((sent) => sent.includes("169.254"))).toBe(false);
+    expect(result).toMatchObject({ ok: false, retrieval_limited: true });
+  });
+
+  it("refuses a markdown alternate that points at a private address", async () => {
+    vi.stubEnv("ENABLE_PLAYWRIGHT_FALLBACK", "false");
+    const url = "https://apply.workable.com/acme/j/1/";
+    const spaShell = `<html><head><link rel="alternate" type="text/markdown" href="http://10.0.0.5/job.md"></head><body></body></html>`;
+    const network = fakeNetwork({ pages: { [url]: { body: spaShell } } });
+    const fetchImpl = blankPage();
+
+    const result = await fetchJobDetails({ url, network, fetchImpl });
+
+    expect(network.sent.some((sent) => sent.includes("10.0.0.5"))).toBe(false);
+    expect(requestedUrls(fetchImpl).some((sent) => sent.includes("10.0.0.5"))).toBe(false);
+    expect(result).toMatchObject({ ok: false, retrieval_limited: true });
+  });
+
+  it("refuses a company homepage that resolves to a private address", async () => {
+    vi.stubEnv("ENABLE_PLAYWRIGHT_FALLBACK", "false");
+    const network = fakeNetwork({
+      hosts: { "acme.example": [{ address: "10.0.0.1", family: 4 }] },
+      pages: { "https://acme.example": { body: "<main>" + "Acme builds logistics software for freight teams. ".repeat(10) + "</main>" } },
+    });
+    const fetchImpl = blankPage();
+
+    const result = await fetchJobDetails({
+      url: "https://careers.acme.example/jobs/123",
+      company: "Acme",
+      network,
+      fetchImpl,
+    });
+
+    expect(network.sent).not.toContain("https://acme.example/");
+    expect(requestedUrls(fetchImpl)).not.toContain("https://acme.example");
+    expect(result).toMatchObject({ ok: false, retrieval_limited: true });
+  });
+
+  // M — Many: an IP address has no company homepage to derive, so none is requested for it.
+  it("does not derive a homepage from an IP address", async () => {
+    vi.stubEnv("ENABLE_PLAYWRIGHT_FALLBACK", "false");
+    const network = fakeNetwork();
+    const fetchImpl = blankPage();
+
+    await fetchJobDetails({ url: "http://10.0.0.5/jobs/1", network, fetchImpl });
+
+    expect(network.sent).toEqual([]);
+    expect(requestedUrls(fetchImpl)).toEqual([]);
+  });
+
+  // S — Simple: an ordinary public page is still read through the safe network.
+  it("reads an ordinary public page through the safe network", async () => {
+    vi.stubEnv("ENABLE_PLAYWRIGHT_FALLBACK", "false");
+    const url = "https://jobs.example.com/designer";
+    const network = fakeNetwork({ pages: { [url]: { body: LONG_JD } } });
+    const fetchImpl = blankPage();
+
+    const result = await fetchJobDetails({ url, network, fetchImpl });
+
+    expect(network.sent).toEqual([url]);
+    expect(result).toMatchObject({ ok: true, retrieval_method: "fetch_only", retrieval_limited: false });
+    expect(result.text).toContain("Senior Product Designer");
   });
 });

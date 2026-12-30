@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { withAgent } from "@/lib/agent-auth";
+import { agentWorkStore } from "@/lib/agent-work-store";
 import { handleMcp } from "@/lib/mcp-server";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +14,6 @@ export const POST = withAgent(null, async (req, { agent, repo }) => {
   if (message === PARSE_ERROR) {
     return NextResponse.json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } });
   }
-  const response = await handleMcp(message, { agent, repo });
+  const response = await handleMcp(message, { agent, repo, work: agentWorkStore() });
   return response ? NextResponse.json(response) : new NextResponse(null, { status: 202 });
 });

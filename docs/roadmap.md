@@ -126,6 +126,12 @@ Use the tester's own words where they agree to it. Don't claim time saved or int
 - Turning off an automatic feature leaves a manual button, such as "Score this job".
 - A "Keep costs low" preset that turns off everything automatic.
 
+**Status:** built. Choices are saved as `ai_features` (`lib/ai-features.ts`) and edited on AI & bots > Usage and cost: four presets and a list by feature. Every route a person can ask answers 403 when its feature is off, before anything is spent (`lib/ai-feature-gate.ts`). Scoring and summaries run by themselves only when set to Deckhand's AI, scraped jobs included. The Inbox offers "Score N jobs" and "Score this job" when scoring waits to be asked. If the settings can't be read, nothing runs by itself and requests are told to try again. The "ask" preset covers "Keep costs low".
+
+**Left to do**
+- Choosing a particular bot for a feature.
+- A monthly amount for "Only when I ask": it depends on how often the person asks.
+
 **Later:** a monthly budget that pauses automatic features.
 
 ## Slice 34: Company brief
@@ -164,6 +170,33 @@ Use the tester's own words where they agree to it. Don't claim time saved or int
 **First version:** 1 and 4 only. They need no search spending and show whether people use it.
 
 **Open:** paid directories such as Apollo or Hunter need their own keys, cost and privacy review. Decide after the first version.
+
+## Slice 42: Build your best resume for the role
+
+**Outcome:** keep everything you've done in one place, and send each employer only the parts that matter to them.
+
+**Today:** the profile holds any number of bullets per role. Tailoring picks from all of them within date-based limits (`lib/resume-bullets.ts`: 4 to 5 for the current role, 2 to 3 for past ones, 1 to 2 for roles that ended over 10 years ago), and `fitToRanges` holds the AI to them. Imports recognize a role that's already saved (`lib/role-match.ts`) but can't add bullets to it. The picks can't be changed before downloading, and nothing is saved with the job.
+
+**Part 1: collect your bullets**
+- Upload or paste a resume in Settings > Experience, on the same review screen as the AI tools import. The wizard's resume step uses it too, because today it adds nothing to a profile that already has work history.
+- New bullets for a saved role are listed under that role, each with its own tick box and none ticked. Close rewordings appear next to the saved bullet they resemble.
+- Add, edit, reorder and remove bullets by role, with a count of how many are saved.
+
+**Part 2: build the resume for one job**
+- Show what the job asks for, and which saved bullets show it.
+- For each role, show the chosen bullets and the ones left out. Swap, reorder or edit any of them, with the recommended number in view.
+- List what the job asks for that no bullet covers, and offer to add one. Deckhand asks what you did and the result, then drafts from your answer.
+- Save the finished version with the job, so you can see what you sent before an interview.
+
+**Rules**
+- Never invent experience, numbers or skills. A gap stays a gap until the person fills it.
+- Each reworded bullet links back to the saved one it came from. Tailoring never changes the saved bullets.
+- Nothing is added to the profile until the person ticks it.
+- Collecting and choosing by hand work without an AI key. Runs that use AI follow the Resume tailoring switch and are counted in usage.
+
+**Order:** designs first, then part 1, then part 2. Part 2 is only as good as the bullets it can choose from.
+
+**Open:** how to flag close rewordings (word overlap is free, AI is better but costs money), and whether the limits should be adjustable.
 
 ---
 

@@ -17,7 +17,11 @@ vi.mock("@/components/TriageView", () => ({
   ),
 }));
 
-beforeEach(() => localStorage.clear());
+vi.mock("@/components/find-jobs/FindJobs", () => ({
+  default: () => <div data-testid="find-jobs">find jobs</div>,
+}));
+
+beforeEach(() => { localStorage.clear(); window.history.replaceState(null, "", "/?view=inbox"); });
 
 const job = (role: string): PendingJob => ({
   company: "Acme", role, url: "", salary: "", notes: "", scrapeGroup: "remote", scrapeDate: "2026-01-01",
@@ -100,5 +104,45 @@ describe("InboxView", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Triage" }));
 
     expect(screen.getByTestId("triage")).not.toHaveTextContent("starting at");
+  });
+
+  describe("the Find jobs tab", () => {
+    // O — One: review is the default tab
+    it("opens on the review tab with Find jobs one click away", () => {
+      render(<InboxView pending={[job("A")]} onUpdate={() => {}} onBackToBoard={() => {}} />);
+
+      expect(screen.getByRole("tab", { name: /review/i })).toHaveAttribute("aria-selected", "true");
+      expect(screen.getByRole("tab", { name: "Find jobs" })).toBeInTheDocument();
+      expect(screen.queryByTestId("find-jobs")).not.toBeInTheDocument();
+    });
+
+    // S — Simple: choosing the tab shows Find jobs and puts it in the URL, so a reload stays there
+    it("shows Find jobs and records the tab in the URL when it is chosen", () => {
+      render(<InboxView pending={[job("A")]} onUpdate={() => {}} onBackToBoard={() => {}} />);
+
+      fireEvent.click(screen.getByRole("tab", { name: "Find jobs" }));
+
+      expect(screen.getByTestId("find-jobs")).toBeInTheDocument();
+      expect(window.location.search).toBe("?view=inbox&tab=find");
+    });
+
+    // B — Boundary: a link to the tab opens it directly
+    it("opens on Find jobs when the URL names that tab", () => {
+      window.history.replaceState(null, "", "/?view=inbox&tab=find");
+
+      render(<InboxView pending={[job("A")]} onUpdate={() => {}} onBackToBoard={() => {}} />);
+
+      expect(screen.getByTestId("find-jobs")).toBeInTheDocument();
+      expect(screen.queryByTestId("triage")).not.toBeInTheDocument();
+    });
+
+    // Z — Zero: an empty inbox points to Find jobs
+    it("offers Find jobs from the empty inbox", () => {
+      render(<InboxView pending={[]} onUpdate={() => {}} onBackToBoard={() => {}} />);
+
+      fireEvent.click(screen.getByRole("button", { name: "Find jobs" }));
+
+      expect(screen.getByTestId("find-jobs")).toBeInTheDocument();
+    });
   });
 });

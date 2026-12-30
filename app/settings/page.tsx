@@ -6,13 +6,15 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { SaveBar, SettingsLoading, SettingsSection, SettingsStack } from "@/components/settings/SettingsSection";
+import { Notice, SaveBar, SettingsLoading, SettingsSection, SettingsStack } from "@/components/settings/SettingsSection";
 import OnboardingWizard from "@/components/OnboardingWizard";
 import { ListTextarea } from "@/components/profile/ListTextarea";
 import type { AppConfig } from "@/lib/config";
+import { CONFIG_LOAD_ERROR, patchConfig } from "@/lib/config-client";
 
 export default function ProfileSettings() {
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [config, setConfig] = useState<AppConfig>({});
   // Raw text, not derived from config: parsing drops blank lines, which would erase each Enter as it is typed.
@@ -32,9 +34,9 @@ export default function ProfileSettings() {
 
   useEffect(() => {
     fetch("/api/config")
-      .then((r) => r.json())
-      .then((data) => { applyConfig(data); setLoading(false); })
-      .catch(() => { toast.error("Failed to load config"); setLoading(false); });
+      .then((r) => { if (!r.ok) throw new Error(CONFIG_LOAD_ERROR); return r.json(); })
+      .then((data: AppConfig) => { applyConfig(data); setLoading(false); })
+      .catch(() => { toast.error("Failed to load config"); setLoadError(CONFIG_LOAD_ERROR); setLoading(false); });
   }, []);
 
   function updateCandidate(key: string, value: string) {
@@ -80,12 +82,7 @@ export default function ProfileSettings() {
   async function save() {
     setSaving(true);
     try {
-      const res = await fetch("/api/config", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(config),
-      });
-      if (!res.ok) throw new Error(await res.text());
+      await patchConfig({ candidate: config.candidate, preferences: config.preferences });
       toast.success("Profile saved");
     } catch (err) {
       toast.error(`Save failed: ${err instanceof Error ? err.message : String(err)}`);
@@ -95,6 +92,7 @@ export default function ProfileSettings() {
   }
 
   if (loading) return <SettingsLoading />;
+  if (loadError) return <SettingsStack><Notice tone="warning" title="Couldn't load your settings">{loadError}</Notice></SettingsStack>;
 
   return (
     <SettingsStack>

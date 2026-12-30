@@ -2,6 +2,7 @@
 // and what the same use would cost on each listed model. The provider's bill is the real number.
 import { costOf, tokenCost, type ModelPrice, type PriceBook } from "@/lib/ai-prices";
 import { catalogProviders, defaultModelFor, modelsFor, type CatalogModel } from "@/lib/ai-models";
+import { ownSearch } from "@/lib/search-source";
 import { AI_FEATURES, type AiFeature, type StoredUsage } from "@/lib/usage";
 
 const DAY_MS = 86_400_000;
@@ -14,7 +15,7 @@ export interface FeatureTotals {
   calls: number;
   inputTokens: number;
   outputTokens: number;
-  /** Claude's own web searches, included in costUsd. */
+  /** Web searches the AI provider ran itself, included in costUsd. */
   webSearches: number;
   /** Counted only. The fee is monthly, so no share of it is guessed per feature. */
   braveSearches: number;
@@ -67,7 +68,7 @@ export interface ModelCost {
   freeTier: boolean;
   /** The calls every model can run, so these numbers compare like with like. */
   costUsd: number | null;
-  /** The calls that used Claude's web search, fees included. null for providers that can't run them. */
+  /** The calls that used the AI's own web search, fees included. null for models that can't run them. */
   webSearchCostUsd: number | null;
   priceSource: string;
   priceCheckedOn: string;
@@ -203,10 +204,12 @@ function totalAt(calls: StoredUsage[], price: ModelPrice): number | null {
 
 interface Comparable { plain: StoredUsage[]; searched: StoredUsage[]; book: PriceBook }
 
-function searchedCost(price: ModelPrice, { searched, book }: Comparable): number | null {
-  const tokens = totalAt(searched, price);
-  if (tokens === null) return null;
-  return tokens + (sum(searched.map((r) => r.webSearches)) * book.searchPrice("anthropic").per1000) / 1000;
+/** null for a model with no web search of its own, such as Gemini here. */
+function searchedCost(price: ModelPrice, provider: string, model: CatalogModel, { searched, book }: Comparable): number | null {
+  const service = ownSearch({ provider, model: model.id });
+  const tokens = service && totalAt(searched, price);
+  if (!service || tokens === null) return null;
+  return tokens + (sum(searched.map((r) => r.webSearches)) * book.searchPrice(service).per1000) / 1000;
 }
 
 function modelCost(provider: string, model: CatalogModel, use: Comparable): ModelCost[] {
@@ -219,7 +222,7 @@ function modelCost(provider: string, model: CatalogModel, use: Comparable): Mode
     recommended: model.id === defaultModelFor(provider),
     freeTier: price.freeTier,
     costUsd: totalAt(use.plain, price),
-    webSearchCostUsd: provider === "anthropic" ? searchedCost(price, use) : null,
+    webSearchCostUsd: searchedCost(price, provider, model, use),
     priceSource: price.source,
     priceCheckedOn: price.checkedOn,
   }];

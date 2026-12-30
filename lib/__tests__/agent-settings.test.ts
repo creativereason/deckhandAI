@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_AGENT_SCOPES } from "@/lib/agent-scopes";
-import { mcpAddCommand, NEW_BOT_SCOPES, offeredScopes, SCOPE_DESCRIPTIONS, toggleScope } from "@/lib/agent-settings";
+import { mcpAddCommand, NEW_BOT_SCOPES, offeredScopes, SCOPE_DESCRIPTIONS, SCOPE_PRESETS, toggleScope } from "@/lib/agent-settings";
 
 describe("toggleScope", () => {
   it("returns a list holding only the scope when toggled on an empty list", () => {
@@ -77,12 +77,24 @@ describe("profile:read_targets", () => {
 });
 
 describe("offeredScopes", () => {
-  it("leaves out permissions nothing uses yet", () => {
-    expect(offeredScopes([])).not.toContain("jobs:evaluate");
+  it("leaves out a permission nothing uses yet", () => {
     expect(offeredScopes([])).not.toContain("jobs:check_url");
   });
 
   it("still shows one a bot already holds, so it can be removed", () => {
-    expect(offeredScopes(["jobs:evaluate"])).toContain("jobs:evaluate");
+    expect(offeredScopes(["jobs:check_url"])).toContain("jobs:check_url");
+  });
+});
+
+describe("jobs:evaluate", () => {
+  it("is offered in plain words that say it uses the AI key", () => {
+    expect(offeredScopes([])).toContain("jobs:evaluate");
+    expect(SCOPE_DESCRIPTIONS["jobs:evaluate"]).toBe("Ask Deckhand to score jobs. Uses your AI key.");
+  });
+
+  it("is off unless it is ticked", () => {
+    expect(NEW_BOT_SCOPES).not.toContain("jobs:evaluate");
+    expect(DEFAULT_AGENT_SCOPES).not.toContain("jobs:evaluate");
+    expect(SCOPE_PRESETS.flatMap((p) => p.scopes)).not.toContain("jobs:evaluate");
   });
 });

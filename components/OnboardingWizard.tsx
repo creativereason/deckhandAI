@@ -11,6 +11,7 @@ import { RadioGroup, RadioItem } from "@/components/ui/radio-group";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import AiKeyForm, { type AiKeyState } from "@/components/settings/AiKeyForm";
+import { Notice } from "@/components/settings/SettingsSection";
 import ResumeImportStep from "@/components/ResumeImportStep";
 import AnswerPasteBox from "@/components/import/AnswerPasteBox";
 import ImportReviewDialog from "@/components/import/ImportReviewDialog";
@@ -21,6 +22,7 @@ import { useCapabilities } from "@/components/use-capabilities";
 import { FIRST_SEARCH_PATH, firstSearchOffer } from "@/lib/first-search";
 import { EducationEditor, HeadlineFields, PortfolioFields, StrengthGroupsEditor, WorkHistoryEditor, WritingRulesEditor } from "@/components/profile/ProfileEditors";
 import type { AppConfig } from "@/lib/config";
+import { CONFIG_LOAD_ERROR, patchConfig } from "@/lib/config-client";
 import type { Profile } from "@/lib/profile";
 import { HOSTED_PROVIDERS, PROVIDERS, presetAi, type ProviderId } from "@/lib/ai-providers";
 import { hasProfileContent, normalizeProfile, withoutEmptyRows } from "@/lib/profile-edit";
@@ -68,7 +70,10 @@ export default function OnboardingWizard({ onComplete, onCancel }: Props) {
   const [runFirstSearch, setRunFirstSearch] = useState(false);
 
   // Contact, location, target jobs and the AI provider. Running setup again starts from the saved config.
+  // Until it has loaded, or when it can't be read, nothing may be saved: a save would overwrite what's stored.
   const [saved, setSaved] = useState<AppConfig>({});
+  const [configReady, setConfigReady] = useState(false);
+  const [configError, setConfigError] = useState<string | null>(null);
   const [form, setForm] = useState<WizardForm>(EMPTY_FORM);
   const set = <K extends keyof WizardForm>(key: K, value: WizardForm[K]) => setForm((f) => ({ ...f, [key]: value }));
   const [keyState, setKeyState] = useState<AiKeyState>(NO_KEY);
@@ -90,9 +95,9 @@ export default function OnboardingWizard({ onComplete, onCancel }: Props) {
       .then((state: AiKeyState) => setKeyState(state))
       .catch(() => setKeyState(NO_KEY));
     fetch("/api/config", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : {}))
-      .then((config: AppConfig) => { setSaved(config); setForm(formFromConfig(config)); })
-      .catch(() => { /* a new setup has no config yet */ });
+      .then((r) => { if (!r.ok) throw new Error(CONFIG_LOAD_ERROR); return r.json(); })
+      .then((config: AppConfig) => { setSaved(config); setForm(formFromConfig(config)); setConfigReady(true); })
+      .catch(() => setConfigError(CONFIG_LOAD_ERROR));
     fetch("/api/profile", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : {}))
       .then((saved: Profile) => setProfile((current) => normalizeProfile(mergeImportedProfile(current, saved))))
@@ -128,7 +133,8 @@ export default function OnboardingWizard({ onComplete, onCancel }: Props) {
     setSaving(true);
     const config = buildConfig();
     try {
-      await putJson("/api/config", config);
+      // Only the parts this wizard sets. The candidate keeps any fields it doesn't show.
+      await patchConfig({ candidate: { ...saved.candidate, ...config.candidate }, preferences: config.preferences, scraping: config.scraping, ai: config.ai });
       const toSave = finalProfile();
       if (hasProfileContent(toSave)) await putJson("/api/profile", toSave);
       onComplete(config);
@@ -169,8 +175,8 @@ export default function OnboardingWizard({ onComplete, onCancel }: Props) {
           <>
             {step > 1 && <Button onClick={() => setStep((s) => s - 1)} variant="ghost" className="mr-auto">Back</Button>}
             {step < TOTAL_STEPS
-              ? <Button onClick={() => setStep((s) => s + 1)} disabled={!canAdvance()} variant={onTools ? "outline" : "default"}>{skippable ? "Skip for now" : "Continue"}</Button>
-              : <Button onClick={finish} loading={saving}>Go to tracker</Button>}
+              ? <Button onClick={() => setStep((s) => s + 1)} disabled={!canAdvance() || configError !== null} variant={onTools ? "outline" : "default"}>{skippable ? "Skip for now" : "Continue"}</Button>
+              : <Button onClick={finish} loading={saving} disabled={!configReady}>Go to tracker</Button>}
             {onTools && <Button disabled={!answers.filled} onClick={() => setReading(answers.read())}>{answers.readLabel}</Button>}
           </>
         }
@@ -179,6 +185,8 @@ export default function OnboardingWizard({ onComplete, onCancel }: Props) {
           <div role="progressbar" aria-label="Setup progress" aria-valuemin={1} aria-valuemax={TOTAL_STEPS} aria-valuenow={step} className="flex gap-2">
             {Array.from({ length: TOTAL_STEPS }).map((_, i) => <div key={i} className={`h-2 flex-1 rounded-sm ${i < step ? "bg-primary" : "bg-muted"}`} />)}
           </div>
+
+          {configError && <Notice tone="warning" title="Couldn't load your settings">{configError}</Notice>}
 
           {step === STEP.ai && (
             <>
@@ -282,7 +290,7 @@ export default function OnboardingWizard({ onComplete, onCancel }: Props) {
               {!keyState.configured && <p className="text-sm">Add an AI key any time in <strong className="font-semibold">AI &amp; bots &gt; Setup</strong>. Cover letters, tailoring and scoring wait for it.</p>}
               {searchOffer
                 ? <FirstSearchChoice offer={searchOffer} checked={runFirstSearch} onChange={setRunFirstSearch} />
-                : <p className="text-sm">Next, Deckhand can look for openings that match your target titles. After you finish, open <strong className="font-semibold">Find jobs</strong> from the menu to run a search or connect your own bot.</p>}
+                : <p className="text-sm">Next, Deckhand can look for openings that match your target titles. After you finish, open <strong className="font-semibold">Find jobs</strong> in your Inbox to run a search or connect your own bot.</p>}
               <p className="text-xs text-muted-foreground">Use Back to fill a gap now, or change anything later in Settings.</p>
             </>
           )}

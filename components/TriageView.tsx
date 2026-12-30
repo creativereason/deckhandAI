@@ -14,6 +14,8 @@ import { cn } from "@/lib/utils";
 import { jobContext, jobContextLabel } from "@/lib/job-context";
 import { pursuePrompt } from "@/lib/assistant-prompts";
 import { useScorePending } from "@/components/use-score-pending";
+import { ScoreJobButton } from "@/components/ScoreButtons";
+import { useScoreButtons } from "@/components/use-ai-choices";
 import { groupBadgeVariant } from "@/lib/job-badges";
 import type { JobsData, PendingJob } from "@/lib/jobs";
 import CompanyHistory, { historyFlag } from "@/components/CompanyHistory";
@@ -95,8 +97,16 @@ function Section({ label, children }: { label: string; children: React.ReactNode
   );
 }
 
-function Verdict({ job, scoring }: { job: PendingJob; scoring: boolean }) {
-  if (!job.fit) return <p className="text-sm text-muted-foreground">{scoring ? "Scoring…" : "Not scored yet"}</p>;
+/** `onScore` is set when scoring waits to be asked. */
+function Verdict({ job, scoring, onScore }: { job: PendingJob; scoring: boolean; onScore?: () => void }) {
+  if (!job.fit) {
+    return (
+      <div className="flex flex-col gap-2">
+        <p className="text-sm text-muted-foreground">{scoring ? "Scoring…" : "Not scored yet"}</p>
+        {onScore && <ScoreJobButton key={keyOf(job)} job={job} onUpdate={onScore} />}
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-2">
       <div><StatusBadge kind="fit" value={job.fit} /></div>
@@ -105,7 +115,9 @@ function Verdict({ job, scoring }: { job: PendingJob; scoring: boolean }) {
   );
 }
 
-function JobCard({ job, scoring, history }: { job: PendingJob; scoring: boolean; history: HistoryEntry[] }) {
+type JobCardProps = { job: PendingJob; scoring: boolean; history: HistoryEntry[]; onScore?: () => void };
+
+function JobCard({ job, scoring, history, onScore }: JobCardProps) {
   const assistant = useAssistant();
   const flag = historyFlag(history);
   return (
@@ -125,7 +137,7 @@ function JobCard({ job, scoring, history }: { job: PendingJob; scoring: boolean;
       </div>
       <div className="grid gap-6 md:grid-cols-2">
         <Section label="At a glance"><p className="text-sm">{job.aiSummary ?? "No summary yet."}</p></Section>
-        <Section label="Fit"><Verdict job={job} scoring={scoring} /></Section>
+        <Section label="Fit"><Verdict job={job} scoring={scoring} onScore={onScore} /></Section>
       </div>
       <CompanyHistory job={job} entries={history} />
       {job.notes && (
@@ -190,6 +202,7 @@ const sameJob = (a: PendingJob, b: PendingJob) => (a.id && b.id ? a.id === b.id 
 export default function TriageView({ pending, onUpdate, onBackToBoard, startAt, board }: TriageViewProps) {
   const { current, upNext, reviewed, total, act, pressed } = useTriage(pending, onUpdate, startAt ? Math.max(0, pending.findIndex((j) => sameJob(j, startAt))) : 0);
   const scoring = useScorePending(pending, onUpdate);
+  const canScore = useScoreButtons();
   useTriageKeys(act);
 
   if (!current) {
@@ -204,7 +217,7 @@ export default function TriageView({ pending, onUpdate, onBackToBoard, startAt, 
       <Progress reviewed={reviewed} total={total} />
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_16rem]">
         <Card variant="raised" padding="lg" className="gap-6">
-          <JobCard job={current} scoring={scoring} history={board ? companyHistory(board, current) : []} />
+          <JobCard job={current} scoring={scoring} history={board ? companyHistory(board, current) : []} onScore={canScore ? onUpdate : undefined} />
           <ActionBar act={act} pressed={pressed} />
         </Card>
         <UpNext jobs={upNext} />

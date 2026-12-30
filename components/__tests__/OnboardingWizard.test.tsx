@@ -56,6 +56,7 @@ describe("OnboardingWizard", () => {
   it("lets a new user skip the AI key and the resume", async () => {
     const fetchMock = mockApi({
       "GET /api/ai-key": ok(NO_KEY),
+      "GET /api/config": ok({}),
       "GET /api/profile": ok({}),
       "PUT /api/config": ok(),
       "PUT /api/profile": ok(),
@@ -84,6 +85,7 @@ describe("OnboardingWizard", () => {
   it("reads a resume, walks through each step and saves the edited profile", async () => {
     const fetchMock = mockApi({
       "GET /api/ai-key": ok(NO_KEY),
+      "GET /api/config": ok({}),
       "GET /api/profile": ok({ writing_rules: ["No em dashes"] }),
       "POST /api/ai-key": ok(),
       "POST /api/profile/import": ok(imported),
@@ -152,6 +154,7 @@ describe("OnboardingWizard", () => {
   it("keeps details the user already typed", async () => {
     mockApi({
       "GET /api/ai-key": ok(SAVED_KEY),
+      "GET /api/config": ok({}),
       "GET /api/profile": ok({}),
       "POST /api/profile/import": ok(imported),
     });
@@ -175,6 +178,7 @@ describe("OnboardingWizard", () => {
   it("starts from a saved profile and drops rows left empty", async () => {
     const fetchMock = mockApi({
       "GET /api/ai-key": ok(SAVED_KEY),
+      "GET /api/config": ok({}),
       "GET /api/profile": ok({ strengths: ["Research"], summary: "Leads teams." }),
       "PUT /api/config": ok(),
       "PUT /api/profile": ok(),
@@ -278,7 +282,7 @@ describe("OnboardingWizard", () => {
       fireEvent.click(box);
       click("Go to tracker");
       await waitFor(() => expect(onComplete).toHaveBeenCalled());
-      expect(routerPush).toHaveBeenCalledWith("/find-jobs?run=first");
+      expect(routerPush).toHaveBeenCalledWith("/?view=inbox&tab=find&run=first");
     });
 
     // Z — Zero: left unticked, setup finishes without searching
@@ -324,6 +328,7 @@ describe("OnboardingWizard", () => {
   it("shows why a resume couldn't be read", async () => {
     mockApi({
       "GET /api/ai-key": ok({ configured: true, source: "env", storable: false }),
+      "GET /api/config": ok({}),
       "GET /api/profile": ok({}),
       "POST /api/profile/import": () => ({ status: 400, body: { error: "No text was found in that file." } }),
     });
@@ -380,6 +385,7 @@ describe("OnboardingWizard", () => {
     const { toast } = await import("sonner");
     mockApi({
       "GET /api/ai-key": ok(SAVED_KEY),
+      "GET /api/config": ok({}),
       "GET /api/profile": () => ({ status: 500, body: {} }),
       "PUT /api/config": () => ({ status: 500, body: { error: "disk full" } }),
     });
@@ -394,5 +400,51 @@ describe("OnboardingWizard", () => {
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/Setup failed/)));
     expect(onComplete).not.toHaveBeenCalled();
+  });
+  // Z — Zero: a config that can't be read can't be finished over, so the wizard can't save anything
+  it("can't continue or finish when the saved settings can't be read", async () => {
+    const fetchMock = mockApi({
+      "GET /api/ai-key": ok(SAVED_KEY),
+      "GET /api/config": () => ({ status: 503, body: { error: "Couldn't read your settings. Try again." } }),
+      "GET /api/profile": ok({}),
+      "PUT /api/config": ok(),
+    });
+    render(<OnboardingWizard onComplete={vi.fn()} />);
+
+    expect(await screen.findByText("Couldn't read your settings. Try again.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(false);
+  });
+
+  // O — One: finishing keeps the saved settings the wizard doesn't show
+  it("keeps saved settings the wizard doesn't show when it finishes", async () => {
+    const saved = {
+      candidate: { name: "Ada Lovelace", email: "ada@example.com", headline_note: "kept" },
+      preferences: { titles: ["CTO"], deal_breakers: ["Ad tech"], unseen_pref: "kept" },
+      ai: { provider: "anthropic", model: "claude-old", unseen_ai: "kept" },
+      ai_features: { score: "bots" },
+    };
+    const fetchMock = mockApi({
+      "GET /api/ai-key": ok(SAVED_KEY),
+      "GET /api/config": ok(saved),
+      "GET /api/profile": ok({}),
+      "PUT /api/config": ok(),
+      "PUT /api/profile": ok(),
+    });
+    const onComplete = vi.fn();
+    render(<OnboardingWizard onComplete={onComplete} />);
+    await screen.findByText(/A key is saved/);
+    click("Continue");
+    click("Skip for now");
+    type(/First name/, "Ada");
+    for (let i = 0; i < 5; i++) click("Continue");
+    click("Go to tracker");
+
+    await waitFor(() => expect(onComplete).toHaveBeenCalled());
+    const put = lastCall(fetchMock, "PUT", "/api/config");
+    expect(put.candidate).toMatchObject({ name: "Ada Lovelace", headline_note: "kept" });
+    expect(put.preferences).toMatchObject({ titles: ["CTO"], deal_breakers: ["Ad tech"], unseen_pref: "kept" });
+    expect(put.ai).toMatchObject({ provider: "anthropic", unseen_ai: "kept" });
+    expect(put.ai_features).toEqual({ score: "bots" });
   });
 });

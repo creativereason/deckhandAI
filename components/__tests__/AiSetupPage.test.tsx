@@ -36,7 +36,7 @@ describe("AI & bots > Setup", () => {
     expect(screen.getByRole("heading", { name: "Model" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "API key" })).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Search service" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Find jobs" })).toHaveAttribute("href", "/find-jobs");
+    expect(screen.getByRole("link", { name: "Find jobs" })).toHaveAttribute("href", "/?view=inbox&tab=find");
   });
 
   it("explains when web search isn't set up", async () => {

@@ -26,6 +26,10 @@ New keys get `jobs:read` and `jobs:add_pending`. `profile:read_targets` is never
 | Edit `url`, `notes`, `aiSummary`, `scoreRationale`, `fit` | `PATCH /jobs/{id}` | `jobs:edit` |
 | Move between sections | `POST /jobs/{id}/move` with `{ "to": "prospect" }` | `jobs:triage` |
 | Archive (soft delete) | `POST /jobs/{id}/archive` | `jobs:archive` |
+| Score one inbox job | `POST /jobs/{id}/score` | `jobs:evaluate` |
+| List work waiting for bots | `GET /work?kind=&limit=` | `jobs:edit` |
+| Hold one piece of work | `POST /work/claim` with `{ "id", "kind" }` | `jobs:edit` |
+| Give up a hold | `POST /work/release` with `{ "id", "kind" }` | `jobs:edit` |
 
 There is no hard delete and no restore. Restoring stays with the signed-in user.
 
@@ -97,6 +101,43 @@ A listing that repeats an earlier one in the same request also has `repeatOf`, w
 
 Settings you haven't filled in are left out, and lists are empty. It never returns your name, contact details, resume, work history or keys.
 
+### Scoring a job
+
+`POST /api/agent/v1/jobs/{id}/score` asks Deckhand's AI to score a job in the inbox. It uses the user's own AI key, so the user has to allow it:
+
+- The bot needs the **Score jobs** permission (`jobs:evaluate`). It is off by default and not in any preset.
+- **Job scoring** on AI & bots > Usage and cost must not be set to **Off**.
+- Deckhand needs an AI key.
+
+Responses:
+
+- `200` with `{ "job" }`. A job that already has a score comes back as it is with `"alreadyScored": true`, and no AI call is made.
+- `400` the job is not in the inbox.
+- `403` the user has turned scoring off.
+- `409` no AI key, the job is already being scored, or another bot has claimed the score.
+- `429` the bot is over its daily limit.
+- `502` the AI call failed. Failed calls still count.
+
+Each bot may ask for 50 scores in any rolling 24 hours (`AGENT_SCORE_DAILY_LIMIT` to change). The same job waits 2 minutes between attempts.
+
+### Sharing work between bots
+
+Bots don't talk to each other. Each one uses its own key, and Deckhand keeps them from doing the same job twice. Work is `summary` (writes `aiSummary`) or `score` (writes `fit` and `scoreRationale`).
+
+1. `GET /work?kind=summary|score&limit=` (`get_waiting_work`) lists items. `limit` is 1 to 100, default 20. It shows only inbox jobs, only the kinds the user left to **My bots** on AI & bots > Usage and cost, and nothing another bot holds. Notes are cut at 2000 characters.
+2. `POST /work/claim` with `{ "id", "kind" }` (`claim_work`) holds the item for 30 minutes. Claiming again renews the hold. Refusals: `403` the kind is not left to bots, `404` unknown job, `409` no longer waiting or another bot has it.
+3. Save the result with `PATCH /jobs/{id}` (`update_job`). Saving `aiSummary`, `fit` or `scoreRationale` ends your claim.
+4. To give it up, `POST /work/release` with `{ "id", "kind" }` (`release_work`). It only ends your own claim.
+
+Saving can be refused with `409` and nothing is saved, in two cases:
+
+- Another bot holds the claim.
+- Someone else saved the job while your claim was held. Move on to another job.
+
+A refused duplicate add is counted against the bot for the bot numbers on AI & bots. Only a count is kept, never job names.
+
+A Supabase database needs the migration `20261231110000_agent_work.sql` for scoring and the shared work list. It runs on the next deploy. Until then these routes return `503`.
+
 ## Errors
 
 | Status | Meaning |
@@ -106,11 +147,16 @@ Settings you haven't filled in are left out, and lists are empty. It never retur
 | 403 | Valid key, missing scope |
 | 404 | Unknown, malformed or archived job id |
 | 409 | Duplicate job, or the backend is not Supabase |
-| 429 | Over the per-agent limit; see `Retry-After` |
+| 409 | Work claimed by another bot, or saved by someone else meanwhile (see above) |
+| 429 | Over the per-agent limit or the daily score limit; see `Retry-After` |
+| 502 | Deckhand's AI failed to score the job |
+| 503 | The database migration for scoring and shared work has not run yet |
 
 ## Limits
 
 120 requests per minute per agent (`AGENT_RATE_LIMIT` to change). The window is held in memory per server instance, so it stops a runaway agent but is not a billing quota.
+
+50 scores per bot in a rolling 24 hours (`AGENT_SCORE_DAILY_LIMIT` to change), counted before each AI call.
 
 ## Audit
 
@@ -130,6 +176,10 @@ Every change an agent makes is recorded in `job_events` under the agent's name.
 | `update_job` | `jobs:edit` | `url`, `notes`, `aiSummary`, `scoreRationale`, `fit` |
 | `move_job` | `jobs:triage` | move to another section |
 | `archive_job` | `jobs:archive` | soft delete |
+| `score_job` | `jobs:evaluate` | ask Deckhand's AI to score one inbox job |
+| `get_waiting_work` | `jobs:edit` | list work waiting for bots |
+| `claim_work` | `jobs:edit` | hold one item for 30 minutes |
+| `release_work` | `jobs:edit` | give up your own hold |
 
 A tool your key's scopes don't cover is not listed, and calling it by name answers "Unknown tool". Failures such as validation errors or duplicates come back as tool results with `isError: true` and the same `error` text as the HTTP API. There is no delete or restore tool. Text read from a job is untrusted data; the server tells the model so and never acts on instructions found in it.
 

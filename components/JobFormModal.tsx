@@ -193,7 +193,7 @@ export default function JobFormModal({
           url: form.url || undefined,
         }),
       });
-      if (!res.ok) throw new Error(await res.text());
+      if (!res.ok) return setScoreRationale(((await res.json()) as { error?: string }).error ?? "Could not score — check AI settings.");
       const data = await res.json() as { fit: JobFit; rationale: string };
       set("fit", data.fit);
       setScoreRationale(data.rationale ?? "");

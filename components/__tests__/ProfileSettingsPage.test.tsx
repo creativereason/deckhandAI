@@ -61,4 +61,35 @@ describe("Settings > Profile", () => {
       expect(JSON.parse(String(put?.[1]?.body)).preferences).toMatchObject({ deal_breakers: ["Ad tech", "Gambling"], avoid_companies: ["Gambleco"] });
     });
   });
+  it("doesn't show the form or allow a save when the settings can't be read", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === "PUT") return new Response("{}", { status: 200 });
+      if (url === "/api/config") return new Response(JSON.stringify({ error: "Couldn't read your settings. Try again." }), { status: 503, headers: { "Content-Type": "application/json" } });
+      return new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } });
+    }));
+    render(<ProfileSettings />);
+
+    expect(await screen.findByText("Couldn't read your settings. Try again.")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Name")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save profile" })).not.toBeInTheDocument();
+    expect(vi.mocked(fetch).mock.calls.some(([, init]) => init?.method === "PUT")).toBe(false);
+  });
+
+  it("keeps the saved preferences and locations the form doesn't show", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === "PUT") return new Response("{}", { status: 200 });
+      const body = url === "/api/config" ? { ...config, preferences: { ...config.preferences, min_score: 70, locations: { hub_city: "Austin", unseen_zone: "north" } } } : {};
+      return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
+    }));
+    render(<ProfileSettings />);
+    fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "Ada King" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
+
+    await waitFor(() => {
+      const put = vi.mocked(fetch).mock.calls.find(([, init]) => init?.method === "PUT");
+      const saved = JSON.parse(String(put?.[1]?.body));
+      expect(saved.candidate).toMatchObject({ name: "Ada King" });
+      expect(saved.preferences).toMatchObject({ min_score: 70, locations: { hub_city: "Austin", unseen_zone: "north" } });
+    });
+  });
 });

@@ -5,6 +5,7 @@ import { saveScrapedJobs } from "@/lib/scrape-run";
 import type { PendingJob } from "@/lib/jobs";
 
 const addMany = vi.fn();
+vi.mock("@/lib/ai-feature-gate", () => ({ refuseIfOff: vi.fn().mockResolvedValue(null), mayRunByItself: vi.fn().mockResolvedValue(true) }));
 vi.mock("@/lib/jobs-repository", () => ({ readJobs: vi.fn(), jobRepository: vi.fn(() => ({ addMany })) }));
 vi.mock("@/lib/score", () => ({ scoreNewPendingJobs: vi.fn() }));
 
