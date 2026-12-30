@@ -58,7 +58,7 @@ describe("tools/list", () => {
   });
 
   it("lists only the tools the agent's scopes cover", async () => {
-    expect(await names(["jobs:read", "jobs:add_pending"])).toEqual(["list_jobs", "get_job", "add_pending_job"]);
+    expect(await names(["jobs:read", "jobs:add_pending"])).toEqual(["list_jobs", "get_job", "check_duplicates", "add_pending_job"]);
   });
 
   it("never offers a delete or restore tool, even with every scope", async () => {

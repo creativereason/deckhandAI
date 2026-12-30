@@ -43,6 +43,21 @@ describe("AppShell inbox badge", () => {
   });
 });
 
+describe("AppShell main menu", () => {
+  // M — Many: the rail and the phone bar show the same five items in the same order
+  it("puts AI between Inbox and Settings in both menus", () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jobsWithPending(0)));
+
+    render(<AppShell><p>page</p></AppShell>);
+
+    for (const nav of screen.getAllByRole("navigation", { name: "Primary" })) {
+      const links = Array.from(nav.querySelectorAll("a"));
+      expect(links.map((l) => l.textContent)).toEqual(["Today", "Board", "Inbox", "AI", "Settings"]);
+      expect(links[3]).toHaveAttribute("href", "/ai");
+    }
+  });
+});
+
 function Controls() {
   const assistant = useAssistant();
   return (

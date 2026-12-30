@@ -3,8 +3,9 @@
 // There is no delete or restore tool: the rules a model will hit are in the descriptions.
 import { z } from "zod";
 import type { ZodType } from "zod";
-import { AgentCreateJob, AgentEditJob, AgentListQuery, AgentMoveJob } from "@/lib/agent-job-schemas";
-import { addJobOp, archiveJobOp, editJobOp, getJobOp, listJobsOp, moveJobOp, type OpResult } from "@/lib/agent-job-ops";
+import { AgentCheckJobs, AgentCreateJob, AgentEditJob, AgentListQuery, AgentMoveJob } from "@/lib/agent-job-schemas";
+import { addJobOp, archiveJobOp, checkDuplicatesOp, editJobOp, getJobOp, listJobsOp, moveJobOp, type OpResult } from "@/lib/agent-job-ops";
+import { getTargetsOp } from "@/lib/agent-targets";
 import type { AgentScope } from "@/lib/agent-scopes";
 import type { JobRepository } from "@/lib/job-repository";
 
@@ -46,9 +47,17 @@ export const MCP_TOOLS: readonly McpTool[] = [
     run: (repo, args) => getJobOp(repo, args.id),
   },
   {
+    name: "check_duplicates",
+    description:
+      "Check 1 to 100 listings (company, role, url) before adding them. Each comes back as tracked (do not add it), possible or new, and repeats within your own list are flagged. A possible match says why: names (same company and role under another link, usually the same job, so do not add it) or word-order (the same words in another order). Archived jobs count. Nothing is written.",
+    scope: "jobs:read",
+    inputSchema: schemaOf(AgentCheckJobs),
+    run: (repo, args) => checkDuplicatesOp(repo, args),
+  },
+  {
     name: "add_pending_job",
     description:
-      "Add a job to the inbox (the pending section) for the user to review. You cannot choose another section: only the user triages a job out of pending. Duplicates, including archived jobs, are refused with the existing job. Only http(s) URLs are accepted.",
+      "Add a job to the inbox (the pending section) for the user to review. You cannot choose another section: only the user triages a job out of pending. A job already tracked, archived ones included, is refused with the existing job. The same company and role under another link is refused too; only set differentOpening to true after confirming from the two postings that they are separate openings. A role with the same words in another order is added and returned as possibleDuplicate, so tell the user about it. Tracking codes are removed from the link. Only http(s) URLs are accepted.",
     scope: "jobs:add_pending",
     inputSchema: schemaOf(AgentCreateJob),
     run: (repo, args) => addJobOp(repo, args),
@@ -74,5 +83,13 @@ export const MCP_TOOLS: readonly McpTool[] = [
     scope: "jobs:archive",
     inputSchema: { type: "object", properties: { id: { type: "string", format: "uuid" } }, required: ["id"], additionalProperties: false },
     run: (repo, args) => archiveJobOp(repo, args.id),
+  },
+  {
+    name: "get_targets",
+    description:
+      "What to search for: target job titles, pay floors, remote and hybrid preference, hub city and radius, whether contract work is fine, and target companies. Read it before each search. It holds no contact details or work history.",
+    scope: "profile:read_targets",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    run: () => getTargetsOp(),
   },
 ];

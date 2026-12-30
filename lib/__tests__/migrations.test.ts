@@ -1,4 +1,7 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { AGENT_SCOPES } from "@/lib/agent-scopes";
 import {
   applyMigrations,
   connectionConfig,
@@ -262,5 +265,18 @@ describe("pgMigrationDb", () => {
     });
     await expect(run).rejects.toThrow("boom");
     expect(calls).toEqual(["begin", "bad", "rollback"]);
+  });
+});
+
+describe("the migrations folder", () => {
+  const folder = join(process.cwd(), "supabase/migrations");
+  const migrations = parseMigrations(readdirSync(folder).map((file) => ({ file, sql: readFileSync(join(folder, file), "utf8") })));
+
+  // B — Boundary: a scope the code offers but the database refuses would fail on insert
+  it("ends with an agents scope check that allows exactly the scopes the code offers", () => {
+    const latest = migrations.filter((m) => m.sql.includes("scopes <@ array[")).at(-1)!;
+    const list = /scopes <@ array\[([^\]]*)\]/.exec(latest.sql)![1];
+
+    expect([...list.matchAll(/'([^']+)'/g)].map((m) => m[1]).sort()).toEqual([...AGENT_SCOPES].sort());
   });
 });

@@ -3,10 +3,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { Home, Inbox, KanbanSquare, LogOut, MoreHorizontal, Moon, Radar, Search, Settings, Sun } from "lucide-react";
+import { Bot, Home, Inbox, KanbanSquare, LogOut, MoreHorizontal, Moon, Radar, Search, Settings, Sun } from "lucide-react";
 import { BrandMark, BrandWordmark } from "@/components/shell/BrandMark";
 import ChatDrawer, { type AssistantRequest } from "@/components/ChatDrawer";
 import AppFooter from "@/components/AppFooter";
+import ModelShutdownNotice from "@/components/ModelShutdownNotice";
 import { AskAIButton } from "@/components/ai/ai";
 import { BottomNav, NavRail, type NavItemSpec } from "@/components/ui/nav";
 import { IconButton } from "@/components/ui/icon-button";
@@ -93,7 +94,8 @@ export default function AppShell({ children, width = "content" }: { children: Re
   }), [open, setOpenPersisted]);
 
   // Scraper coverage only means something on an install that can run the scraper.
-  const canScrape = useCapabilities()?.scraping.canScrape ?? false;
+  const capabilities = useCapabilities();
+  const canScrape = capabilities?.scraping.canScrape ?? false;
   const onBoard = pathname === "/";
   // On the board page the views swap in place (URL stays the source of truth); from other pages these are plain links.
   const select = (v: BoardView) => (onBoard ? () => setView(v) : undefined);
@@ -101,6 +103,7 @@ export default function AppShell({ children, width = "content" }: { children: Re
     { href: "/?view=today", label: "Today", icon: <Home aria-hidden />, active: onBoard && view === "today", onSelect: select("today") },
     { href: "/", label: "Board", icon: <KanbanSquare aria-hidden />, active: (onBoard && view === "board") || pathname.startsWith("/job"), onSelect: select("board") },
     { href: "/?view=inbox", label: "Inbox", icon: <Inbox aria-hidden />, badge: pending, active: onBoard && view === "inbox", onSelect: select("inbox") },
+    { href: "/ai", label: "AI", icon: <Bot aria-hidden />, active: pathname === "/ai" || pathname.startsWith("/ai/") },
     { href: "/settings", label: "Settings", icon: <Settings aria-hidden />, active: pathname.startsWith("/settings") || pathname.startsWith("/scrape-sources") },
   ];
 
@@ -146,6 +149,7 @@ export default function AppShell({ children, width = "content" }: { children: Re
               </div>
             </header>
             <main id="main" tabIndex={-1} className={`mx-auto flex w-full flex-1 flex-col px-4 py-6 pb-24 outline-none sm:px-6 md:pb-8 ${width === "prose" ? "max-w-(--container-prose)" : "max-w-(--container-content)"}`}>
+              {capabilities && <ModelShutdownNotice model={capabilities.aiModel} fromEnv={capabilities.aiModelFromEnv} />}
               {children}
             </main>
             <div className="pb-16 md:pb-0"><AppFooter /></div>

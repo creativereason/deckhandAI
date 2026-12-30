@@ -2,7 +2,7 @@
 
 The next phase of onboarding. A new user finishes the setup wizard and has an empty board. This plan adds a "Find jobs" step after the wizard, works out whether this install can scrape, and gives every install at least one way to fill the inbox that doesn't need a browser.
 
-Status: steps 1 and 2 are built. Step 1 is the scrape capability check. Step 2 is `/api/job-search` with Anthropic's search tool and Brave, and a Find jobs page (menu > Find jobs) that shows the token cost before a run and offers connecting your own bot over MCP instead. The wizard's last step offers to run a first search when the key can search (Anthropic, or Brave with another provider), with the cost shown and the box unticked. Settings shows a Scraping tab (schedule and scrape targets) only where scraping works, and a Search tab with optional target companies that Find jobs searches on each careers site. The hub location moved to Settings > Profile. The page also covers part of steps 3 and 6. `scripts/job-search.mjs` still has its own copy of the search loop for now. The rest is planned.
+Status: steps 1 and 2 are built. Step 1 is the scrape capability check. Step 2 is `/api/job-search` with Anthropic's search tool and Brave, and a Find jobs page (menu > Find jobs) that shows the token cost before a run and offers connecting your own bot over MCP instead. The wizard's last step offers to run a first search when the key can search (Anthropic, or Brave with another provider), with the cost shown and the box unticked. Settings shows a Scraping tab (schedule and scrape targets) only where scraping works. Find jobs holds optional target companies that it searches on each careers site, and the web search service is chosen in AI & bots > Setup. The hub location moved to Settings > Profile. The page also covers part of steps 3 and 6. `scripts/job-search.mjs` still has its own copy of the search loop for now. The rest is planned.
 
 ## Where things stand
 
@@ -42,7 +42,7 @@ Add `STEP.find` after `STEP.done`, titled "Find your first jobs". It also opens 
 The step shows the ways that work on this install, best first:
 
 1. **Search from Deckhand.** One button, "Find jobs now", runs a search built from the target titles and location the wizard just collected. Results land in the inbox. This is the default on Vercel.
-2. **Connect a bot.** Copyable setup for Claude Duet (MCP), Grok bot and Muse (REST with an agent key), with a ready-made prompt for a daily search. Creating the key stays in Settings > Agents, which the step links to.
+2. **Connect a bot.** Copyable setup for Claude Duet (MCP), Grok bot and Muse (REST with an agent key), with a ready-made prompt for a daily search. Creating the key stays in AI & bots > Bots, which the step links to.
 3. **Paste a link.** The existing add-by-URL flow, which already works without Playwright.
 4. **Scrape company pages.** Shown only when `canScrape` is true.
 
@@ -89,7 +89,7 @@ Each step is its own PR off this branch's plan.
 3. The Find jobs wizard step and empty-board entry.
 4. OpenAI and Grok search through one Responses API path.
 5. Gemini search through the native API.
-6. Bot setup instructions in the step and in Settings > Agents.
+6. Bot setup instructions in the step and in AI & bots > Bots.
 7. Vercel Cron.
 
 ## Open questions

@@ -35,7 +35,7 @@ export async function POST(req: Request) {
   }
   try {
     const text = await resumeTextFrom(req);
-    const raw = await fetchGenerate(config.ai ?? {}, buildResumeImportMessages(text), { maxTokens: 8192 });
+    const raw = await fetchGenerate(config.ai ?? {}, buildResumeImportMessages(text), { feature: "resume-import", maxTokens: 8192 });
     return NextResponse.json(parseResumeImport(raw));
   } catch (err) {
     const status = err instanceof InputError ? 400 : 502;

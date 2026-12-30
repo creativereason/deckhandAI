@@ -27,7 +27,7 @@ Branch `redesign/ui-system`. Presentation layer only: no API routes, data models
 
 See `redesign/DECISIONS.md` (18 entries). The ones you may want to reverse: Today is not the landing view; the job page keeps its own chat; the logo work-in-progress was committed as an adapter over the token-coloured mark.
 
-## Not finished / needs you
+## Not finished, or waiting on the owner
 
 - **`next build` was not run**: it fails in this sandbox because `next/font/google` cannot reach Google Fonts. Type check, lint, unit tests and the dev server all pass. Run `pnpm build` locally.
 - **`pnpm e2e` and `pnpm test:coverage`** were not run (the repo's e2e spec was not touched; there is no `e2e` script in `package.json`).

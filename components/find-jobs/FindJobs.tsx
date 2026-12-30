@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import TargetCompanies from "@/components/find-jobs/TargetCompanies";
 import { PageHeader } from "@/components/ui/page-header";
 import { useCapabilities } from "@/components/use-capabilities";
 import { BotCard } from "@/components/find-jobs/BotCard";
@@ -17,7 +18,8 @@ function useFirstRunFlag(): boolean {
 }
 
 export default function FindJobs() {
-  const { plan, failed } = useJobSearchPlan();
+  const [companiesVersion, setCompaniesVersion] = useState(0);
+  const { plan, failed } = useJobSearchPlan(companiesVersion);
   const firstRun = useFirstRunFlag();
   const capabilities = useCapabilities();
   return (
@@ -28,6 +30,7 @@ export default function FindJobs() {
         className="pb-0"
       />
       <SearchCard plan={plan} failed={failed} autoRun={firstRun} />
+      <TargetCompanies onSaved={() => setCompaniesVersion((v) => v + 1)} />
       <BotCard agentApi={capabilities?.agentApi} titles={plan?.titles ?? []} />
     </div>
   );

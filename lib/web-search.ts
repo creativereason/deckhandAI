@@ -10,9 +10,12 @@ export type WebSearchOutcome =
 export async function searchWeb({
   query,
   fetchImpl = fetch,
+  onBilled,
 }: {
   query: string;
   fetchImpl?: typeof fetch;
+  /** Called for each search Brave bills, which is each successful one. */
+  onBilled?: () => void;
 }): Promise<WebSearchOutcome> {
   const token = process.env.BRAVE_SEARCH_API_KEY;
   if (!token) return { error: "Web search is not configured: BRAVE_SEARCH_API_KEY is not set." };
@@ -23,6 +26,7 @@ export async function searchWeb({
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (!response.ok) return { error: `Web search returned ${response.status}` };
+    onBilled?.();
     const data = (await response.json()) as { web?: { results?: BraveResult[] } };
     const results = (data.web?.results ?? [])
       .filter((r): r is BraveResult & { url: string } => !!r.url)

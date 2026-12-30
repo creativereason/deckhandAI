@@ -12,6 +12,14 @@ export interface ScoreJobContext {
   jdText?: string;
 }
 
+/** Lines for what rules a job out, only when the person has said. */
+function ruledOut({ deal_breakers = [], avoid_companies = [] }: NonNullable<AppConfig["preferences"]>): string {
+  return [
+    deal_breakers.length ? `\nDeal-breakers: ${deal_breakers.join(", ")}` : "",
+    avoid_companies.length ? `\nCompanies to avoid: ${avoid_companies.join(", ")}` : "",
+  ].join("");
+}
+
 export function buildScorePrompt(
   job: ScoreJobContext,
   config: AppConfig
@@ -40,7 +48,7 @@ Target titles: ${titles}
 Min salary (FTE): ${minFte}
 Min hourly (contract): ${minHourly}
 Location: ${locationPref}
-Open to contract: ${prefs.open_to_contract ? "yes" : "no"}
+Open to contract: ${prefs.open_to_contract ? "yes" : "no"}${ruledOut(prefs)}
 
 JOB:
 Company: ${job.company}

@@ -1,6 +1,9 @@
 // One Messages API request with Anthropic's web search server tool: Claude runs the searches on
 // Anthropic's side and answers in text. Raw fetch, like lib/model.ts, so there is no SDK to add.
+// Each request's usage is reported through `onUsage`.
 // Search errors come back as HTTP 200 with an error object in the tool result, not as a throw.
+
+import { anthropicUsage, type TokenUsage } from "@/lib/usage";
 
 export const ANTHROPIC_MESSAGES_URL = "https://api.anthropic.com/v1/messages";
 /** Searches Claude may run for one query. Anthropic bills each search ($10 per 1,000). */
@@ -61,6 +64,8 @@ interface SearchRequest {
   /** Keeps every search on these sites, for a company's careers page. */
   allowedDomains?: string[];
   fetchImpl?: typeof fetch;
+  /** Called after each request, since each is billed on its own. */
+  onUsage?: (usage: TokenUsage) => void;
 }
 
 function searchTool(req: SearchRequest) {
@@ -97,6 +102,7 @@ export async function searchWithAnthropic(req: SearchRequest): Promise<WebSearch
   for (let turn = 0; turn <= MAX_RESUMES; turn++) {
     const res = await postMessages(req, messages, container);
     addUsage(answer, res);
+    req.onUsage?.(anthropicUsage(res.usage));
     blocks.push(...(res.content ?? []));
     container = res.container?.id ?? container;
     if (res.stop_reason !== "pause_turn") break;

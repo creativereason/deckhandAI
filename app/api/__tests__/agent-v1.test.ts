@@ -163,11 +163,89 @@ describe("POST /api/agent/v1/jobs (add to pending)", () => {
     expect(jobs.rows.size).toBe(1);
   });
 
-  it("rejects a duplicate company and role even with a different URL", async () => {
-    seed({ passed: [prospect("Designer")] as never });
+  it("rejects a tidied company and role match when a link is missing", async () => {
+    seed({ passed: [prospect("Sr. Designer")] as never });
     const auth = await agentWith("Muse", ["jobs:add_pending"]);
 
-    expect((await jobsRoute.POST(req("POST", auth, { ...job, url: "https://example.com/other" }), none)).status).toBe(409);
+    const response = await jobsRoute.POST(req("POST", auth, { ...job, company: "Acme, Inc.", role: "Senior Designer" }), none);
+
+    expect(response.status).toBe(409);
+  });
+
+  it("rejects a duplicate company and role even with a different URL, and says how to add it anyway", async () => {
+    seed({ passed: [prospect("Designer", { url: "https://example.com/old", notes: "private" })] as never });
+    const auth = await agentWith("Muse", ["jobs:add_pending"]);
+
+    const response = await jobsRoute.POST(req("POST", auth, job), none);
+    const body = await response.json();
+
+    expect(response.status).toBe(409);
+    expect(body.existing).toEqual({ id: idOf("Designer"), section: "passed", deleted: false });
+    expect(body.possibleDuplicate).toEqual({ id: idOf("Designer"), section: "passed", archived: false, company: "Acme", role: "Designer", url: "https://example.com/old" });
+    expect(body.error).toContain("differentOpening");
+    expect(jobs.rows.size).toBe(1);
+  });
+
+  it("adds it when differentOpening is true, and does not save the flag", async () => {
+    seed({ passed: [prospect("Designer", { url: "https://example.com/old" })] as never });
+    const auth = await agentWith("Muse", ["jobs:add_pending"]);
+
+    const response = await jobsRoute.POST(req("POST", auth, { ...job, differentOpening: true }), none);
+    const body = await response.json();
+
+    expect(response.status).toBe(201);
+    expect(body.possibleDuplicate).toMatchObject({ url: "https://example.com/old" });
+    expect(body.job.differentOpening).toBeUndefined();
+    expect(JSON.stringify([...jobs.rows.values()])).not.toContain("differentOpening");
+  });
+
+  it("does not let differentOpening override the same link", async () => {
+    seed({ prospect: [prospect("Designer", { url: "https://example.com/1" })] as never });
+    const auth = await agentWith("Muse", ["jobs:add_pending"]);
+
+    const response = await jobsRoute.POST(req("POST", auth, { ...job, differentOpening: true }), none);
+
+    expect(response.status).toBe(409);
+    expect(jobs.rows.size).toBe(1);
+  });
+
+  it("still adds a word-order match and reports it", async () => {
+    seed({ passed: [prospect("Design Director", { url: "https://example.com/old" })] as never });
+    const auth = await agentWith("Muse", ["jobs:add_pending"]);
+
+    const response = await jobsRoute.POST(req("POST", auth, { ...job, role: "Director of Design" }), none);
+
+    expect(response.status).toBe(201);
+    expect((await response.json()).possibleDuplicate).toMatchObject({ role: "Design Director" });
+  });
+
+  it("measures a link's length after its tracking codes are removed", async () => {
+    const auth = await agentWith("Muse", ["jobs:add_pending"]);
+    const long = `https://example.com/1?utm_content=${"a".repeat(3000)}`;
+
+    const response = await jobsRoute.POST(req("POST", auth, { ...job, url: long }), none);
+
+    expect(response.status).toBe(201);
+    expect((await response.json()).job.url).toBe("https://example.com/1");
+  });
+
+  it.each([
+    ["still too long once cleaned", `https://example.com/${"a".repeat(3000)}`],
+    ["over the raw limit", `https://example.com/1?utm_content=${"a".repeat(9000)}`],
+  ])("returns 400 for a link %s", async (_name, url) => {
+    const auth = await agentWith("Muse", ["jobs:add_pending"]);
+
+    expect((await jobsRoute.POST(req("POST", auth, { ...job, url }), none)).status).toBe(400);
+  });
+
+  it("saves the link without tracking codes and refuses the same link with other codes", async () => {
+    const auth = await agentWith("Muse", ["jobs:add_pending"]);
+
+    const first = await jobsRoute.POST(req("POST", auth, { ...job, url: "https://example.com/1?utm_source=a" }), none);
+    const again = await jobsRoute.POST(req("POST", auth, { ...job, role: "Other", url: "https://example.com/1?utm_source=b" }), none);
+
+    expect((await first.json()).job.url).toBe("https://example.com/1");
+    expect(again.status).toBe(409);
   });
 
   it("will not re-add a job that was archived, and says it was", async () => {
@@ -196,6 +274,7 @@ describe("POST /api/agent/v1/jobs (add to pending)", () => {
     ["a status", { status: "offer" }],
     ["a javascript: URL", { url: "javascript:alert(1)" }],
     ["a missing role", { role: undefined }],
+    ["a differentOpening that is not a boolean", { differentOpening: "true" }],
   ])("returns 400 for %s and writes nothing", async (_name, patch) => {
     const auth = await agentWith("Muse", ["jobs:add_pending"]);
 

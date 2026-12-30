@@ -15,6 +15,7 @@ import {
 import { MarkdownContent } from "@/components/MarkdownContent";
 import { LinkifiedText } from "@/components/LinkifiedText";
 import AIGenerationCard from "@/components/AIGenerationCard";
+import ModelRetiredNotice from "@/components/ModelRetiredNotice";
 import AppShell from "@/components/shell/AppShell";
 import { AIInsight, AssistantPanel, PromptChip } from "@/components/ai/ai";
 import { Button } from "@/components/ui/button";
@@ -73,6 +74,7 @@ function InlineEditForm({ job, section, onCancel, onSaved }: EditFormProps) {
   const [summarizerReady, setSummarizerReady] = useState(false);
   const [summarizing, setSummarizing] = useState(false);
   const [summaryHint, setSummaryHint] = useState("");
+  const [summaryFailed, setSummaryFailed] = useState(false);
   const [status, setStatus] = useState((job as AppliedJob).status ?? "applied");
   const [date, setDate] = useState((job as AppliedJob).date ?? "");
   const [fit, setFit] = useState((job as ProspectJob).fit ?? "good");
@@ -88,6 +90,7 @@ function InlineEditForm({ job, section, onCancel, onSaved }: EditFormProps) {
     if (!company || !role) return;
     setSummarizing(true);
     setSummaryHint("");
+    setSummaryFailed(false);
     try {
       const summary = await fetchAiSummary({
         company,
@@ -102,6 +105,7 @@ function InlineEditForm({ job, section, onCancel, onSaved }: EditFormProps) {
       setAiSummary(summary);
     } catch {
       setSummaryHint("Could not generate a summary — check AI settings.");
+      setSummaryFailed(true);
     } finally {
       setSummarizing(false);
     }
@@ -194,6 +198,7 @@ function InlineEditForm({ job, section, onCancel, onSaved }: EditFormProps) {
             <Button type="button" variant="ai" size="sm" onClick={regenerateSummary} disabled={!company || !role} loading={summarizing}>
               {summarizing ? "Generating…" : "Regenerate with AI"}
             </Button>
+            {summaryFailed && <div className="pt-2"><ModelRetiredNotice task="write the summary" onSwitched={regenerateSummary} /></div>}
           </div>
         )}
       </div>

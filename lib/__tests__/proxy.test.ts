@@ -21,7 +21,7 @@ beforeEach(() => {
 
 describe("proxy: browser session", () => {
   // B — Boundary: everything that is not carved out still needs a signed-in session
-  it.each(["/", "/api/jobs", "/api/agents", "/api/config", "/settings/agents", "/job"])("redirects %s to login without a session", async (path) => {
+  it.each(["/", "/api/jobs", "/api/jobs/import", "/api/agents", "/api/config", "/settings/agents", "/job"])("redirects %s to login without a session", async (path) => {
     expect(isLoginRedirect(await visit(path))).toBe(true);
   });
 

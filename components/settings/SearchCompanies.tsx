@@ -1,5 +1,5 @@
 "use client";
-// Settings > Search: the optional companies Find jobs searches by name, each kept on its careers
+// The optional companies Find jobs searches by name, each kept on its careers
 // page when one is given. Adds and removes save to config at once, like the scrape targets.
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -12,15 +12,11 @@ import { ListGroup, ListRow } from "@/components/ui/list-row";
 import { EmptyState } from "@/components/ui/states";
 import { SettingsSection } from "@/components/settings/SettingsSection";
 import type { AiConfig, AppConfig, SearchCompanyConfig } from "@/lib/config";
+import { patchConfig } from "@/lib/config-client";
 import { careersDomain, COMPANIES_PER_RUN } from "@/lib/job-search-queries";
 import type { SearchSource } from "@/lib/search-source";
 
 const BLANK = { company: "", careers_url: "" };
-
-async function putConfig(config: AppConfig): Promise<void> {
-  const res = await fetch("/api/config", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(config) });
-  if (!res.ok) throw new Error(await res.text());
-}
 
 async function trySave(run: () => Promise<void>, done: string): Promise<boolean> {
   try {
@@ -33,7 +29,7 @@ async function trySave(run: () => Promise<void>, done: string): Promise<boolean>
   }
 }
 
-/** The parts of config this page edits. Each change saves at once and shows only if it was saved. */
+/** The parts of config that search settings edit. Each change saves at once and shows only if it was saved. */
 export function useSearchSettings() {
   const [config, setConfig] = useState<(AppConfig & { ai_effective?: AiConfig }) | null>(null);
   const [saving, setSaving] = useState(false);
@@ -43,9 +39,8 @@ export function useSearchSettings() {
   }, []);
   async function update(patch: Partial<AppConfig>, done: string): Promise<boolean> {
     setSaving(true);
-    const updated = { ...config, ...patch };
-    const ok = await trySave(() => putConfig(updated), done);
-    if (ok) setConfig(updated);
+    const ok = await trySave(() => patchConfig(patch), done);
+    if (ok) setConfig((prev) => ({ ...prev, ...patch }));
     setSaving(false);
     return ok;
   }

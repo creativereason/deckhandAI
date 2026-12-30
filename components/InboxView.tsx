@@ -41,7 +41,7 @@ export default function InboxView({ pending, onUpdate, onBackToBoard, board }: {
         <EmptyState
           icon={<Inbox />}
           title="Your inbox is empty"
-          description="New jobs from scrapes and agents show up here for you to approve or dismiss."
+          description="New jobs from searches and bots show up here for you to approve or dismiss."
           action={<Button onClick={onBackToBoard} variant="outline">Back to board</Button>}
         />
       </Card>

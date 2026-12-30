@@ -8,9 +8,13 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Modal, ModalContent } from "@/components/ui/modal";
 import { RadioGroup, RadioItem } from "@/components/ui/radio-group";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import AiKeyForm, { type AiKeyState } from "@/components/settings/AiKeyForm";
 import ResumeImportStep from "@/components/ResumeImportStep";
+import AnswerPasteBox from "@/components/import/AnswerPasteBox";
+import ImportReviewDialog from "@/components/import/ImportReviewDialog";
+import { useAnswers } from "@/components/import/use-answers";
 import SetupChecklist from "@/components/onboarding/SetupChecklist";
 import { FirstSearchChoice } from "@/components/onboarding/FirstSearchChoice";
 import { useCapabilities } from "@/components/use-capabilities";
@@ -22,17 +26,19 @@ import { HOSTED_PROVIDERS, PROVIDERS, presetAi, type ProviderId } from "@/lib/ai
 import { hasProfileContent, normalizeProfile, withoutEmptyRows } from "@/lib/profile-edit";
 import { profileChecklist } from "@/lib/profile-checklist";
 import { mergeImportedProfile, type ResumeImport } from "@/lib/resume-import";
-import { EMPTY_FORM, configFromForm, fillFormFromResume, formFromConfig, type WizardForm } from "@/lib/wizard-form";
+import { EMPTY_FORM, applyImportToForm, configFromForm, enteredConfig, fillFormFromResume, formFromConfig, type WizardForm } from "@/lib/wizard-form";
+import type { Answer } from "@/lib/import-answer";
+import { applyToConfig, applyToProfile, type ImportChanges } from "@/lib/import-apply";
 
 // The AI key comes first because the resume step uses it, and the resume fills in the steps after it.
 const STEP = { ai: 1, resume: 2, contact: 3, location: 4, targets: 5, profile: 6, work: 7, done: 8 } as const;
 const TOTAL_STEPS = 8;
 const NO_KEY: AiKeyState = { configured: false, source: null, storable: false };
 
-const TITLES = ["Welcome to deckhandAI", "Your resume", "Contact details", "Location", "Target jobs", "Your profile", "Work history", "Check your setup"];
+const TITLES = ["Welcome to deckhandAI", "Bring in what you already have", "Contact details", "Location", "Target jobs", "Your profile", "Work history", "Check your setup"];
 const DESCRIPTIONS = [
   "Setup takes a few minutes. Start by connecting an AI model. Deckhand uses your own key to read your resume, write cover letters and score jobs. You can skip this and add it later.",
-  "Deckhand reads it to fill in the next steps: your contact details, location, target titles and work history. You check everything before it's saved.",
+  "Use a resume, other AI tools, or both.",
   "Used on your cover letters and resumes.",
   "Fit scores use this to judge remote, hybrid and local roles.",
   "Every job in your Inbox gets a fit score against these titles, your pay floor and your location.",
@@ -72,6 +78,12 @@ export default function OnboardingWizard({ onComplete, onCancel }: Props) {
   const [profile, setProfile] = useState<Profile>({});
   const updateProfile = (patch: Partial<Profile>) => setProfile((p) => ({ ...p, ...patch }));
 
+  // The other way to fill these in: answers pasted from another AI tool. No AI key needed.
+  const answers = useAnswers();
+  const [source, setSource] = useState<"resume" | "tools">("resume");
+  const [reading, setReading] = useState<Answer[] | null>(null);
+  const [broughtIn, setBroughtIn] = useState(false);
+
   useEffect(() => {
     fetch("/api/ai-key", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : NO_KEY))
@@ -98,6 +110,13 @@ export default function OnboardingWizard({ onComplete, onCancel }: Props) {
     setForm((f) => fillFormFromResume(f, result));
   }
 
+  function fillFromAnswers(changes: ImportChanges) {
+    setBroughtIn(true);
+    setSaved((config) => applyToConfig(config, changes));
+    setForm((f) => applyImportToForm(f, changes));
+    setProfile((current) => normalizeProfile(applyToProfile(current, changes)));
+  }
+
   const fullName = `${form.firstName.trim()} ${form.lastName.trim()}`.trim();
   const buildConfig = () => configFromForm(form, saved);
 
@@ -122,8 +141,21 @@ export default function OnboardingWizard({ onComplete, onCancel }: Props) {
   }
 
   const hostedProvider = HOSTED_PROVIDERS.some((p) => p.value === form.provider);
-  const skippable = (step === STEP.ai && !keyState.configured) || (step === STEP.resume && !imported);
+  const onTools = step === STEP.resume && source === "tools" && !broughtIn;
+  const skippable = (step === STEP.ai && !keyState.configured) || (step === STEP.resume && !imported && !broughtIn);
   const wide = step === STEP.profile || step === STEP.work;
+
+  if (reading) {
+    return (
+      <ImportReviewDialog
+        answers={reading}
+        current={{ config: enteredConfig(form, saved), profile }}
+        onBack={() => setReading(null)}
+        onDone={() => setReading(null)}
+        onSaved={fillFromAnswers}
+      />
+    );
+  }
 
   return (
     // A first setup is required, so it can't be dismissed. A setup run again by hand can.
@@ -137,8 +169,9 @@ export default function OnboardingWizard({ onComplete, onCancel }: Props) {
           <>
             {step > 1 && <Button onClick={() => setStep((s) => s - 1)} variant="ghost" className="mr-auto">Back</Button>}
             {step < TOTAL_STEPS
-              ? <Button onClick={() => setStep((s) => s + 1)} disabled={!canAdvance()}>{skippable ? "Skip for now" : "Continue"}</Button>
+              ? <Button onClick={() => setStep((s) => s + 1)} disabled={!canAdvance()} variant={onTools ? "outline" : "default"}>{skippable ? "Skip for now" : "Continue"}</Button>
               : <Button onClick={finish} loading={saving}>Go to tracker</Button>}
+            {onTools && <Button disabled={!answers.filled} onClick={() => setReading(answers.read())}>{answers.readLabel}</Button>}
           </>
         }
       >
@@ -150,7 +183,7 @@ export default function OnboardingWizard({ onComplete, onCancel }: Props) {
           {step === STEP.ai && (
             <>
               {keyState.source !== "env" && !hostedProvider && (
-                <p className="text-sm">You use {providerLabel(form.provider)}, set in Settings → AI Setup.</p>
+                <p className="text-sm">You use {providerLabel(form.provider)}, set in AI &amp; bots &gt; Setup.</p>
               )}
               {keyState.source !== "env" && hostedProvider && (
                 <RadioGroup aria-label="AI provider" value={form.provider} onValueChange={(v) => set("provider", v as ProviderId)}>
@@ -158,12 +191,25 @@ export default function OnboardingWizard({ onComplete, onCancel }: Props) {
                 </RadioGroup>
               )}
               <AiKeyForm ai={buildConfig().ai ?? presetAi(form.provider)} keyState={keyState} onChange={setKeyState} />
-              <p className="text-xs text-muted-foreground">Ollama and custom endpoints are in Settings → AI Setup.</p>
+              <p className="text-xs text-muted-foreground">Ollama and custom endpoints are in AI &amp; bots &gt; Setup.</p>
             </>
           )}
 
           {step === STEP.resume && (
-            <ResumeImportStep aiReady={keyState.configured} result={imported} onImported={fillFromResume} />
+            <Tabs value={source} onValueChange={(v) => setSource(v as "resume" | "tools")}>
+              <TabsList aria-label="Where to bring it in from">
+                <TabsTrigger value="resume">Resume</TabsTrigger>
+                <TabsTrigger value="tools">Other AI tools</TabsTrigger>
+              </TabsList>
+              {/* Kept mounted so a chosen file or pasted resume survives a look at the other tab. */}
+              <TabsContent value="resume" keepMounted className="data-hidden:hidden">
+                <ResumeImportStep aiReady={keyState.configured} result={imported} onImported={fillFromResume} />
+              </TabsContent>
+              <TabsContent value="tools">
+                {broughtIn && <p role="status" className="mb-4 text-sm">Saved what you picked from your other tools.</p>}
+                <AnswerPasteBox answers={answers} />
+              </TabsContent>
+            </Tabs>
           )}
 
           {step === STEP.contact && (
@@ -182,8 +228,8 @@ export default function OnboardingWizard({ onComplete, onCancel }: Props) {
           {step === STEP.location && (
             <>
               <div className="grid gap-4 sm:grid-cols-3">
-                <Field label="City">{(p) => <Input {...p} placeholder="St. Louis" value={form.hubCity} onChange={(e) => set("hubCity", e.target.value)} />}</Field>
-                <Field label="State">{(p) => <Input {...p} placeholder="MO" maxLength={2} value={form.hubState} onChange={(e) => set("hubState", e.target.value)} />}</Field>
+                <Field label="City">{(p) => <Input {...p} placeholder="Austin" value={form.hubCity} onChange={(e) => set("hubCity", e.target.value)} />}</Field>
+                <Field label="State">{(p) => <Input {...p} placeholder="TX" maxLength={2} value={form.hubState} onChange={(e) => set("hubState", e.target.value)} />}</Field>
                 <Field label="ZIP">{(p) => <Input {...p} placeholder="63101" value={form.hubZip} onChange={(e) => set("hubZip", e.target.value)} />}</Field>
               </div>
               <Field label="Hybrid commute radius (miles)">{(p) => <Input {...p} type="number" value={form.hubRadius} onChange={(e) => set("hubRadius", e.target.value)} />}</Field>
@@ -233,7 +279,7 @@ export default function OnboardingWizard({ onComplete, onCancel }: Props) {
           {step === STEP.done && (
             <>
               <SetupChecklist items={profileChecklist(buildConfig(), finalProfile())} />
-              {!keyState.configured && <p className="text-sm">Add an AI key any time in <strong className="font-semibold">Settings → AI Setup</strong>. Cover letters, tailoring and scoring wait for it.</p>}
+              {!keyState.configured && <p className="text-sm">Add an AI key any time in <strong className="font-semibold">AI &amp; bots &gt; Setup</strong>. Cover letters, tailoring and scoring wait for it.</p>}
               {searchOffer
                 ? <FirstSearchChoice offer={searchOffer} checked={runFirstSearch} onChange={setRunFirstSearch} />
                 : <p className="text-sm">Next, Deckhand can look for openings that match your target titles. After you finish, open <strong className="font-semibold">Find jobs</strong> from the menu to run a search or connect your own bot.</p>}

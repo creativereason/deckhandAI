@@ -65,7 +65,7 @@ An AI key is a long password that lets Deckhand use an AI service on your behalf
 | [OpenAI](#openai) | $5 minimum | Only with an extra Brave Search key | People who already have an OpenAI developer account |
 | [Grok (xAI)](#grok-xai) | Prepaid credits | Only with an extra Brave Search key | People who already use xAI |
 
-Not sure? Start with **Gemini** if you don't want to pay yet and are comfortable with the free-tier privacy note above. Choose **Anthropic** if you want Deckhand to find jobs for you. You can switch later in **Settings > AI Setup**.
+Not sure? Start with **Gemini** if you don't want to pay yet and are comfortable with the free-tier privacy note above. Choose **Anthropic** if you want Deckhand to find jobs for you. You can switch later in **AI & bots > Setup**.
 
 ### Google Gemini
 
@@ -105,7 +105,7 @@ You don't need to add a card for the free tier. It limits how much you can use p
 
 You can skip this if you chose Anthropic, which does its own searching, or add it to pay less per search. With Gemini, OpenAI or Grok, Deckhand needs a separate search service to find jobs for you.
 
-[Brave Search](https://brave.com/search/api/) charges $5 per 1,000 searches and includes $5 in free credits each month, so about 1,000 searches a month are free. Anthropic's built-in search costs $10 per 1,000. Both also use some AI tokens to read the results. If you have both keys, choose between them in **Settings > Search**.
+[Brave Search](https://brave.com/search/api/) charges $5 per 1,000 searches and includes $5 in free credits each month, so about 1,000 searches a month are free. Anthropic's built-in search costs $10 per 1,000. Both also use some AI tokens to read the results. If you have both keys, choose between them in **AI & bots > Setup**.
 
 1. Sign up at [Brave Search API](https://brave.com/search/api/) and choose the **Search** plan.
 2. Create an API key and copy it.
@@ -125,13 +125,13 @@ Anyone who has your key can spend your credits. Paste it only into Deckhand's se
 4. **The first screen asks for your AI key.** Pick your provider, paste the key, and choose **Check and save key**. Deckhand tests it, then stores it encrypted.
 5. Upload your resume. Check what Deckhand filled in, then finish setup.
 
-No key yet? Choose **Skip for now** and add it later in **Settings > AI Setup**.
+No key yet? Choose **Skip for now** and add it later in **AI & bots > Setup**.
 
 ### If your key doesn't work
 
 - **"The provider turned this key down":** copy the whole key again, with no spaces, and check that you picked the matching provider. If a Gemini key is brand new, wait a minute.
 - **A message about credit, balance or quota:** add credits on the provider's site. For the Gemini free tier, wait for the limit to reset.
-- **A message that the model isn't found:** choose a current model in **Settings > AI Setup**.
+- **A message that the model isn't found:** choose a current model in **AI & bots > Setup**.
 
 ---
 

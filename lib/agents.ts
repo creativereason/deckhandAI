@@ -35,7 +35,7 @@ export interface AgentStore {
   update(id: string, patch: { scopes?: AgentScope[]; revokedAt?: string; lastUsedAt?: string }): Promise<boolean>;
 }
 
-export type AgentErrorCode = "duplicate_name" | "reserved_name";
+export type AgentErrorCode = "duplicate_name" | "reserved_name" | "database_outdated";
 
 export class AgentError extends Error {
   constructor(readonly code: AgentErrorCode, message: string) {

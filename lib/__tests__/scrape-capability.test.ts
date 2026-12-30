@@ -38,7 +38,7 @@ describe("knownScrapeCapability", () => {
   it("reports serverless on Vercel, with a message that says what still works", () => {
     const capability = knownScrapeCapability({ VERCEL: "1" });
     expect(capability).toEqual({ canScrape: false, reason: "serverless", message: SCRAPE_UNAVAILABLE_MESSAGES.serverless });
-    expect(SCRAPE_UNAVAILABLE_MESSAGES.serverless).toContain("Settings > Agents");
+    expect(SCRAPE_UNAVAILABLE_MESSAGES.serverless).toContain("AI & bots > Bots");
   });
 
   // B — Boundary: the override beats the Vercel check both ways

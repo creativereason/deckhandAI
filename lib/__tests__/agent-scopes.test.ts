@@ -3,9 +3,10 @@ import { AGENT_SCOPES, DEFAULT_AGENT_SCOPES, hasScope, isAgentScope } from "@/li
 
 describe("agent scopes", () => {
   // O — One: the documented set, no more and no less
-  it("offers exactly the seven documented scopes", () => {
+  it("offers exactly the eight documented scopes", () => {
     expect([...AGENT_SCOPES].sort()).toEqual([
       "jobs:add_pending", "jobs:archive", "jobs:check_url", "jobs:edit", "jobs:evaluate", "jobs:read", "jobs:triage",
+      "profile:read_targets",
     ]);
   });
 

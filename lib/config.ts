@@ -26,6 +26,9 @@ export interface PreferencesConfig {
   locations?: LocationsConfig;
   open_to_contract?: boolean;
   hide_passed?: boolean;
+  /** Things that rule a job out. Fit scoring reads both lists. */
+  deal_breakers?: string[];
+  avoid_companies?: string[];
 }
 
 export interface ScrapingConfig {

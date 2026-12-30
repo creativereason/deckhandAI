@@ -21,6 +21,8 @@ interface FetchJobDetailsOptions {
   timeoutMs?: number;
   nowMs?: () => number;
   budgetMs?: number;
+  /** Called for each search Brave bills, which is each successful one. */
+  onBraveSearch?: () => void;
 }
 
 type BraveResult = { title?: string; url?: string; description?: string };
@@ -283,10 +285,12 @@ async function searchBrave({
   query,
   fetchImpl,
   timeoutMs,
+  onBraveSearch,
 }: {
   query: string;
   fetchImpl: typeof fetch;
   timeoutMs: number;
+  onBraveSearch?: () => void;
 }): Promise<BraveResult[]> {
   const token = process.env.BRAVE_SEARCH_API_KEY;
   if (!token) return [];
@@ -296,6 +300,7 @@ async function searchBrave({
     signal: AbortSignal.timeout(timeoutMs),
   });
   if (!response.ok) return [];
+  onBraveSearch?.();
   const data = await response.json() as { web?: { results?: BraveResult[] } };
   return data.web?.results ?? [];
 }
@@ -369,7 +374,7 @@ async function fetchFromBraveAlternate({
   ];
   for (const { query, keep } of attempts) {
     if (remainingMs() <= 0) break;
-    const results = await searchBrave({ query, fetchImpl, timeoutMs: legTimeout() }).catch(() => []);
+    const results = await searchBrave({ query, fetchImpl, timeoutMs: legTimeout(), onBraveSearch: options.onBraveSearch }).catch(() => []);
     const urls = results.filter(keep).map((r) => r.url as string);
     const found = await firstDetailedAlternate({ urls, options, fetchImpl, timeoutMs, remainingMs });
     if (found) return found;
@@ -448,6 +453,7 @@ export async function fetchJobDetails({
   timeoutMs = 10000,
   nowMs = Date.now,
   budgetMs = DEFAULT_BUDGET_MS,
+  onBraveSearch,
 }: FetchJobDetailsOptions): Promise<JobFetchResult> {
   const deadline = nowMs() + budgetMs;
   const remainingMs = () => deadline - nowMs();
@@ -462,7 +468,7 @@ export async function fetchJobDetails({
   if (mdResult) return mdResult;
   if (remainingMs() <= 0) return limitedResult(url);
 
-  const options = { url, company, role };
+  const options = { url, company, role, onBraveSearch };
   const braveResult = await fetchFromBraveAlternate({ options, fetchImpl, timeoutMs: legTimeoutMs(), remainingMs });
   if (braveResult) return braveResult;
   if (remainingMs() <= 0) return limitedResult(url);

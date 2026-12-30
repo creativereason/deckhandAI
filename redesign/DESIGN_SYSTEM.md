@@ -81,6 +81,7 @@ All in `components/ui` unless noted. Primitives come from `@base-ui/react` (alre
 | `Input`, `Textarea`, `Select` | native props; `aria-invalid` | One chrome via `controlClass`. `Select` is native on purpose (OS picker on phones). |
 | `Field` | `label`, `hint`, `error`, `optional`, render-prop child | Wires label, `aria-describedby`, `aria-invalid`, `role=alert` error. Every form field uses it. |
 | `Checkbox` | `label`, checked / indeterminate / disabled / invalid | 20px box, whole row is the hit area. |
+| `Switch` | `label` (required), checked / disabled | Takes effect at once. Use `Checkbox` when a Save button applies the choice. |
 | `RadioGroup` + `RadioItem` | `label`, `description` | Card-style options. |
 | `Badge` | `variant`: neutral, info, success, warning, danger, ai, solid, outline | Legacy `tone-*` names alias to these until Phase 3. |
 | `StatusBadge` | `kind` status or fit, `value` | Icon + word, always. |
@@ -104,7 +105,7 @@ Planned for Phase 2 (added here and in `/styleguide` first): `AppShell` (rail, t
 
 | Screen | Route | Status | Missing UI it needs |
 |---|---|---|---|
-| Today (home) | `/?view=today` | **new** | stat tiles, funnel, "needs you" list, AI briefing card. No activity feed: needs the `job_events` read route (backend, out of scope) |
+| Today (home) | `/?view=today` | **new** | stat tiles, funnel, "Next steps" list, AI briefing card. No activity feed: needs the `job_events` read route (backend, out of scope) |
 | Pipeline board | `/?view=board` | rebuild | JobCard, PipelineColumn, mobile column switcher (one stage at a time <768px) |
 | Jobs list | `/?view=board`, layout List | rebuild | ListRow-based sections with collapsible headers |
 | Inbox triage | `/?view=inbox` | rebuild | triage card, keyboard hint, progress |

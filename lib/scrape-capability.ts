@@ -12,7 +12,7 @@ type ChromiumHost = { chromium: { executablePath(): string } };
 
 export const SCRAPE_UNAVAILABLE_MESSAGES: Record<ScrapeUnavailableReason, string> = {
   serverless:
-    "Scraping needs a browser, and Vercel can't run one. You can still add a job by pasting its link into the assistant, or let a bot add jobs from Settings > Agents.",
+    "Scraping needs a browser, and Vercel can't run one. You can still add a job by pasting its link into the assistant, or let a bot add jobs from AI & bots > Bots.",
   "browser-missing": "Scraping needs Playwright's browser. Run: pnpm exec playwright install chromium",
   disabled: "Scraping is turned off for this install with DECKHAND_SCRAPING=off.",
 };

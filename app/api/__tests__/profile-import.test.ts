@@ -46,7 +46,7 @@ describe("POST /api/profile/import", () => {
     expect(body.profile.experience).toHaveLength(1);
     const [, messages, options] = vi.mocked(fetchGenerate).mock.calls[0];
     expect(messages[1].content).toContain("Ada Lovelace\n\nDesign Director");
-    expect(options).toEqual({ maxTokens: 8192 });
+    expect(options).toEqual({ feature: "resume-import", maxTokens: 8192 });
   });
 
   // M — Many: an uploaded file is read too

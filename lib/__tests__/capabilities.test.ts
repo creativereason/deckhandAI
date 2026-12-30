@@ -9,6 +9,7 @@ vi.mock("@/lib/config-repository", () => ({ readConfig: vi.fn() }));
 const canScrape = async () => ({ canScrape: true as const });
 const openai = async () => "openai";
 const anthropic = async () => "anthropic";
+const model = async () => ({ id: "stored-model", fromEnv: false });
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -19,7 +20,7 @@ describe("appCapabilities", () => {
   // Z — Zero: no Brave key and the GitHub backend
   it("reports no Brave search and no agent API on the GitHub backend", async () => {
     vi.stubEnv("BRAVE_SEARCH_API_KEY", "");
-    expect(await appCapabilities(canScrape, openai)).toEqual({ scraping: { canScrape: true }, braveSearch: false, webSearch: false, agentApi: false });
+    expect(await appCapabilities(canScrape, openai, model)).toEqual({ scraping: { canScrape: true }, braveSearch: false, webSearch: false, agentApi: false, aiModel: "stored-model", aiModelFromEnv: false });
   });
 
   // O — One
@@ -47,12 +48,28 @@ describe("appCapabilities", () => {
     expect((await appCapabilities(canScrape, anthropic)).webSearch).toBe(true);
   });
 
+  // I — Interface: the model id and whether the environment chose it, never a key
+  it("reports the model in use and that the environment set it, without any key", async () => {
+    vi.stubEnv("AI_MODEL", "env-model");
+    vi.mocked(readConfig).mockResolvedValueOnce({ ai: { provider: "openai", model: "stored-model" } });
+    const capabilities = await appCapabilities(canScrape, openai);
+    expect(capabilities).toMatchObject({ aiModel: "env-model", aiModelFromEnv: true });
+    expect(JSON.stringify(capabilities)).not.toMatch(/key/i);
+  });
+
+  // E — Exceptions: the model comes from saved config when the environment does not set it
+  it("reads the model from saved config when AI_MODEL is not set", async () => {
+    vi.stubEnv("AI_MODEL", "");
+    vi.mocked(readConfig).mockResolvedValueOnce({ ai: { provider: "openai", model: "gpt-4o" } });
+    expect(await appCapabilities(canScrape, openai)).toMatchObject({ aiModel: "gpt-4o", aiModelFromEnv: false });
+  });
+
   // E — Exceptions: the provider comes from saved config, and a config that can't be read means the default
   it("reads the provider from config and falls back to Anthropic when config fails", async () => {
     vi.stubEnv("BRAVE_SEARCH_API_KEY", "");
     vi.mocked(readConfig).mockResolvedValueOnce({ ai: { provider: "openai" } });
-    expect((await appCapabilities(canScrape)).webSearch).toBe(false);
+    expect((await appCapabilities(canScrape, undefined, model)).webSearch).toBe(false);
     vi.mocked(readConfig).mockRejectedValueOnce(new Error("no config"));
-    expect((await appCapabilities(canScrape)).webSearch).toBe(true);
+    expect((await appCapabilities(canScrape, undefined, model)).webSearch).toBe(true);
   });
 });

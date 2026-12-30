@@ -16,6 +16,8 @@ function fakeStore(): { store: JobRowStore; load(rows: JobRow[]): void } {
     insert: async (batch) => batch.forEach((r) => rows.set(r.id, r)),
     update: async (batch) => batch.forEach((r) => rows.set(r.id, r)),
     softDelete: async (ids) => ids.forEach((id) => deleted.add(id)),
+    selectForMatching: async () =>
+      [...rows.values()].map(({ id, section, company, role, url }) => ({ id, section, company, role, url: url ?? "", archived: deleted.has(id) })),
     findExisting: async ({ url, company, role }) =>
       [...rows.values()]
         .filter((r) => (url !== "" && r.url === url) || (r.company === company && r.role === role))
@@ -42,6 +44,15 @@ describeJobRepositoryContract("JSON file", () => {
 
 describe("JobRepository soft delete (Supabase rows only)", () => {
   // B — Boundary: removing a job must not let it be re-added by an agent
+  it("lists an archived row for matching and says it is archived", async () => {
+    const { store, load } = fakeStore();
+    load(jobsDataToRows({ applied: [], prospect: [], local: [], staffing: [], passed: [], pending: [{ company: "Acme", role: "A", url: "" }] } as never));
+    const [{ id }] = await store.selectAll();
+    await store.softDelete([id]);
+
+    expect(await createSupabaseRepository(store).listForMatching()).toMatchObject([{ id, archived: true }]);
+  });
+
   it("still finds a job that was archived, and says so", async () => {
     const { store } = fakeStore();
     const repo = createSupabaseRepository(store);

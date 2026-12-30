@@ -20,7 +20,7 @@ export async function generateAiSummary(job: SummaryJobContext): Promise<string>
     const raw = await fetchGenerate(config.ai ?? {}, [
       { role: "system", content: system },
       { role: "user", content: user },
-    ]);
+    ], { feature: "summary" });
     return normalizeAiSummary(raw);
   } catch {
     return "";

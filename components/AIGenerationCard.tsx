@@ -10,6 +10,7 @@ import { Sparkles } from "lucide-react";
 import type { GenerationType } from "@/lib/prompts";
 import type { TailoredResume } from "@/app/api/tailor-resume/route";
 import { resumeFilenameSlug } from "@/lib/resume-format";
+import ModelRetiredNotice from "@/components/ModelRetiredNotice";
 
 async function triggerDownload(url: string, body: Record<string, unknown>, filename: string) {
   const res = await fetch(url, {
@@ -302,7 +303,13 @@ export default function AIGenerationCard({ company, role, url, hasProfile }: Pro
   if (!hasProfile) return null;
 
   const choose = (value: ModalTab) => { setType(value); setOutput(""); setDone(false); setTailored(null); setError(""); };
-  const errorBox = <p role="alert" className="rounded-md bg-destructive-subtle p-3 text-sm font-medium text-destructive-subtle-foreground">{error}</p>;
+  const tailoringNow = type === "tailor-resume";
+  const errorBox = (
+    <div className="flex flex-col gap-3">
+      <p role="alert" className="rounded-md bg-destructive-subtle p-3 text-sm font-medium text-destructive-subtle-foreground">{error}</p>
+      <ModelRetiredNotice task={tailoringNow ? "tailor this resume" : "write this letter"} onSwitched={tailoringNow ? tailorResume : generate} />
+    </div>
+  );
 
   return (
     <Card padding="none" className="gap-0 overflow-hidden">

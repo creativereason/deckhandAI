@@ -195,7 +195,7 @@ export default function TriageView({ pending, onUpdate, onBackToBoard, startAt, 
   if (!current) {
     return (
       <Card padding="none">
-        <EmptyState icon={<Inbox />} title="All caught up" description="New finds from scrapes and agents show up here." action={<Button onClick={onBackToBoard} variant="outline">Back to board</Button>} />
+        <EmptyState icon={<Inbox />} title="All caught up" description="New finds from searches and bots show up here." action={<Button onClick={onBackToBoard} variant="outline">Back to board</Button>} />
       </Card>
     );
   }

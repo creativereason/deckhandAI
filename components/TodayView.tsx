@@ -7,12 +7,12 @@ import { AIInsight, PromptChip } from "@/components/ai/ai";
 import { EmptyState } from "@/components/ui/states";
 import { ListGroup, ListRow } from "@/components/ui/list-row";
 import { useAssistant } from "@/components/shell/assistant-context";
-import { buildFunnel, buildNeedsYou, type NeedsYouItem, type NeedsYouKind } from "@/lib/today";
+import { buildFunnel, buildNextSteps, type NextStep, type NextStepKind } from "@/lib/today";
 import { jobDetailHref } from "@/lib/job-detail";
 import { jobContext, jobContextLabel } from "@/lib/job-context";
 import type { JobsData } from "@/lib/jobs";
 
-const ICONS: Record<NeedsYouKind, React.ReactNode> = {
+const ICONS: Record<NextStepKind, React.ReactNode> = {
   offer: <Gift className="size-4" aria-hidden />,
   interview: <MessagesSquare className="size-4" aria-hidden />,
   "strong-fit": <Target className="size-4" aria-hidden />,
@@ -44,7 +44,7 @@ function Funnel({ jobs }: { jobs: JobsData }) {
 }
 
 /** The stored job behind an item, so the assistant gets its notes and URL and not just a name. */
-function subjectFor(jobs: JobsData, item: NeedsYouItem): { text: string; label: string } | undefined {
+function subjectFor(jobs: JobsData, item: NextStep): { text: string; label: string } | undefined {
   if (!item.job) return undefined;
   const { id, company, role, section } = item.job;
   const found = (jobs[section] ?? []).find((j) => (id ? j.id === id : j.company === company && j.role === role));
@@ -52,11 +52,11 @@ function subjectFor(jobs: JobsData, item: NeedsYouItem): { text: string; label: 
   return { label: jobContextLabel({ company, role }), text: jobContext({ id: f.id, company, role, section, status: f.status, applied: f.date, fit: f.fit, salary: f.salary, url: f.url, aiSummary: f.aiSummary, notes: f.notes, scoreRationale: f.scoreRationale }) };
 }
 
-function NeedsYou({ jobs, items, onInbox }: { jobs: JobsData; items: NeedsYouItem[]; onInbox: () => void }) {
+function NextSteps({ jobs, items, onInbox }: { jobs: JobsData; items: NextStep[]; onInbox: () => void }) {
   const assistant = useAssistant();
   return (
     <Card padding="none">
-      <CardHeader className="p-4"><CardTitle as="h2">Needs you</CardTitle></CardHeader>
+      <CardHeader className="p-4"><CardTitle as="h2">Next steps</CardTitle></CardHeader>
       {items.length === 0 ? (
         <EmptyState compact icon={<Sparkles />} title="You're caught up" description="Nothing is waiting on you. Run a scrape or evaluate a job from the assistant." />
       ) : (
@@ -82,18 +82,18 @@ function NeedsYou({ jobs, items, onInbox }: { jobs: JobsData; items: NeedsYouIte
   );
 }
 
-/** Home: what needs you today, where everything stands, and a one-click way to ask about it. */
+/** Home: your next steps, where everything stands, and a one-click way to ask about it. */
 export default function TodayView({ jobs, onOpenInbox }: { jobs: JobsData; onOpenInbox: () => void }) {
   const assistant = useAssistant();
-  const items = buildNeedsYou(jobs, new Date());
+  const items = buildNextSteps(jobs, new Date());
   return (
     <div className="flex flex-col gap-6">
       <AIInsight label="Deckhand briefing">
-        <p>{items.length === 0 ? "Your board is quiet." : `${items.length} ${items.length === 1 ? "thing needs" : "things need"} you today.`} Ask for a plan and I will read your board and answer.</p>
+        <p>{items.length === 0 ? "Your board is quiet." : `You have ${items.length} next ${items.length === 1 ? "step" : "steps"} today.`} Ask for a plan and I will read your board and answer.</p>
         <div className="mt-3 flex flex-wrap gap-2">{BRIEFING_PROMPTS.map((p) => <PromptChip key={p} onClick={() => assistant.ask(p, { send: true })}>{p}</PromptChip>)}</div>
       </AIInsight>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <NeedsYou jobs={jobs} items={items} onInbox={onOpenInbox} />
+        <NextSteps jobs={jobs} items={items} onInbox={onOpenInbox} />
         <Funnel jobs={jobs} />
       </div>
     </div>

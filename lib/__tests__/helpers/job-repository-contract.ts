@@ -147,6 +147,20 @@ export function describeJobRepositoryContract(name: string, make: () => Contract
       expect(await repo.findExisting({ url: "", company: "Other", role: "Other" })).toBeUndefined();
     });
 
+    // M — Many: what duplicate checking compares against
+    it("lists every job's names and link for matching, and nothing else", async () => {
+      const { repo, seed } = make();
+      await seed({ prospect: [prospect("A", { url: "https://x.test/1", notes: "secret" })] as never, passed: [prospect("B")] as never });
+
+      const listed = await repo.listForMatching();
+
+      expect(listed.map(({ id: _id, ...rest }) => rest).sort((a, b) => a.role.localeCompare(b.role))).toEqual([
+        { section: "prospect", company: "Acme", role: "A", url: "https://x.test/1", archived: false },
+        { section: "passed", company: "Acme", role: "B", url: "", archived: false },
+      ]);
+      expect(listed.every((j) => j.id)).toBe(true);
+    });
+
     // I — Interface: patch reports what it could not find and still applies the rest
     it("reports unknown patch targets and still updates the others", async () => {
       const { repo, seed } = make();

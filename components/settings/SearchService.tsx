@@ -1,5 +1,5 @@
 "use client";
-// Settings > Search: who runs Find jobs searches. Only an Anthropic key has a choice, since
+// AI & bots > Setup: who runs Find jobs searches. Only an Anthropic key has a choice, since
 // other providers can't search the web from Deckhand and always use Brave.
 import { Code, SettingsSection } from "@/components/settings/SettingsSection";
 import { RadioGroup, RadioItem } from "@/components/ui/radio-group";

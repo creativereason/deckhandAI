@@ -463,3 +463,27 @@ describe("fetchJobDetails", () => {
     });
   });
 });
+
+describe("counting Brave searches", () => {
+  const blocked = (braveStatus: number) => vi.fn(async (input: RequestInfo | URL) =>
+    String(input).includes("api.search.brave.com")
+      ? new Response(JSON.stringify({ web: { results: [] } }), { status: braveStatus })
+      : new Response("", { status: 403 }));
+
+  async function searches(braveStatus: number): Promise<number> {
+    vi.stubEnv("BRAVE_SEARCH_API_KEY", "brave-key");
+    const onBraveSearch = vi.fn();
+    await fetchJobDetails({ url: "https://careers.acme.com/jobs/design-lead", fetchImpl: blocked(braveStatus), onBraveSearch });
+    return onBraveSearch.mock.calls.length;
+  }
+
+  // M — Many: a blocked page tries two queries, and each successful one is billed
+  it("reports every successful search", async () => {
+    expect(await searches(200)).toBe(2);
+  });
+
+  // E — Exceptions: Brave does not bill a failed request
+  it("reports nothing for a failed search", async () => {
+    expect(await searches(429)).toBe(0);
+  });
+});

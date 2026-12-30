@@ -8,6 +8,8 @@ import type { JobFit, PendingJob } from "@/lib/jobs";
 import { normalizeAiSummary } from "@/lib/job-summary";
 import { addJob, readJobs } from "@/lib/jobs-repository";
 import { hasAiKey } from "@/lib/ai-key";
+import { braveSearchCall } from "@/lib/usage";
+import { startUsageRun, type UsageRun } from "@/lib/usage-recorder";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -309,7 +311,8 @@ function withDetails(notes: string, details: string, retrieval: JobFetchResult):
 
 async function evaluateWithAI(
   request: EvaluateRequest,
-  retrieval: JobFetchResult
+  retrieval: JobFetchResult,
+  run: UsageRun
 ): Promise<EvaluationPayload> {
   const config = await readConfig();
   if (!(await hasAiKey()) && config.ai?.provider !== "ollama") {
@@ -319,7 +322,7 @@ async function evaluateWithAI(
   const raw = await fetchGenerate(config.ai ?? {}, [
     { role: "system", content: "You extract job details and score fit. Return only valid JSON." },
     { role: "user", content: buildEvaluationPrompt(request, retrieval) },
-  ]);
+  ], { feature: "evaluate-link", run });
   const parsed = extractJsonObject(raw);
   const notes = request.notes || withDetails(buildTrackerNotes(request, retrieval), textValue(parsed.details), retrieval);
   return {
@@ -373,6 +376,8 @@ export async function POST(req: NextRequest) {
   const body = parsedBody.data;
 
   const encoder = new TextEncoder();
+  // Covers the searches that find the posting and the call that scores it.
+  const run = startUsageRun("evaluate-link");
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       const emit = (event: "status" | "result" | "error", data: unknown) =>
@@ -384,6 +389,7 @@ export async function POST(req: NextRequest) {
           url: body.url,
           company: body.company,
           role: body.role,
+          onBraveSearch: () => run.record(braveSearchCall()),
         });
         if (retrieval.retrieval_limited) {
           emit("status", retrieval.warning ?? "Retrieval was limited.");
@@ -394,11 +400,12 @@ export async function POST(req: NextRequest) {
         }
 
         emit("status", "Scoring fit against your profile...");
-        const evaluation = await evaluateWithAI(body, retrieval);
+        const evaluation = await evaluateWithAI(body, retrieval, run);
         emit("result", evaluation);
       } catch (err) {
         emit("error", err instanceof Error ? err.message : String(err));
       } finally {
+        run.done();
         controller.close();
       }
     },
