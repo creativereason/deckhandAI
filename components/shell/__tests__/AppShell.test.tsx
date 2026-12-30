@@ -4,11 +4,13 @@ import "@testing-library/jest-dom";
 import AppShell from "@/components/shell/AppShell";
 import { JOBS_CHANGED_EVENT, useAssistant } from "@/components/shell/assistant-context";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
+let pathname = "/";
+vi.mock("next/navigation", () => ({ usePathname: () => pathname, useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
 
 const jobsWithPending = (n: number) => ({ ok: true, json: async () => ({ pending: Array.from({ length: n }, () => ({})) }) });
 
-afterEach(() => vi.unstubAllGlobals());
+// The assistant test leaves the panel open in localStorage, which would hide the nav behind its dialog.
+afterEach(() => { vi.unstubAllGlobals(); pathname = "/"; window.localStorage.clear(); });
 
 describe("AppShell inbox badge", () => {
   // O — One: it shows how many jobs are waiting
@@ -88,5 +90,31 @@ describe("AppShell assistant", () => {
     await new Promise((r) => setTimeout(r, 100));
     expect(chatCalls).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Should I pursue this?")).not.toBeInTheDocument();
+  });
+});
+
+const capabilities = (webSearch: boolean, canScrape = false) => ({ scraping: { canScrape }, braveSearch: false, webSearch, agentApi: true });
+
+function stubApi(caps: ReturnType<typeof capabilities> | null) {
+  vi.stubGlobal("fetch", vi.fn(async (url: RequestInfo | URL) => {
+    if (String(url) === "/api/capabilities") return caps ? { ok: true, json: async () => caps } : { ok: false, json: async () => null };
+    return jobsWithPending(0);
+  }));
+}
+
+const findJobsLinks = () => screen.queryAllByRole("link", { name: "Find jobs" });
+
+// Find jobs lives as a tab on the Inbox page, so the rail stays the four places you go.
+describe("AppShell main nav", () => {
+  it("leaves Find jobs out of the rail even when the install can search the web", async () => {
+    stubApi(capabilities(true));
+
+    render(<AppShell><p>page</p></AppShell>);
+
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/capabilities"));
+    await new Promise((r) => setTimeout(r, 0));
+    const rail = screen.getAllByRole("navigation", { name: "Primary" })[0];
+    expect(Array.from(rail.querySelectorAll("a")).map((a) => a.textContent)).toEqual(["Today", "Board", "Inbox", "AI", "Settings"]);
+    expect(findJobsLinks()).toHaveLength(0);
   });
 });

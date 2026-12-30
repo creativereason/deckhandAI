@@ -4,6 +4,7 @@ import { Notice, SettingsLoading, SettingsStack } from "@/components/settings/Se
 import { useSearchSettings } from "@/components/settings/SearchCompanies";
 import { SearchService } from "@/components/settings/SearchService";
 import { useCapabilities } from "@/components/use-capabilities";
+import { FIND_JOBS_HREF } from "@/lib/board-view";
 import { chooseSearchSource } from "@/lib/search-source";
 
 export default function WebSearchSettings() {
@@ -22,7 +23,7 @@ export default function WebSearchSettings() {
         </Notice>
       )}
       {capabilities && source && <SearchService braveSearch={braveSearch} source={source} saving={saving} onChange={(next) => void saveSource(next)} />}
-      <p className="text-sm text-muted-foreground">Run searches and choose target companies in <Link href="/find-jobs" className="font-medium text-foreground underline underline-offset-4">Find jobs</Link>.</p>
+      <p className="text-sm text-muted-foreground">Run searches and choose target companies in <Link href={FIND_JOBS_HREF} className="font-medium text-foreground underline underline-offset-4">Find jobs</Link>.</p>
     </SettingsStack>
   );
 }

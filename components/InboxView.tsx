@@ -3,16 +3,37 @@ import { useEffect, useState } from "react";
 import { Inbox } from "lucide-react";
 import ScrapeReviewQueue from "@/components/ScrapeReviewQueue";
 import TriageView from "@/components/TriageView";
+import FindJobs from "@/components/find-jobs/FindJobs";
+import { useInboxTab } from "@/components/use-board-view";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/states";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import type { InboxTab } from "@/lib/board-view";
 import type { JobsData, PendingJob } from "@/lib/jobs";
 import { inboxModeFromStorage, type InboxMode } from "@/lib/triage";
 
 const MODE_STORAGE_KEY = "inbox-mode";
 
-export default function InboxView({ pending, onUpdate, onBackToBoard, board }: { pending: PendingJob[]; onUpdate: () => void; onBackToBoard: () => void; board?: JobsData }) {
+type InboxProps = { pending: PendingJob[]; onUpdate: () => void; onBackToBoard: () => void; board?: JobsData };
+
+/** The inbox has two tabs: review what is waiting, or go find more. */
+export default function InboxView(props: InboxProps) {
+  const [tab, setTab] = useInboxTab();
+  return (
+    <Tabs value={tab} onValueChange={(value) => setTab(value as InboxTab)}>
+      <TabsList>
+        <TabsTrigger value="review">Review{props.pending.length > 0 ? ` (${props.pending.length})` : ""}</TabsTrigger>
+        <TabsTrigger value="find">Find jobs</TabsTrigger>
+      </TabsList>
+      <TabsContent value="review"><ReviewQueue {...props} onFindJobs={() => setTab("find")} /></TabsContent>
+      <TabsContent value="find"><FindJobs /></TabsContent>
+    </Tabs>
+  );
+}
+
+function ReviewQueue({ pending, onUpdate, onBackToBoard, board, onFindJobs }: InboxProps & { onFindJobs: () => void }) {
   const [mode, setMode] = useState<InboxMode>("triage");
   const [startAt, setStartAt] = useState<PendingJob | undefined>();
 
@@ -42,7 +63,7 @@ export default function InboxView({ pending, onUpdate, onBackToBoard, board }: {
           icon={<Inbox />}
           title="Your inbox is empty"
           description="New jobs from searches and bots show up here for you to approve or dismiss."
-          action={<Button onClick={onBackToBoard} variant="outline">Back to board</Button>}
+          action={<div className="flex flex-wrap justify-center gap-2"><Button onClick={onFindJobs}>Find jobs</Button><Button onClick={onBackToBoard} variant="outline">Back to board</Button></div>}
         />
       </Card>
     );

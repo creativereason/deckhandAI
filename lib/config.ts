@@ -1,3 +1,5 @@
+import type { AiFeatureChoices } from "@/lib/ai-features";
+
 export interface CandidateConfig {
   name?: string;
   email?: string;
@@ -88,6 +90,8 @@ export interface AppConfig {
   preferences?: PreferencesConfig;
   websearch_passes?: Record<string, WebSearchPassConfig[]>;
   search_companies?: SearchCompanyConfig[];
+  /** Who does each kind of AI work. Read it through lib/ai-features.ts. */
+  ai_features?: AiFeatureChoices;
   /** Who runs Find jobs searches when both an Anthropic and a Brave key are set. Anthropic when unset. */
   search_source?: "anthropic" | "brave";
   scraping?: ScrapingConfig;
