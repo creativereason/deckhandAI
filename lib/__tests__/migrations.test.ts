@@ -14,7 +14,7 @@ import {
   type SqlClient,
 } from "@/lib/migrations";
 
-type DbState = { tracked: boolean; hasJobs: boolean; applied: string[] };
+type DbState = { tracked: boolean; hasJobs: boolean; applied: string[]; names?: string[] };
 
 // A fake database that records every statement and answers the few lookups the runner makes.
 function fakeDb(state: DbState, failOn?: string) {
@@ -24,7 +24,7 @@ function fakeDb(state: DbState, failOn?: string) {
       statements.push(params ? `${text} [${params.join(", ")}]` : text);
       if (failOn && text.includes(failOn)) throw new Error("syntax error");
       if (text.includes("to_regclass")) return [{ tracked: state.tracked, has_jobs: state.hasJobs }] as Row[];
-      if (text.includes("select version from")) return state.applied.map((version) => ({ version })) as Row[];
+      if (text.includes("select version, name from")) return state.applied.map((version, i) => ({ version, name: state.names?.[i] })) as Row[];
       return [];
     },
   };
@@ -278,5 +278,14 @@ describe("the migrations folder", () => {
     const list = /scopes <@ array\[([^\]]*)\]/.exec(latest.sql)![1];
 
     expect([...list.matchAll(/'([^']+)'/g)].map((m) => m[1]).sort()).toEqual([...AGENT_SCOPES].sort());
+  });
+});
+
+describe("applyMigrations on a database set up with Supabase's own tools", () => {
+  // B — Boundary: those record when a file was run, not the date in its name
+  it("runs only what is missing when the names match but the dates don't", async () => {
+    const { db, statements } = fakeDb({ tracked: true, hasJobs: true, applied: ["20261113003827"], names: ["init"] });
+    expect(await applyMigrations(db, [first, second])).toEqual({ status: "applied", versions: [second.version] });
+    expect(statements).not.toContain(first.sql);
   });
 });

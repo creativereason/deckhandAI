@@ -24,7 +24,7 @@ export const SCOPE_DESCRIPTIONS: Record<AgentScope, string> = {
   "jobs:add_pending": "Find jobs and add them to your Inbox",
   "jobs:edit": "Edit a job's link, notes, summary and fit",
   "jobs:triage": "Move jobs between sections, including out of your Inbox",
-  "jobs:evaluate": "Score jobs (not available yet)",
+  "jobs:evaluate": "Ask Deckhand to score jobs. Uses your AI key.",
   "jobs:check_url": "Check if a posting is still open (not available yet)",
   "jobs:archive": "Archive jobs, which takes them off your board",
   "profile:read_targets": "Read your target titles, pay floor and location",
@@ -42,8 +42,8 @@ export const SCOPE_LABELS: Record<AgentScope, string> = {
   "profile:read_targets": "Read targets",
 };
 
-// No tool uses these yet, so they aren't offered.
-const RESERVED: readonly AgentScope[] = ["jobs:evaluate", "jobs:check_url"];
+// No tool uses this yet, so it isn't offered.
+const RESERVED: readonly AgentScope[] = ["jobs:check_url"];
 
 /** The permissions to show: the ones that do something, plus any the bot already holds. */
 export function offeredScopes(held: readonly AgentScope[]): AgentScope[] {

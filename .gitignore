@@ -56,7 +56,8 @@ npm-debug.log*
 # Deployment docs
 DEPLOY.md
 scripts/deploy.sh
-.next-redesign/
+# Extra build folders (NEXT_DIST_DIR). Tailwind scans whatever git does not ignore.
+.next-*/
 
 # Playwright output
 test-results/

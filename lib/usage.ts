@@ -6,7 +6,7 @@ export const AI_FEATURES = [
 ] as const;
 export type AiFeature = (typeof AI_FEATURES)[number];
 
-export type SearchService = "anthropic" | "brave";
+export type SearchService = "anthropic" | "openai" | "grok" | "brave";
 
 /** null means the provider didn't say. It is never guessed. */
 export interface TokenUsage {
@@ -78,8 +78,26 @@ export function openAiUsage(usage: unknown): TokenUsage {
   };
 }
 
+/** The Responses API (OpenAI and xAI). The search count comes apart from the token usage. */
+export function responsesUsage(usage: unknown, webSearches: number): TokenUsage {
+  const raw = fields(usage);
+  const details = fields(raw.input_tokens_details);
+  const input = count(raw.input_tokens);
+  return {
+    inputTokens: input,
+    outputTokens: billedOutput({ completion_tokens: raw.output_tokens, total_tokens: raw.total_tokens }, input),
+    cachedInputTokens: count(details.cached_tokens),
+    cacheWriteTokens: count(details.cache_write_tokens),
+    webSearches,
+  };
+}
+
+// Only these providers run searches inside a model request; anything else that reports one is Claude's.
+const searchServiceOf = (provider: string): SearchService =>
+  provider === "openai" || provider === "grok" ? provider : "anthropic";
+
 export function aiCall(provider: string, model: string, usage: TokenUsage): UsageCall {
-  return { ...usage, provider, model, searchService: usage.webSearches > 0 ? "anthropic" : null };
+  return { ...usage, provider, model, searchService: usage.webSearches > 0 ? searchServiceOf(provider) : null };
 }
 
 export function braveSearchCall(): UsageCall {

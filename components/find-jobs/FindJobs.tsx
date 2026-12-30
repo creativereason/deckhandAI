@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import TargetCompanies from "@/components/find-jobs/TargetCompanies";
+import WatchCompanies from "@/components/find-jobs/WatchCompanies";
 import { useCapabilities } from "@/components/use-capabilities";
 import { BotCard } from "@/components/find-jobs/BotCard";
 import { SearchCard } from "@/components/find-jobs/SearchCard";
@@ -29,7 +29,7 @@ export default function FindJobs() {
     <div className="flex flex-col gap-6">
       <p className="text-sm text-muted-foreground">Search for openings that match your target titles, or let a bot you already use do the searching.</p>
       <SearchCard plan={plan} failed={failed} autoRun={firstRun} />
-      <TargetCompanies onSaved={() => setCompaniesVersion((v) => v + 1)} />
+      <WatchCompanies onSaved={() => setCompaniesVersion((v) => v + 1)} />
       <BotCard agentApi={capabilities?.agentApi} titles={plan?.titles ?? []} />
     </div>
   );

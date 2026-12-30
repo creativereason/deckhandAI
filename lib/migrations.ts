@@ -44,7 +44,7 @@ const STATE = `select to_regclass('supabase_migrations.schema_migrations') is no
 const HISTORY_TABLE = `create schema if not exists supabase_migrations;
 create table if not exists supabase_migrations.schema_migrations (version text primary key, statements text[], name text);
 alter table supabase_migrations.schema_migrations add column if not exists name text`;
-const APPLIED = "select version from supabase_migrations.schema_migrations";
+const APPLIED = "select version, name from supabase_migrations.schema_migrations";
 const RECORD = "insert into supabase_migrations.schema_migrations (version, name) values ($1, $2)";
 
 export function parseMigrations(sources: MigrationSource[]): Migration[] {
@@ -88,9 +88,15 @@ export function connectionConfig(url: string): ConnectionConfig {
   };
 }
 
-async function appliedVersions(tx: SqlClient): Promise<Set<string>> {
-  const rows = await tx.query<{ version: string }>(APPLIED);
-  return new Set(rows.map((row) => row.version));
+/**
+ * Tells whether the history already has a migration. Supabase's own tools record the time a file
+ * was run instead of the time in its name, so a matching name counts too.
+ */
+async function historyCheck(tx: SqlClient): Promise<(migration: Migration) => boolean> {
+  const rows = await tx.query<{ version: string; name?: string | null }>(APPLIED);
+  const versions = new Set(rows.map((row) => row.version));
+  const names = new Set(rows.map((row) => row.name));
+  return ({ version, name }) => versions.has(version) || names.has(name);
 }
 
 async function migrateWithin(tx: SqlClient, migrations: Migration[]): Promise<MigrationResult> {
@@ -99,8 +105,8 @@ async function migrateWithin(tx: SqlClient, migrations: Migration[]): Promise<Mi
   // Tables with no history means someone ran the files by hand. They are not safe to run twice.
   if (!state.tracked && state.has_jobs) return { status: "untracked" };
   await tx.query(HISTORY_TABLE);
-  const applied = await appliedVersions(tx);
-  const pending = migrations.filter((migration) => !applied.has(migration.version));
+  const isApplied = await historyCheck(tx);
+  const pending = migrations.filter((migration) => !isApplied(migration));
   for (const migration of pending) {
     await tx.query(migration.sql);
     await tx.query(RECORD, [migration.version, migration.name]);

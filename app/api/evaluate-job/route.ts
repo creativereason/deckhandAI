@@ -8,6 +8,7 @@ import type { JobFit, PendingJob } from "@/lib/jobs";
 import { normalizeAiSummary } from "@/lib/job-summary";
 import { addJob, readJobs } from "@/lib/jobs-repository";
 import { hasAiKey } from "@/lib/ai-key";
+import { refuseIfOff } from "@/lib/ai-feature-gate";
 import { braveSearchCall } from "@/lib/usage";
 import { startUsageRun, type UsageRun } from "@/lib/usage-recorder";
 
@@ -374,6 +375,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: parsedBody.error.flatten() }, { status: 400 });
   }
   const body = parsedBody.data;
+  const refusal = await refuseIfOff("evaluate-link");
+  if (refusal) return refusal;
 
   const encoder = new TextEncoder();
   // Covers the searches that find the posting and the call that scores it.

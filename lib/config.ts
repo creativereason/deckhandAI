@@ -92,8 +92,8 @@ export interface AppConfig {
   search_companies?: SearchCompanyConfig[];
   /** Who does each kind of AI work. Read it through lib/ai-features.ts. */
   ai_features?: AiFeatureChoices;
-  /** Who runs Find jobs searches when both an Anthropic and a Brave key are set. Anthropic when unset. */
-  search_source?: "anthropic" | "brave";
+  /** Who runs Find jobs searches when the AI key can search and a Brave key is set. The AI when unset. */
+  search_source?: "anthropic" | "openai" | "grok" | "brave";
   scraping?: ScrapingConfig;
   ai?: AiConfig;
   export?: ExportStyle;

@@ -4,6 +4,7 @@ import { GET, POST } from "@/app/api/summarize-job/route";
 import { getSession } from "@/lib/auth";
 import { generateAiSummary } from "@/lib/job-summary-server";
 
+vi.mock("@/lib/ai-feature-gate", () => ({ refuseIfOff: vi.fn().mockResolvedValue(null), mayRunByItself: vi.fn().mockResolvedValue(true) }));
 vi.mock("@/lib/auth", () => ({
   getSession: vi.fn(),
 }));
@@ -69,7 +70,7 @@ describe("POST /api/summarize-job", () => {
       company: "Acme",
       role: "Designer",
       notes: "Team of five, reports to VP Design.",
-    }));
+    }), { asked: true });
   });
 });
 

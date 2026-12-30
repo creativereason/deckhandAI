@@ -77,9 +77,9 @@ describe("mergeAnswers", () => {
   });
 
   // B
-  it("skips a job already on the board unless the person asks to add it", () => {
+  it("skips a job that was removed unless the person asks to add it", () => {
     const answers = [answer("ChatGPT", { jobs: [job()] })];
-    const board: BoardMatch[] = [{ match: "same", section: "passed", archived: false, company: "Fernwood Health", role: "Design Director" }];
+    const board: BoardMatch[] = [{ match: "same", section: "passed", archived: true, company: "Fernwood Health", role: "Design Director" }];
     expect(review(answers, {}, {}, board).chosen.jobs).toEqual([]);
     expect(review(answers, {}, { ticks: { j0: true } }, board).chosen.jobs[0]).toMatchObject({ addAnyway: true });
   });
@@ -93,6 +93,106 @@ describe("mergeAnswers", () => {
     const answers = [answer("ChatGPT", { workHistory: [{ company: "Acme", role: "Director" }, { company: "Beta", role: "Lead" }] })];
     const existing = { profile: { experience: [{ company: "Acme Inc.", role: "Director", start: "", end: null, bullets: [] }] } };
     expect(review(answers, existing).chosen.changes.roles.map((r) => r.company)).toEqual(["Beta"]);
+  });
+});
+
+describe("roles the profile already has under a longer name", () => {
+  const saved = (over: object = {}) => ({ company: "Harborline \u2014 Coastal Division", role: "Operations Manager", start: "2021-03", end: "2024-06", bullets: ["Led"], ...over });
+  const roles = (workHistory: object[], experience = [saved()]) => review([answer("ChatGPT", { workHistory })], { profile: { experience } });
+
+  // O
+  it("knows the same title at the same company when only the division differs", () => {
+    const { merged, chosen } = roles([{ company: "Harborline", role: "Operations Manager" }]);
+    expect(merged.knownRoles).toBe(1);
+    expect(chosen.changes.roles).toEqual([]);
+  });
+
+  // M
+  it("leaves a different title at that company unticked when the dates overlap or are missing", () => {
+    const { merged, chosen } = roles([
+      { company: "Harborline (client: Tidewell)", role: "Design Lead", start: "2023", end: "2024" },
+      { company: "Harborline (first stint)", role: "Co-founder" },
+    ]);
+    expect(chosen.changes.roles).toEqual([]);
+    expect(merged.roles[0]).toMatchObject({ possibleOf: "profile", known: { company: "Harborline \u2014 Coastal Division", role: "Operations Manager" } });
+  });
+
+  // B
+  it("offers an earlier job at that company, and one that starts as the saved one ends", () => {
+    const { chosen } = roles([
+      { company: "Harborline", role: "Designer", start: "2015-01", end: "2018-02" },
+      { company: "Harborline", role: "Vice President", start: "2024-06", end: "present" },
+    ]);
+    expect(chosen.changes.roles.map((r) => r.role)).toEqual(["Designer", "Vice President"]);
+  });
+
+  it("keeps a hyphenated company name whole", () => {
+    expect(roles([{ company: "Harborline-Tidewell", role: "Design Lead" }]).chosen.changes.roles).toHaveLength(1);
+  });
+});
+
+describe("lists that already have something saved", () => {
+  const existing = { config: { preferences: { titles: ["Manager Data Platform"] } }, profile: { writing_rules: ["Be brief."] } };
+
+  it("ignores punctuation and word order when comparing titles", () => {
+    expect(review([answer("ChatGPT", { titles: ["Manager, Data Platform", "Manager of Data Platform"] })], existing).merged.lists[0].items).toEqual([]);
+  });
+
+  it("adds only the new items the person ticks", () => {
+    const answers = [answer("ChatGPT", { writingStyle: ["Keep it short.", "No jargon."] })];
+    expect(review(answers, existing).chosen).toMatchObject({ answers: 0, changes: { writingStyle: [] } });
+    expect(review(answers, existing, { ticks: { "writingStyle.1": true } }).chosen).toMatchObject({ answers: 1, changes: { writingStyle: ["No jargon."] } });
+  });
+});
+
+describe("ticking a repeat", () => {
+  const profile = { writing_rules: ["No sports metaphors in cover letters."], experience: [{ company: "Harborline \u2014 Growth", role: "Director", start: "2022", end: null, bullets: [] }] };
+  const config = { preferences: { titles: ["Manager Data Platform"] } };
+  const none = review([], {}).chosen.changes;
+
+  it("never saves a second copy, whatever was ticked", () => {
+    const changes = { ...none, writingStyle: ["No metaphors from sports", "No jargon"], titles: ["Manager, Data"], roles: [{ company: "Harborline", role: "Director", start: "", end: null, bullets: [] }] };
+    expect(applyToProfile(profile, changes)).toEqual({ ...profile, writing_rules: [...profile.writing_rules, "No jargon"] });
+    expect(applyToConfig(config, changes)).toEqual(config);
+  });
+
+  it("shows what a skipped item repeats, and offers only the rest", () => {
+    const { merged } = review([answer("ChatGPT", { writingStyle: ["No metaphors from sports", "No jargon"] })], { profile });
+    expect(merged.lists[0]).toMatchObject({ items: ["No jargon"], covered: [{ item: "No metaphors from sports", by: "No sports metaphors in cover letters." }] });
+  });
+
+  it("ignores a tick on a role that looks saved, until the person says it's a different one", () => {
+    const answers = [answer("ChatGPT", { workHistory: [{ company: "Harborline", role: "Design Lead" }] })];
+    expect(review(answers, { profile }, { ticks: { r0: true } }).chosen.changes.roles).toEqual([]);
+    expect(review(answers, { profile }, { separate: ["r0"] }).chosen.changes.roles).toHaveLength(1);
+  });
+
+  it("keeps two stints with one title, and joins the same stint from two tools", () => {
+    const stint = (start: string, end: string) => ({ company: "Tidewell", role: "Lead", start, end });
+    const answers = [answer("ChatGPT", { workHistory: [stint("2010", "2012"), stint("2016", "2018")] }), answer("Claude", { workHistory: [stint("2016", "2018")] })];
+    expect(review(answers).chosen.changes.roles).toHaveLength(2);
+  });
+
+  it("only offers a tracked job again when it was removed from the board", () => {
+    const at = (archived: boolean): BoardMatch[] => [{ match: "same", section: "passed", archived, company: "Fernwood Health", role: "Design Director" }];
+    const ticked = (archived: boolean) => review([answer("ChatGPT", { jobs: [job()] })], {}, { ticks: { j0: true } }, at(archived)).chosen.jobs;
+    expect(ticked(false)).toEqual([]);
+    expect(ticked(true)[0]).toMatchObject({ addAnyway: true });
+  });
+});
+
+describe("the order of work history", () => {
+  const role = (company: string, start: string) => ({ company, role: "Lead", start, end: null, bullets: [] });
+  const none = review([], {}).chosen.changes;
+  const order = (saved: string[][], added: string[][]) =>
+    applyToProfile({ experience: saved.map(([c, s]) => role(c, s)) }, { ...none, roles: added.map(([c, s]) => role(c, s)) }).experience?.map((e) => e.company);
+
+  it("puts new roles in by start date, newest first, with undated ones last", () => {
+    expect(order([["Now", "2024-06"], ["Old", "2012"]], [["Unknown", ""], ["Oldest", "2003"], ["Middle", "2017-05"]])).toEqual(["Now", "Middle", "Old", "Oldest", "Unknown"]);
+  });
+
+  it("never reorders the roles already saved", () => {
+    expect(order([["Old", "2012"], ["Now", "2024"]], [["Oldest", "2003"]])).toEqual(["Old", "Now", "Oldest"]);
   });
 });
 

@@ -11,6 +11,8 @@ import type { GenerationType } from "@/lib/prompts";
 import type { TailoredResume } from "@/app/api/tailor-resume/route";
 import { resumeFilenameSlug } from "@/lib/resume-format";
 import ModelRetiredNotice from "@/components/ModelRetiredNotice";
+import { allowed, type AiFeatureChoices } from "@/lib/ai-features";
+import { offMessage } from "@/lib/ai-feature-names";
 
 async function triggerDownload(url: string, body: Record<string, unknown>, filename: string) {
   const res = await fetch(url, {
@@ -32,10 +34,12 @@ async function triggerDownload(url: string, body: Record<string, unknown>, filen
 
 type ModalTab = GenerationType | "tailor-resume";
 
+const FEATURE_OF = { "cover-letter": "cover-letter", "tailoring-notes": "tailor-resume", "tailor-resume": "tailor-resume" } as const;
+
 const TYPE_OPTIONS: { value: ModalTab; label: string; description: string }[] = [
   { value: "cover-letter", label: "Cover letter", description: "3–4 paragraph letter ready to send" },
   { value: "tailoring-notes", label: "Tailoring notes", description: "Resume bullets and keyword recommendations" },
-  { value: "tailor-resume", label: "Tailor resume", description: "AI rewrites bullets and title for this role" },
+  { value: "tailor-resume", label: "Tailor resume", description: "AI picks and rewords the bullets that fit this job" },
 ];
 
 function DiffSection({ label, original, tailored, bullets }: { label: string; original: string[]; tailored: string[]; bullets?: boolean }) {
@@ -79,6 +83,7 @@ export default function AIGenerationCard({ company, role, url, hasProfile }: Pro
   const [tailoring, setTailoring] = useState(false);
   const [tailored, setTailored] = useState<TailoredResume | null>(null);
   const [stylePdfEnabled, setStylePdfEnabled] = useState(false);
+  const [aiFeatures, setAiFeatures] = useState<AiFeatureChoices>();
   const [resumeName, setResumeName] = useState<string | undefined>(undefined);
   const [originalProfile, setOriginalProfile] = useState<{
     title?: string;
@@ -105,7 +110,8 @@ export default function AIGenerationCard({ company, role, url, hasProfile }: Pro
   useEffect(() => {
     fetch("/api/config", { cache: "no-store" })
       .then((r) => r.json())
-      .then((d: { export?: { stylePdfEnabled?: boolean }; candidate?: { name?: string } }) => {
+      .then((d: { export?: { stylePdfEnabled?: boolean }; candidate?: { name?: string }; ai_features?: AiFeatureChoices }) => {
+        setAiFeatures(d.ai_features);
         setStylePdfEnabled(!!d.export?.stylePdfEnabled);
         setResumeName((prev) => prev ?? d.candidate?.name);
       })
@@ -304,6 +310,7 @@ export default function AIGenerationCard({ company, role, url, hasProfile }: Pro
 
   const choose = (value: ModalTab) => { setType(value); setOutput(""); setDone(false); setTailored(null); setError(""); };
   const tailoringNow = type === "tailor-resume";
+  const off = !allowed({ ai_features: aiFeatures }, FEATURE_OF[type]);
   const errorBox = (
     <div className="flex flex-col gap-3">
       <p role="alert" className="rounded-md bg-destructive-subtle p-3 text-sm font-medium text-destructive-subtle-foreground">{error}</p>
@@ -322,6 +329,8 @@ export default function AIGenerationCard({ company, role, url, hasProfile }: Pro
         <RadioGroup aria-label="What to generate" value={type} onValueChange={(v) => choose(v as ModalTab)} className="grid gap-3 sm:grid-cols-3">
           {TYPE_OPTIONS.map((opt) => <RadioItem key={opt.value} value={opt.value} label={opt.label} description={opt.description} disabled={streaming} />)}
         </RadioGroup>
+
+        {off && <p role="note" className="rounded-md bg-muted p-3 text-sm text-muted-foreground">{offMessage(FEATURE_OF[type])}</p>}
 
         {type !== "tailor-resume" && (
           <Field label="Angle or emphasis" optional>
@@ -348,7 +357,7 @@ export default function AIGenerationCard({ company, role, url, hasProfile }: Pro
                 {(originalProfile?.profileBullets?.length || tailored.profileBullets?.length) ? <DiffSection label="Profile" original={originalProfile?.profileBullets ?? []} tailored={tailored.profileBullets ?? []} bullets /> : null}
                 {tailored.experience.map((exp) => {
                   const orig = originalProfile?.experience?.find((e) => e.company === exp.company && e.role === exp.role);
-                  return <DiffSection key={`${exp.company}::${exp.role}`} label={`${exp.role} · ${exp.company}`} original={orig?.bullets ?? []} tailored={exp.bullets} bullets />;
+                  return <DiffSection key={`${exp.company}::${exp.role}`} label={`${exp.role} · ${exp.company}${orig?.bullets?.length ? ` · ${exp.bullets.length} of ${orig.bullets.length} bullets` : ""}`} original={orig?.bullets ?? []} tailored={exp.bullets} bullets />;
                 })}
               </div>
             )}
@@ -392,14 +401,14 @@ export default function AIGenerationCard({ company, role, url, hasProfile }: Pro
         <div className="flex gap-2">
           {type === "tailor-resume" ? (
             <>
-              {tailored && !tailoring && <Button onClick={() => { setTailored(null); tailorResume(); }} variant="outline">Re-tailor</Button>}
-              <Button onClick={tailorResume} disabled={!!tailored} loading={tailoring} variant="ai">{tailoring ? "Tailoring…" : tailored ? "Tailored" : "Tailor"}</Button>
+              {tailored && !tailoring && !off && <Button onClick={() => { setTailored(null); tailorResume(); }} variant="outline">Re-tailor</Button>}
+              <Button onClick={tailorResume} disabled={off || !!tailored} loading={tailoring} variant="ai">{tailoring ? "Tailoring…" : tailored ? "Tailored" : "Tailor"}</Button>
             </>
           ) : (
             <>
               {streaming && <Button onClick={stop} variant="ghost">Stop</Button>}
-              {!streaming && hasOutput && <Button onClick={() => { setOutput(""); setDone(false); generate(); }} variant="outline">Regenerate</Button>}
-              <Button onClick={generate} loading={streaming} variant="ai">{streaming ? "Generating…" : hasOutput ? "Generate again" : "Generate"}</Button>
+              {!streaming && hasOutput && !off && <Button onClick={() => { setOutput(""); setDone(false); generate(); }} variant="outline">Regenerate</Button>}
+              <Button onClick={generate} disabled={off} loading={streaming} variant="ai">{streaming ? "Generating…" : hasOutput ? "Generate again" : "Generate"}</Button>
             </>
           )}
         </div>

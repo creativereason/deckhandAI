@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -7,9 +7,10 @@ import { Input } from "@/components/ui/input";
 import { Notice, SaveBar, SettingsLoading, SettingsSection, SettingsStack } from "@/components/settings/SettingsSection";
 import { EducationEditor, HeadlineFields, PortfolioFields, StrengthGroupsEditor, WorkHistoryEditor, WritingRulesEditor } from "@/components/profile/ProfileEditors";
 import ImportDialog from "@/components/import/ImportDialog";
-import { applyToProfile } from "@/lib/import-apply";
+import { applyToProfile, type ImportChanges } from "@/lib/import-apply";
 import type { Profile } from "@/lib/profile";
 import { normalizeProfile } from "@/lib/profile-edit";
+import { useSavedProfile } from "@/lib/use-saved-profile";
 
 async function saveProfile(profile: Profile) {
   const res = await fetch("/api/profile", {
@@ -21,17 +22,9 @@ async function saveProfile(profile: Profile) {
 }
 
 export default function ProfileAiSettings() {
-  const [loading, setLoading] = useState(true);
+  const { profile, setProfile, loading, refresh, markSaved, isEdited } = useSavedProfile(() => toast.error("Failed to load profile"));
   const [saving, setSaving] = useState(false);
-  const [profile, setProfile] = useState<Profile>({});
   const [importing, setImporting] = useState(false);
-
-  useEffect(() => {
-    fetch("/api/profile")
-      .then((r) => r.json())
-      .then((data: Profile) => { setProfile(normalizeProfile(data)); setLoading(false); })
-      .catch(() => { toast.error("Failed to load profile"); setLoading(false); });
-  }, []);
 
   const update = (patch: Partial<Profile>) => setProfile((p) => ({ ...p, ...patch }));
 
@@ -39,12 +32,21 @@ export default function ProfileAiSettings() {
     setSaving(true);
     try {
       await saveProfile(profile);
+      markSaved(profile);
       toast.success("Profile saved");
     } catch (err) {
       toast.error(`Save failed: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setSaving(false);
     }
+  }
+
+  /** Shows the import at once, then what was really saved. Unsaved edits stay on the page. */
+  function showImported(changes: ImportChanges) {
+    const next = normalizeProfile(applyToProfile(profile, changes));
+    if (!isEdited(profile)) markSaved(next);
+    setProfile(next);
+    refresh().catch(() => toast.error("Saved, but the page couldn't refresh. Reload it to see the latest."));
   }
 
   if (loading) return <SettingsLoading />;
@@ -62,7 +64,7 @@ export default function ProfileAiSettings() {
         <ImportDialog
           current={{ profile }}
           onClose={() => setImporting(false)}
-          onSaved={(changes) => setProfile((p) => normalizeProfile(applyToProfile(p, changes)))}
+          onSaved={showImported}
         />
       )}
 

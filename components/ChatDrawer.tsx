@@ -186,6 +186,7 @@ export default function ChatDrawer({ onJobsChanged, onClose, subtitle, request, 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: nextMessages, ...(about ? { jobContext: about.text } : {}) }),
       });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({})) as { error?: string }).error ?? `The chat failed (${res.status}).`);
       if (!res.body) throw new Error("No response body");
 
       const reader = res.body.getReader();

@@ -39,7 +39,7 @@ export async function exportCoverLetter(company: string, role: string, url?: str
   const toastId = toast.loading("Generating cover letter…");
   try {
     const genRes = await fetch("/api/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ company, role, url, type: "cover-letter" }) });
-    if (!genRes.ok) throw new Error("Generation failed");
+    if (!genRes.ok) throw new Error((await genRes.json().catch(() => ({})) as { error?: string }).error ?? "Generation failed");
     if (!genRes.body) throw new Error("No response stream");
     const text = await readAll(genRes.body);
     toast.loading("Exporting…", { id: toastId });

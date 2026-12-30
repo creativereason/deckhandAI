@@ -2,7 +2,9 @@
 // rules (pending-only adds, limited editable fields, no delete, duplicate check) cannot drift
 // between the two doors. Each returns a status and a JSON body; callers decide how to send it.
 import { AgentCheckJobs, AgentCreateJob, AgentEditJob, AgentListQuery, AgentMoveJob, JobId } from "@/lib/agent-job-schemas";
+import { checkClaims } from "@/lib/agent-claim-guard";
 import { agentJobView } from "@/lib/agent-job-response";
+import type { WorkCaller } from "@/lib/agent-work";
 import type { JobRepository } from "@/lib/job-repository";
 import { normalizeForSection } from "@/lib/job-normalize";
 import { SECTIONS } from "@/lib/jobs-mapping";
@@ -62,15 +64,27 @@ function refusal(hit: Match<TrackedJob> | undefined, differentOpening: boolean):
   return { status: 409, body: { error: LOOKS_THE_SAME, existing, possibleDuplicate: matchView(hit.found) } };
 }
 
+/** Counting a repeat is bookkeeping: it never changes the answer. */
+async function countRepeat(caller: WorkCaller | undefined): Promise<void> {
+  try {
+    await caller?.work.recordRefusal(caller.agentId);
+  } catch (error) {
+    console.warn(`Counting a refused add failed: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
 /** Agents add to the inbox (pending) and nowhere else; a human triages from there. */
-export async function addJobOp(repo: JobRepository, input: unknown): Promise<OpResult> {
+export async function addJobOp(repo: JobRepository, input: unknown, caller?: WorkCaller): Promise<OpResult> {
   const body = checkValue(input, AgentCreateJob);
   if (!("value" in body)) return body;
   const { company, role, differentOpening = false, ...rest } = body.value;
   const candidate = { company: company.trim(), role: role.trim(), url: rest.url };
   const hit = bestMatch(candidate, await trackedJobs(repo));
   const refused = refusal(hit, differentOpening);
-  if (refused) return refused;
+  if (refused) {
+    await countRepeat(caller);
+    return refused;
+  }
   const job = normalizeForSection({ ...rest, ...candidate }, "pending");
   const id = await repo.add("pending", job);
   const added = { job: agentJobView({ id: id ?? "", section: "pending", job }) };
@@ -113,18 +127,21 @@ async function urlTakenElsewhere(repo: JobRepository, id: string, url: string) {
 }
 
 /** Only url, notes, summary, score rationale and fit; the schema rejects every other field. */
-export async function editJobOp(repo: JobRepository, rawId: unknown, input: unknown): Promise<OpResult> {
+export async function editJobOp(repo: JobRepository, rawId: unknown, input: unknown, caller?: WorkCaller): Promise<OpResult> {
   const id = JobId.safeParse(rawId);
   if (!id.success) return notFound();
   const edit = checkValue(input, AgentEditJob);
   if (!("value" in edit)) return edit;
   const found = await repo.get({ id: id.data });
   if (!found) return notFound();
+  const claims = caller && (await checkClaims(caller, found, edit.value));
+  if (claims && "refused" in claims) return claims.refused;
   const url = edit.value.url && cleanJobUrl(edit.value.url);
   const taken = url && url !== found.job.url ? await urlTakenElsewhere(repo, id.data, url) : undefined;
   if (taken) return { status: 409, body: { error: "Another job already has this URL", existing: taken } };
   const job = { ...found.job, ...edit.value, ...(url !== undefined && { url }) };
   await repo.save({ id: id.data }, { section: found.section, job });
+  await claims?.finish();
   return ok({ job: agentJobView({ ...found, job }) });
 }
 

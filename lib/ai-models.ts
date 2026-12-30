@@ -1,6 +1,7 @@
 // Which models each hosted provider offers, what they cost and when they shut down.
 // The facts live in ai-models.json (see docs/updating-ai-models.md). Client-safe: data only.
 import catalog from "@/lib/ai-models.json";
+import type { SearchService } from "@/lib/usage";
 
 export interface CatalogModel {
   id: string;
@@ -13,6 +14,8 @@ export interface CatalogModel {
   /** Higher prices for a request whose prompt has at least `from` tokens. */
   longPrompt?: { from: number; input: number; output: number; cacheRead?: number; cacheWrite?: number };
   freeTier?: boolean;
+  /** The provider's own web search works with this model. */
+  webSearch?: boolean;
   note?: string;
   /** Fields this model needs in the request body to work with Deckhand's token limits and tools. */
   request?: Record<string, unknown>;
@@ -46,7 +49,7 @@ export function pricingSourceFor(provider: string): string {
   return PROVIDERS[provider]?.sources[0] ?? "";
 }
 
-export function searchPrice(source: "anthropic" | "brave"): { source: string; per1000: number; monthlyCredit: number } {
+export function searchPrice(source: SearchService): { source: string; per1000: number; monthlyCredit: number; checkedOn?: string } {
   return catalog.search[source];
 }
 
@@ -64,7 +67,7 @@ export function priceLabel(model: CatalogModel): string {
 }
 
 /** What a web search costs, apart from the tokens the AI uses to read the results. */
-export function searchPriceLabel(source: "anthropic" | "brave"): string {
+export function searchPriceLabel(source: SearchService): string {
   const { per1000, monthlyCredit } = catalog.search[source];
   const rate = `$${per1000} per 1,000 web searches`;
   const free = Math.floor((monthlyCredit / per1000) * 1000);

@@ -4,12 +4,14 @@ import { toast } from "sonner";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Code, SaveBar, SettingsLoading, SettingsSection, SettingsStack } from "@/components/settings/SettingsSection";
+import { Code, Notice, SaveBar, SettingsLoading, SettingsSection, SettingsStack } from "@/components/settings/SettingsSection";
 import type { AppConfig, ExportStyle } from "@/lib/config";
+import { CONFIG_LOAD_ERROR, patchConfig } from "@/lib/config-client";
 import { DEFAULT_EXPORT_STYLE } from "@/lib/config";
 
 export default function ExportSettings() {
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [config, setConfig] = useState<AppConfig>({});
 
@@ -25,20 +27,15 @@ export default function ExportSettings() {
 
   useEffect(() => {
     fetch("/api/config", { cache: "no-store" })
-      .then((r) => r.json())
+      .then((r) => { if (!r.ok) throw new Error(CONFIG_LOAD_ERROR); return r.json(); })
       .then((data: AppConfig) => { setConfig(data); setLoading(false); })
-      .catch(() => { toast.error("Failed to load config"); setLoading(false); });
+      .catch(() => { toast.error("Failed to load config"); setLoadError(CONFIG_LOAD_ERROR); setLoading(false); });
   }, []);
 
   async function save() {
     setSaving(true);
     try {
-      const res = await fetch("/api/config", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(config),
-      });
-      if (!res.ok) throw new Error("Save failed");
+      await patchConfig({ export: config.export });
       toast.success("Export settings saved");
     } catch {
       toast.error("Failed to save settings");
@@ -48,6 +45,7 @@ export default function ExportSettings() {
   }
 
   if (loading) return <SettingsLoading />;
+  if (loadError) return <SettingsStack><Notice tone="warning" title="Couldn't load your settings">{loadError}</Notice></SettingsStack>;
 
   const colorField = (key: "accentColor" | "bodyColor" | "metaColor", label: string, placeholder: string, hint?: string) => (
     <Field label={label} hint={hint}>

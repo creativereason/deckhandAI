@@ -8,6 +8,8 @@ import { ListGroup, ListRow } from "@/components/ui/list-row";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { useScorePending } from "@/components/use-score-pending";
+import { ScoreJobButton } from "@/components/ScoreButtons";
+import { useScoreButtons } from "@/components/use-ai-choices";
 import { groupBadgeVariant } from "@/lib/job-badges";
 import { submitReview } from "@/lib/review-client";
 import type { PendingJob, JobFit } from "@/lib/jobs";
@@ -53,6 +55,7 @@ export default function ScrapeReviewQueue({ pending, onUpdate, onOpen }: Props) 
   const [busy, setBusy] = useState<Record<string, boolean>>({});
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
   const batchScoring = useScorePending(pending, onUpdate);
+  const canScore = useScoreButtons();
 
   const visible = pending.filter((j) => !dismissed.has(rowKey(j)));
   if (visible.length === 0) return null;
@@ -120,6 +123,7 @@ export default function ScrapeReviewQueue({ pending, onUpdate, onOpen }: Props) 
               </p>
               {score.scoring && <p role="status" className="text-xs text-muted-foreground">Scoring…</p>}
               {!score.scoring && score.rationale && <p className="text-xs text-ai-subtle-foreground">{score.rationale}</p>}
+              {canScore && !score.scoring && <ScoreJobButton job={j} onUpdate={onUpdate} />}
               <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
                 <FitSelector company={j.company} score={score} onFit={(f) => patchScore(j, { fit: f })} />
                 <ActionButtons company={j.company} loading={loading} onApprove={() => act(j, "approve")} onReject={() => act(j, "reject")} />

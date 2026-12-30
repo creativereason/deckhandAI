@@ -2,8 +2,8 @@
 import { Notice } from "@/components/settings/SettingsSection";
 import { Found, Pick, RowAction, RowText } from "@/components/import/ReviewRows";
 import type { ImportedJob } from "@/lib/import-answer";
-import type { FieldRow, Merged } from "@/lib/import-merge";
-import type { BoardMatch, Entry, Picks, selection } from "@/lib/import-review";
+import type { FieldRow, ListRow, Merged } from "@/lib/import-merge";
+import { isTracked, itemKey, type BoardMatch, type Entry, type Picks, type selection } from "@/lib/import-review";
 import type { JobSection } from "@/lib/jobs";
 import type { ExperienceEntry } from "@/lib/profile";
 
@@ -17,13 +17,10 @@ type Chosen = ReturnType<typeof selection>;
 const tick = (change: Change, id: string) => (checked: boolean) => change((p) => ({ ...p, ticks: { ...p.ticks, [id]: checked } }));
 const sourcesOf = <T,>(entry: Entry<T>) => [...new Set(entry.parts.map((p) => p.source))];
 
-/** In the Inbox already, so there is nothing to add. */
-const inInbox = (match?: BoardMatch) => match?.match === "same" && match.section === "pending" && !match.archived;
-
 function matchText(match: BoardMatch) {
   const place = match.archived ? "removed list" : PLACES[match.section];
-  if (inInbox(match)) return "Already in your Inbox, so it's skipped.";
-  if (match.match === "same") return `Already in your ${place}, so it's skipped. Tick it to add it anyway.`;
+  if (isTracked(match)) return `Already in your ${place}, so it's skipped.`;
+  if (match.match === "same") return "You removed this job before. Tick it to add it again.";
   return `Looks like ${match.role} at ${match.company} in your ${place}. Tick it if it's a different job.`;
 }
 
@@ -41,9 +38,15 @@ function EntryRow<T extends ImportedJob | ExperienceEntry>({ entry, all, change,
   const name = `${entry.chosen.company}, ${entry.chosen.role}`;
   const other = all.find((e) => e.id === entry.possibleOf);
   return (
-    <Found label={name} from={sourcesOf(entry)} checked={entry.ticked && !inInbox(entry.match)} disabled={inInbox(entry.match)} onCheck={tick(change, entry.id)}>
+    <Found label={name} from={sourcesOf(entry)} checked={entry.ticked} disabled={isTracked(entry.match) || !!entry.known} onCheck={tick(change, entry.id)}>
       {children}
       {entry.match && <RowText>{matchText(entry.match)}</RowText>}
+      {entry.known && (
+        <>
+          <RowText>Looks like {entry.known.role} at {entry.known.company}, which you already have, so it&apos;s skipped.</RowText>
+          <RowAction onClick={() => change((p) => ({ ...p, separate: [...p.separate, entry.id] }))}>It&apos;s a different role, add it</RowAction>
+        </>
+      )}
       {other && (
         <>
           <RowText>May be the same as {other.chosen.role} at {other.chosen.company}. Tick it to save both.</RowText>
@@ -84,7 +87,7 @@ const Group = ({ title, children }: { title: string; children: React.ReactNode }
 function NewAnswers({ merged, picks, change }: { merged: Merged; picks: Picks; change: Change }) {
   const rows = [
     ...merged.fields.filter((r) => !r.conflict).map((r) => ({ key: r.key, label: r.label, value: r.options[0].text, from: r.options[0].from })),
-    ...merged.lists.map((r) => ({ key: r.key, label: r.label, value: r.items.join(", "), from: r.from })),
+    ...merged.lists.filter((r) => !r.pickEach && r.items.length).map((r) => ({ key: r.key, label: r.label, value: r.items.join(", "), from: r.from })),
   ];
   if (!rows.length) return null;
   return (
@@ -95,6 +98,31 @@ function NewAnswers({ merged, picks, change }: { merged: Merged; picks: Picks; c
         </Found>
       ))}
     </Group>
+  );
+}
+
+/** New items for a list that already has some, each with its own tick. */
+function ListAdditions({ row, picks, change }: { row: ListRow; picks: Picks; change: Change }) {
+  return (
+    <Group title={`Add to your ${row.label.toLowerCase()}`}>
+      <RowText>You already have some saved. Tick only what&apos;s new.</RowText>
+      {row.items.map((item, i) => (
+        <Found key={item} label={item} from={row.from} checked={picks.ticks[itemKey(row, i)] ?? false} onCheck={tick(change, itemKey(row, i))} />
+      ))}
+    </Group>
+  );
+}
+
+/** Repeats that were left out, and what each one repeats, so a wrong match can be seen. */
+function CoveredItems({ row }: { row: ListRow }) {
+  return (
+    <details className="text-sm">
+      <summary className="font-medium">{row.label}: {row.covered.length} already covered, so skipped</summary>
+      <ul className="flex flex-col gap-2 py-2">
+        {row.covered.map(({ item, by }) => <li key={item}>{item} <RowText>Matches: {by}</RowText></li>)}
+      </ul>
+      <RowText>If one of these is really different, add it by hand in Settings.</RowText>
+    </details>
   );
 }
 
@@ -122,13 +150,13 @@ export default function ImportReview({ merged, chosen, picks, change }: { merged
     <div className="flex flex-col gap-4">
       {merged.fields.filter((r) => r.conflict).map((row) => <ConflictField key={row.key} row={row} picks={picks} change={change} />)}
       <NewAnswers merged={merged} picks={picks} change={change} />
+      {merged.lists.filter((r) => r.pickEach && r.items.length).map((row) => <ListAdditions key={row.key} row={row} picks={picks} change={change} />)}
       {chosen.roles.length > 0 && (
         <Group title="Work history">
           {chosen.roles.map((entry) => (
             <EntryRow key={entry.id} entry={entry} all={chosen.roles} change={change}>
               <RowText>
                 {[entry.chosen.start, entry.chosen.end].filter(Boolean).join(" to ")}
-                {entry.possibleOf === "profile" && " Looks like a role you already have. Tick it to add it."}
               </RowText>
             </EntryRow>
           ))}
@@ -143,6 +171,7 @@ export default function ImportReview({ merged, chosen, picks, change }: { merged
           ))}
         </Group>
       )}
+      {merged.lists.filter((r) => r.covered.length).map((row) => <CoveredItems key={row.key} row={row} />)}
       <Notes merged={merged} chosen={chosen} />
     </div>
   );

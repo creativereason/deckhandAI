@@ -2,7 +2,9 @@
 
 The next phase of onboarding. A new user finishes the setup wizard and has an empty board. This plan adds a "Find jobs" step after the wizard, works out whether this install can scrape, and gives every install at least one way to fill the inbox that doesn't need a browser.
 
-Status: steps 1 and 2 are built. Step 1 is the scrape capability check. Step 2 is `/api/job-search` with Anthropic's search tool and Brave, and a Find jobs tab on the Inbox (`/?view=inbox&tab=find`; the old `/find-jobs` address redirects there) that shows the token cost before a run and offers connecting your own bot over MCP instead. The wizard's last step offers to run a first search when the key can search (Anthropic, or Brave with another provider), with the cost shown and the box unticked. Settings shows a Scraping tab (schedule and scrape targets) only where scraping works, and a Search tab with optional target companies that Find jobs searches on each careers site. The hub location moved to Settings > Profile. The page also covers part of steps 3 and 6. `scripts/job-search.mjs` still has its own copy of the search loop for now. The rest is planned.
+Status: steps 1 and 2 are built. Step 1 is the scrape capability check. Step 2 is `/api/job-search` with Anthropic's search tool and Brave, and a Find jobs tab on the Inbox (`/?view=inbox&tab=find`; the old `/find-jobs` address redirects there) that shows the token cost before a run and offers connecting your own bot over MCP instead. The wizard's last step offers to run a first search when the key can search (Anthropic, or Brave with another provider), with the cost shown and the box unticked. Settings shows a Scraping tab (schedule and scrape targets) only where scraping works, and a Search tab with optional target companies that Find jobs searches on each careers site. The hub location moved to Settings > Profile. The page also covers part of steps 3 and 6. `scripts/job-search.mjs` still has its own copy of the search loop for now.
+
+Step 4 is built in code: OpenAI and Grok search with their own web search (`lib/responses-web-search.ts`, `lib/search-source.ts`), for models marked `"webSearch": true` in `lib/ai-models.json`. Not yet tested with real OpenAI or Grok keys. Step 5 is not planned: Gemini stays on Brave, because Google's search terms don't allow saving links and results the way Find jobs does (https://aistudio.google.com/docs/terms). Section 5 is built as Watch companies (`lib/watch-check.ts`, `lib/company-boards.ts`): Greenhouse, Lever and Ashby boards are read directly, with no AI, when the Inbox opens. The rest is planned.
 
 ## Where things stand
 
@@ -60,7 +62,7 @@ Move the core of `scripts/job-search.mjs` into `lib/job-search.ts` so both the s
   | Anthropic | Server tool `web_search_20260318` on the Messages API, which `lib/model.ts` already calls. Models older than Claude 4.6 take `web_search_20250305` | Add the tool to the request and read `web_search_tool_result` blocks |
   | OpenAI | `{"type": "web_search"}` on the Responses API | New Responses call path, since `lib/model.ts` uses Chat Completions |
   | Grok | `{"type": "web_search"}` on xAI's Responses API (`/v1/responses`) | Same Responses path as OpenAI |
-  | Gemini | Google Search grounding (`google_search` tool) on the native `generateContent` API. Forum answers say the OpenAI-compatible endpoint we use doesn't support it | New native call path |
+  | Gemini | Google Search grounding (`google_search` tool) on the native `generateContent` API. Forum answers say the OpenAI-compatible endpoint we use doesn't support it | Not planned. Uses Brave, see Status |
   | Ollama, custom | None | Brave if set, otherwise the step points to bots and pasting links |
 
   Provider searches cost the user API credits on top of tokens, so the step shows that before the first run. DuckDuckGo stays in the script only, because it tends to block datacenter traffic like Vercel's.
@@ -76,9 +78,9 @@ Tests: pass building, provider selection, batching and dedupe with fetch injecte
 - Locally and on other hosts, the existing GitHub Actions and Claude Code `/schedule` docs keep working.
 - The Find jobs step offers "Search every morning" only when the cron route is configured.
 
-## 5. Later: watch companies without scraping
+## 5. Watch companies without scraping (built)
 
-Greenhouse, Lever and Ashby publish job boards as public JSON. A "watch this company" option could poll those with plain `fetch`, which gives much of what scraping does today on Vercel. Separate PR once steps 1 to 3 land.
+Greenhouse, Lever and Ashby publish job boards as public JSON. Watch companies polls those with plain `fetch` (`lib/watch-check.ts`), with no AI and no Playwright. See the README's Find jobs section.
 
 ## Order of work
 
@@ -87,8 +89,8 @@ Each step is its own PR off this branch's plan.
 1. Scrape capability check and `/api/capabilities`, with the scrape UI explaining itself.
 2. `lib/job-search.ts` shared by the script and a new `/api/job-search`, with Anthropic's search tool and Brave as the first two sources.
 3. The Find jobs wizard step and empty-board entry.
-4. OpenAI and Grok search through one Responses API path.
-5. Gemini search through the native API.
+4. OpenAI and Grok search through one Responses API path. Done in code; not yet tested with real keys.
+5. Gemini search through the native API. Dropped: Gemini uses Brave.
 6. Bot setup instructions in the step and in AI & bots > Bots.
 7. Vercel Cron.
 

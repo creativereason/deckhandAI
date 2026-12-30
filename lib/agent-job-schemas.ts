@@ -77,3 +77,13 @@ export const AgentListQuery = z.strictObject({
 });
 
 export const JobId = z.uuid();
+
+const Kind = z.enum(["summary", "score"]);
+
+/** One item on the shared work list. */
+export const AgentWorkItem = z.strictObject({ id: JobId, kind: Kind });
+
+export const AgentWaitingQuery = z.strictObject({
+  kind: Kind.optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});

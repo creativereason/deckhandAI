@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { refuseIfOff } from "@/lib/ai-feature-gate";
 import { readConfig } from "@/lib/config-repository";
 import { jobSearchPlan, JobSearchUnavailableError, runJobSearchStep } from "@/lib/job-search";
 import { MAX_SEARCH_PASSES } from "@/lib/job-search-queries";
@@ -19,6 +20,8 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const body = StepBody.safeParse(await req.json().catch(() => null));
   if (!body.success) return NextResponse.json({ error: "Send the number of the search to run." }, { status: 400 });
+  const refusal = await refuseIfOff("find-jobs");
+  if (refusal) return refusal;
   try {
     return NextResponse.json(await runJobSearchStep(body.data.index));
   } catch (err) {

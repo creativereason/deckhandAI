@@ -115,3 +115,16 @@ describe("loadPriceBook", () => {
     expect(await priceFrom(fetchImpl as unknown as typeof fetch)).toMatchObject({ input: 3, output: 15 });
   });
 });
+
+describe("search prices by provider", () => {
+  const searches = { inputTokens: 0, outputTokens: 0, webSearches: 100 };
+
+  it("prices OpenAI's searches at $10 and Grok's at $5 per 1,000", () => {
+    expect(usd({ ...searches, provider: "openai", model: "gpt-6-luna", searchService: "openai" })).toBeCloseTo(1);
+    expect(usd({ ...searches, provider: "grok", model: "grok-4.3", searchService: "grok" })).toBeCloseTo(0.5);
+  });
+
+  it("shows the date each search price was checked", () => {
+    expect(book.searchPrice("openai")).toEqual({ per1000: 10, monthlyCredit: 0, source: "https://developers.openai.com/api/docs/pricing", checkedOn: "2026-12-30" });
+  });
+});

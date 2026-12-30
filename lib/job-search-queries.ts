@@ -1,6 +1,8 @@
 // The searches "Find jobs" runs. Saved `websearch_passes` win; otherwise they come from the
 // target titles and location the setup wizard collected, so a new install has searches at once.
-// Target companies from Find jobs join them, a few per run, each kept on its careers site.
+// Watched companies from Find jobs join them, a few per run, each kept on its careers site. One
+// whose link names a public job board is checked there for free instead (lib/watch-check.ts).
+import { boardFromUrl } from "@/lib/company-boards";
 import type { AppConfig, PreferencesConfig, SearchCompanyConfig, WebSearchPassConfig } from "@/lib/config";
 
 export type ScrapeGroup = "remote" | "local";
@@ -8,7 +10,7 @@ export type ScrapeGroup = "remote" | "local";
 export interface SearchPass {
   query: string;
   scrapeGroup: ScrapeGroup;
-  /** Set on a target company's search. */
+  /** Set on a watched company's search. */
   company?: string;
   /** The careers site a company search stays on. */
   domain?: string;
@@ -68,7 +70,7 @@ function titleClause(prefs: PreferencesConfig = {}): string {
 
 function companyPass(entry: SearchCompanyConfig, clause: string): SearchPass | undefined {
   const company = typeof entry?.company === "string" ? entry.company.trim() : "";
-  if (!company) return undefined;
+  if (!company || boardFromUrl(entry.careers_url)) return undefined;
   const domain = careersDomain(typeof entry.careers_url === "string" ? entry.careers_url : "");
   return { query: `${clause} at ${company}`, scrapeGroup: "remote", company, ...(domain ? { domain } : {}) };
 }

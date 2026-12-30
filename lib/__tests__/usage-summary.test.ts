@@ -126,13 +126,21 @@ describe("compareModels", () => {
     expect(modelIn(small, "claude-haiku-5-5")?.costUsd).toBeCloseTo(0.012);
   });
 
-  it("keeps Claude's web searches apart, since other providers can't run them", () => {
+  it("keeps web searches apart from the calls every model can run", () => {
     const records = [call(), searched];
     expect(modelIn(records, "claude-sonnet-4-6")).toMatchObject({ costUsd: 3, webSearchCostUsd: 4 });
+    // Past Luna's long-prompt threshold a search answer can't be priced.
     expect(modelIn(records, "gpt-6-luna")?.webSearchCostUsd).toBeNull();
     // 1M prompt tokens is past Luna's long-prompt threshold, so the input rate doubles.
     expect(modelIn(records, "gpt-6-luna")?.costUsd).toBeCloseTo(0.2);
     expect(compareModels(records, book, now)).toMatchObject({ calls: 1, webSearchCalls: 1 });
+  });
+
+  it("prices searched calls at each provider's own search price, and gives Gemini none", () => {
+    const grokSearch = call({ runId: "g", provider: "grok", model: "grok-4.3", searchService: "grok", inputTokens: 100_000, outputTokens: 0, webSearches: 100 });
+    expect(modelIn([grokSearch], "grok-4.3")?.webSearchCostUsd).toBeCloseTo(0.125 + 0.5);
+    expect(modelIn([grokSearch], "gpt-6-luna")?.webSearchCostUsd).toBeCloseTo(0.01 + 1);
+    expect(modelIn([grokSearch], "gemini-3.5-flash-lite")?.webSearchCostUsd).toBeNull();
   });
 
   // E

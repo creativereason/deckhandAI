@@ -8,6 +8,19 @@ import type { AppConfig } from "@/lib/config";
 
 const CONFIG_PATH = "data/config.json";
 
+// What each backend says when no config was ever saved.
+const NEVER_SAVED = /^GitHub read error 404|^Document "config" not found/;
+
+/** The saved config, {} when none was ever saved, null when it can't be read. */
+export async function readSavedConfig(): Promise<AppConfig | null> {
+  try {
+    return JSON.parse(await readDataFile(CONFIG_PATH)) as AppConfig;
+  } catch (err) {
+    return err instanceof Error && NEVER_SAVED.test(err.message) ? {} : null;
+  }
+}
+
+/** Never fails: {} when the config can't be read. Anything that saves must use readSavedConfig. */
 export async function readConfig(): Promise<AppConfig> {
   try {
     const raw = await readDataFile(CONFIG_PATH);

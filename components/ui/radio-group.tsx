@@ -14,7 +14,7 @@ function RadioItem({ label, description, className, ...props }: RadioPrimitive.R
       <RadioPrimitive.Root className="mt-1 flex size-4 shrink-0 items-center justify-center rounded-full border border-input bg-card data-checked:border-primary data-checked:bg-primary" {...props}>
         <RadioPrimitive.Indicator className="size-2 rounded-full bg-primary-foreground" />
       </RadioPrimitive.Root>
-      <span className="flex flex-col"><span className="font-medium">{label}</span>{description && <span className="text-muted-foreground">{description}</span>}</span>
+      <span className="flex flex-col"><span className="font-medium">{label}</span>{description && <span className="text-pretty text-muted-foreground">{description}</span>}</span>
     </label>
   )
 }

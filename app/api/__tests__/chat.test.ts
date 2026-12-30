@@ -4,6 +4,7 @@ import { POST } from "@/app/api/chat/route";
 import { executeTool } from "@/lib/chat-tools";
 
 const usage = { record: vi.fn(), done: vi.fn() };
+vi.mock("@/lib/ai-feature-gate", () => ({ refuseIfOff: vi.fn().mockResolvedValue(null), mayRunByItself: vi.fn().mockResolvedValue(true) }));
 vi.mock("@/lib/usage-recorder", () => ({ startUsageRun: vi.fn(() => usage) }));
 vi.mock("@/lib/config-repository", () => ({ readConfig: vi.fn().mockResolvedValue({}) }));
 vi.mock("@/lib/chat-tools", async (importOriginal) => ({

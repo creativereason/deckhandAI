@@ -26,6 +26,8 @@ Slices in one wave don't depend on each other. Each slice is a branch in its own
 | 3 | 34 company brief, 37 daily search | Wave 2, design 4 |
 | 4 | 35 people to contact, 31 README and product page copy, new screenshots | Wave 3 |
 
+Wave 2 status: slices 33 (AI switches), 36 (OpenAI and Grok search), 38 (watch companies) and the rest of 40 (`score_job`, the shared work list, per-bot numbers and the bot screens) are built. Not yet tried: real OpenAI and Grok keys, and connecting Duet, Muse or Grok. Slices 34 and 37 are not in wave 2; they wait for wave 3.
+
 39 (Storybook and design tokens, in a git stash) is left alone until its owner says to continue it.
 
 The Find jobs work builds on the Inbox tab from `feat/rail-find-jobs` (PR #64 plus one commit that isn't pushed).

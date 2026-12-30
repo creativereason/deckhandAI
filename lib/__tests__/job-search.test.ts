@@ -34,6 +34,8 @@ function deps(overrides: Partial<JobSearchDeps> = {}, config: AppConfig = { pref
     hasKey: async () => true,
     apiKey: async () => "sk-test",
     searchAnthropic: vi.fn().mockResolvedValue(answer([listing("Head of Design")])),
+    searchOpenAi: vi.fn().mockResolvedValue(answer([listing("Design Lead", "https://jobs.example.com/lead?utm_source=openai")])),
+    searchGrok: vi.fn().mockResolvedValue(answer([])),
     searchBrave: vi.fn().mockResolvedValue({ results: [{ title: "Acme", url: "https://acme.com/1", snippet: "" }] }),
     generate: vi.fn().mockResolvedValue(JSON.stringify([listing("Design Director")])),
     today: () => "2026-12-12",
@@ -50,29 +52,38 @@ beforeEach(() => {
 
 describe("searchSource", () => {
   it("searches with the Anthropic key itself", () => {
-    expect(searchSource("anthropic", {})).toBe("anthropic");
+    expect(searchSource({ ai: { provider: "anthropic" } }, {})).toBe("anthropic");
   });
 
   it("needs Brave for any other provider", () => {
-    expect(searchSource("openai", {})).toBeNull();
-    expect(searchSource("openai", { BRAVE_SEARCH_API_KEY: "b" })).toBe("brave");
+    expect(searchSource({ ai: { provider: "openai" } }, {})).toBeNull();
+    expect(searchSource({ ai: { provider: "openai" } }, { BRAVE_SEARCH_API_KEY: "b" })).toBe("brave");
   });
 
   it("keeps Anthropic's search when a Brave key is set but nobody chose Brave", () => {
-    expect(searchSource("anthropic", { BRAVE_SEARCH_API_KEY: "b" })).toBe("anthropic");
+    expect(searchSource({ ai: { provider: "anthropic" } }, { BRAVE_SEARCH_API_KEY: "b" })).toBe("anthropic");
   });
 
   it("uses Brave with an Anthropic key when the person chose it", () => {
-    expect(searchSource("anthropic", { BRAVE_SEARCH_API_KEY: "b" }, "brave")).toBe("brave");
+    expect(searchSource({ ai: { provider: "anthropic" }, search_source: "brave" }, { BRAVE_SEARCH_API_KEY: "b" })).toBe("brave");
   });
 
   it("goes back to Anthropic's search when Brave was chosen but its key is gone", () => {
-    expect(searchSource("anthropic", {}, "brave")).toBe("anthropic");
-    expect(searchSource("anthropic", { BRAVE_SEARCH_API_KEY: "  " }, "brave")).toBe("anthropic");
+    expect(searchSource({ ai: { provider: "anthropic" }, search_source: "brave" }, {})).toBe("anthropic");
+    expect(searchSource({ ai: { provider: "anthropic" }, search_source: "brave" }, { BRAVE_SEARCH_API_KEY: "  " })).toBe("anthropic");
   });
 
   it("ignores a saved Anthropic choice for a provider that can't use it", () => {
-    expect(searchSource("gemini", { BRAVE_SEARCH_API_KEY: "b" }, "anthropic")).toBe("brave");
+    expect(searchSource({ ai: { provider: "gemini" }, search_source: "anthropic" }, { BRAVE_SEARCH_API_KEY: "b" })).toBe("brave");
+  });
+
+  it("searches with an OpenAI or Grok key and a model that can search", () => {
+    expect(searchSource({ ai: { provider: "openai", model: "gpt-6-luna" } }, {})).toBe("openai");
+    expect(searchSource({ ai: { provider: "grok", model: "grok-4.3" } }, {})).toBe("grok");
+  });
+
+  it("doesn't use a provider's search when AI_BASE_URL points elsewhere", () => {
+    expect(searchSource({ ai: { provider: "openai", model: "gpt-6-luna" } }, { AI_BASE_URL: "https://llm.acme.com/v1" })).toBeNull();
   });
 });
 
@@ -102,6 +113,39 @@ describe("jobSearchPlan", () => {
   });
 });
 
+describe("a provider's own search", () => {
+  const openai: AppConfig = { ai: { provider: "openai", model: "gpt-6-luna" }, preferences: { titles: ["X"] } };
+
+  it("searches with OpenAI and saves links without tracking codes", async () => {
+    usage.record.mockClear();
+    const searchOpenAi = vi.fn(async ({ onUsage }: { onUsage?: (u: never) => void }) => {
+      onUsage?.({ inputTokens: 9, outputTokens: 1, cachedInputTokens: 0, cacheWriteTokens: 0, webSearches: 2 } as never);
+      return answer([listing("Design Lead", "https://jobs.example.com/lead?utm_source=openai")]);
+    });
+    const d = deps({ searchOpenAi }, openai);
+
+    expect(await runJobSearchStep(0, d)).toMatchObject({ added: 1, searches: 2, tokens: 1000 });
+    expect(board.pending[0].url).toBe("https://jobs.example.com/lead");
+    expect(d.searchAnthropic).not.toHaveBeenCalled();
+    expect(usage.record).toHaveBeenCalledWith(expect.objectContaining({ provider: "openai", searchService: "openai", webSearches: 2 }));
+  });
+
+  it("searches with Grok for a Grok key", async () => {
+    const d = deps({}, { ai: { provider: "grok", model: "grok-4.3" }, preferences: { titles: ["X"] } });
+
+    await runJobSearchStep(0, d);
+
+    expect(d.searchGrok).toHaveBeenCalledWith(expect.objectContaining({ model: "grok-4.3", apiKey: "sk-test" }));
+  });
+
+  it("says which model to pick when the chosen one can't search", async () => {
+    const config: AppConfig = { ai: { provider: "openai", model: "gpt-4o" }, preferences: { titles: ["X"] } };
+
+    expect(await jobSearchPlan(config, { env: {}, hasKey: async () => true })).toMatchObject({ source: null, pickModel: "GPT-6 Luna" });
+    await expect(runJobSearchStep(0, deps({}, config))).rejects.toThrow("Pick GPT-6 Luna");
+  });
+});
+
 describe("newPendingJobs", () => {
   const pass = { query: "q", scrapeGroup: "local" as const };
 
@@ -118,6 +162,24 @@ describe("newPendingJobs", () => {
     const fresh = await newPendingJobs(found, pass, repo, "2026-12-12");
 
     expect(fresh).toEqual([{ ...listing("New"), scrapeGroup: "local", scrapeDate: "2026-12-12" }]);
+  });
+});
+
+describe("newPendingJobs matching", () => {
+  const pass = { query: "q", scrapeGroup: "remote" as const };
+  const tracked = (role: string, section: "applied" | "passed" = "applied") =>
+    board[section].push({ company: "Acme, Inc.", role, url: "https://board.example.com/1" } as never);
+
+  // B — Boundary: the same opening found somewhere else, even one that was passed on
+  it("leaves out the same company and role under another link", async () => {
+    tracked("Sr. Product Designer", "passed");
+    expect(await newPendingJobs([listing("Senior Product Designer")], pass, repo, "2026-12-12")).toEqual([]);
+  });
+
+  it("adds a role with the same words in another order, with a note", async () => {
+    tracked("Director of Design");
+    const [job] = await newPendingJobs([listing("Design Director")], pass, repo, "2026-12-12");
+    expect(job.notes).toBe("Possible duplicate: Director of Design at Acme, Inc.");
   });
 });
 
@@ -192,7 +254,7 @@ describe("runJobSearchStep", () => {
   });
 
   it("refuses when there is no way to search, nothing to search for, or no such search", async () => {
-    await expect(runJobSearchStep(0, deps({}, { ai: { provider: "openai" }, preferences: { titles: ["X"] } }))).rejects.toThrow(NO_SOURCE_MESSAGE);
+    await expect(runJobSearchStep(0, deps({}, { ai: { provider: "gemini" }, preferences: { titles: ["X"] } }))).rejects.toThrow(NO_SOURCE_MESSAGE);
     await expect(runJobSearchStep(0, deps({}, {}))).rejects.toThrow(NO_SEARCHES_MESSAGE);
     await expect(runJobSearchStep(5, deps())).rejects.toBeInstanceOf(JobSearchUnavailableError);
   });

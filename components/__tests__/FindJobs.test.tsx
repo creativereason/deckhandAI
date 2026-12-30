@@ -177,7 +177,7 @@ describe("FindJobs", () => {
   it("shows the MCP setup with this install's address and the titles", async () => {
     mockApi({ status: 200, body: ANTHROPIC });
     render(<FindJobs />);
-    expect(screen.getByText(`${window.location.origin}/api/mcp`)).toBeInTheDocument();
+    expect(await screen.findByText(`${window.location.origin}/api/mcp`)).toBeInTheDocument();
     expect(screen.getByText(claudeCodeCommand(window.location.origin))).toBeInTheDocument();
     expect(screen.getByText(/if your dialog doesn.t show that section, use Claude Code/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "AI & bots > Bots" })).toHaveAttribute("href", "/ai/bots");

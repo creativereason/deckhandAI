@@ -1,11 +1,16 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchJdText, scoreNewPendingJobs, scorePendingJob } from "@/lib/score";
 import { readConfig } from "@/lib/config-repository";
 import { hasAiKey } from "@/lib/ai-key";
 import { fetchGenerate, missingKeyMessage } from "@/lib/model";
 import type { PendingJob } from "@/lib/jobs";
+import { safeFetchText, UnsafeUrlError } from "@/lib/safe-fetch";
 
 vi.mock("@/lib/config-repository", () => ({ readConfig: vi.fn() }));
+vi.mock("@/lib/safe-fetch", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/safe-fetch")>()),
+  safeFetchText: vi.fn(),
+}));
 vi.mock("@/lib/ai-key", () => ({ hasAiKey: vi.fn() }));
 vi.mock("@/lib/model", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/model")>()),
@@ -13,14 +18,14 @@ vi.mock("@/lib/model", async (importOriginal) => ({
 }));
 
 const job = { company: "Acme", role: "Head of Design" };
+const page = (text: string, status = 200) => ({ ok: status < 300, status, text });
 
 beforeEach(() => {
   vi.mocked(readConfig).mockReset().mockResolvedValue({ ai: { provider: "anthropic" } });
   vi.mocked(hasAiKey).mockReset().mockResolvedValue(true);
   vi.mocked(fetchGenerate).mockReset();
+  vi.mocked(safeFetchText).mockReset();
 });
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe("scorePendingJob", () => {
   // Z — Zero: no key and a hosted provider means no call, with the shared explanation
@@ -58,7 +63,7 @@ describe("scorePendingJob", () => {
 
   // I — Interface: the posting's text goes into the prompt when there is a URL
   it("fetches the posting when the job has a URL", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("<p>Lead the design team</p>")));
+    vi.mocked(safeFetchText).mockResolvedValue(page("<p>Lead the design team</p>"));
     vi.mocked(fetchGenerate).mockResolvedValue('{"fit":"good","rationale":"ok"}');
 
     await scorePendingJob({ ...job, url: "https://acme.example/jobs/1" });
@@ -70,14 +75,16 @@ describe("scorePendingJob", () => {
 
 describe("fetchJdText", () => {
   it("strips markup and scripts", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("<script>x()</script><style>p{}</style><h1>Role</h1>  <p>Details</p>")));
+    vi.mocked(safeFetchText).mockResolvedValue(page("<script>x()</script><style>p{}</style><h1>Role</h1>  <p>Details</p>"));
     expect(await fetchJdText("https://acme.example")).toBe("Role Details");
   });
 
-  it("is empty for a failed page or a network error", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("gone", { status: 404 })));
+  it("is empty for a failed page, a refused address or a network error", async () => {
+    vi.mocked(safeFetchText).mockResolvedValue(page("gone", 404));
     expect(await fetchJdText("https://acme.example")).toBe("");
-    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); }));
+    vi.mocked(safeFetchText).mockRejectedValue(new UnsafeUrlError("That address is not on the public web"));
+    expect(await fetchJdText("http://169.254.169.254/")).toBe("");
+    vi.mocked(safeFetchText).mockRejectedValue(new Error("offline"));
     expect(await fetchJdText("https://acme.example")).toBe("");
   });
 });

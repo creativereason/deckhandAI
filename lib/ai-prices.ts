@@ -127,7 +127,10 @@ function priceBook(overlay: Overlay): PriceBook {
       if (!modelsFor(provider).some((m) => m.id === model)) return null;
       return overlay.get(keyOf(provider, model)) ?? bundled.get(keyOf(provider, model)) ?? null;
     },
-    searchPrice: (service) => ({ ...bundledSearchPrice(service), checkedOn: catalogCheckedOn }),
+    searchPrice: (service) => {
+      const { source, per1000, monthlyCredit, checkedOn = catalogCheckedOn } = bundledSearchPrice(service);
+      return { source, per1000, monthlyCredit, checkedOn };
+    },
   };
 }
 
@@ -180,6 +183,6 @@ export function costOf(call: UsageCall, book: PriceBook): Cost | null {
   const price = book.price(call.provider, call.model);
   const tokens = price && tokenCost(call, price);
   if (!price || tokens === null) return null;
-  const searches = (call.webSearches * book.searchPrice("anthropic").per1000) / 1000;
+  const searches = (call.webSearches * book.searchPrice(call.searchService ?? "anthropic").per1000) / 1000;
   return { usd: tokens + searches, source: price.source, checkedOn: price.checkedOn };
 }

@@ -35,7 +35,8 @@ const exact = ({ company, role, url }: { company: string; role: string; url: str
 function skips(job: ImportJob, match: BoardMatch | undefined, board: Tracked[]): boolean {
   if (!match) return false;
   if (board.some((b) => b.section === "pending" && !b.archived && exact(b) === exact(job))) return true;
-  return match.match === "same" ? !job.addAnyway : !job.confirmed;
+  // On the board now: never twice. One that was removed can be brought back.
+  return match.match === "same" ? !match.archived || !job.addAnyway : !job.confirmed;
 }
 
 async function add({ confirmed: _c, addAnyway: _a, ...job }: ImportJob): Promise<ImportResult["outcome"]> {

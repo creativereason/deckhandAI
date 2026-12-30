@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { addJobOp, listJobsOp } from "@/lib/agent-job-ops";
 import { withAgent } from "@/lib/agent-auth";
+import { agentWorkStore } from "@/lib/agent-work-store";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +11,7 @@ export const GET = withAgent("jobs:read", async (req, { repo }) =>
   send(await listJobsOp(repo, Object.fromEntries(req.nextUrl.searchParams))),
 );
 
-export const POST = withAgent("jobs:add_pending", async (req, { repo }) =>
-  send(await addJobOp(repo, await req.json().catch(() => undefined))),
-);
+export const POST = withAgent("jobs:add_pending", async (req, { agent, repo }) => {
+  const caller = { agentId: agent.id, scopes: agent.scopes, work: agentWorkStore() };
+  return send(await addJobOp(repo, await req.json().catch(() => undefined), caller));
+});

@@ -196,6 +196,10 @@
   body {
     @apply bg-background text-foreground text-sm;
   }
+  /* Browsers and Tailwind leave buttons with the arrow cursor. Anything you can press shows the hand. */
+  :where(button, summary, [role="button"], [role="tab"]):not(:disabled, [aria-disabled="true"], [data-disabled]) {
+    cursor: pointer;
+  }
   /* One focus treatment for everything keyboard-reachable. */
   :where(a, button, input, select, textarea, summary, [role="tab"], [role="radio"], [role="checkbox"], [role="switch"], [tabindex]):focus-visible {
     outline: 2px solid var(--ring);

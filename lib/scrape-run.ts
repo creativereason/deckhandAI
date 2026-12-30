@@ -1,6 +1,7 @@
 import type { PendingJob } from "@/lib/jobs";
 import { jobRepository, readJobs } from "@/lib/jobs-repository";
 import { scoreNewPendingJobs } from "@/lib/score";
+import { mayRunByItself } from "@/lib/ai-feature-gate";
 import {
   buildLocalRegex,
   DEFAULT_SELECTORS,
@@ -142,7 +143,7 @@ export type RunScrapeOptions = {
  */
 export async function saveScrapedJobs(added: PendingJob[]): Promise<void> {
   if (added.length === 0) return;
-  await scoreNewPendingJobs(added);
+  if (await mayRunByItself("score")) await scoreNewPendingJobs(added);
   await jobRepository("scraper").addMany("pending", added as unknown as Record<string, unknown>[]);
 }
 

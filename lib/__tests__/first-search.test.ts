@@ -53,3 +53,11 @@ describe("firstSearchOffer", () => {
     expect(firstSearchOffer(withTitles("openai"), { hasKey: true, braveSearch: false })).toBeNull();
   });
 });
+
+describe("firstSearchOffer with a provider's own search", () => {
+  const config = { ai: { provider: "grok" as const, model: "grok-4.3" }, preferences: { titles: ["VP Design"] } };
+
+  it("offers Grok's search and counts up to three web searches each", () => {
+    expect(firstSearchOffer(config, { hasKey: true, braveSearch: false })).toEqual({ source: "grok", searches: 1, maxWebSearches: 3 });
+  });
+});

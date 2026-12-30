@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AI_FEATURES, aiCall, anthropicUsage, billingProvider, braveSearchCall, openAiUsage, reportsStreamUsage } from "@/lib/usage";
+import { AI_FEATURES, aiCall, anthropicUsage, billingProvider, braveSearchCall, openAiUsage, reportsStreamUsage, responsesUsage } from "@/lib/usage";
 
 const unknown = { inputTokens: null, outputTokens: null, cachedInputTokens: null, cacheWriteTokens: null, webSearches: 0 };
 
@@ -80,5 +80,18 @@ describe("AI_FEATURES", () => {
   it("lists every feature once", () => {
     expect(new Set(AI_FEATURES).size).toBe(AI_FEATURES.length);
     expect(AI_FEATURES).toContain("key-check");
+  });
+});
+
+describe("Responses API usage", () => {
+  // Z
+  it("records unknown tokens when there is no usage", () => {
+    expect(responsesUsage(undefined, 0)).toEqual(unknown);
+  });
+
+  // M
+  it("names the provider whose search ran", () => {
+    expect(aiCall("openai", "m", responsesUsage({}, 2)).searchService).toBe("openai");
+    expect(aiCall("grok", "m", responsesUsage({}, 1)).searchService).toBe("grok");
   });
 });

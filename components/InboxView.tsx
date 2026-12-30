@@ -3,7 +3,10 @@ import { useEffect, useState } from "react";
 import { Inbox } from "lucide-react";
 import ScrapeReviewQueue from "@/components/ScrapeReviewQueue";
 import TriageView from "@/components/TriageView";
+import { ScoreAllButton } from "@/components/ScoreButtons";
+import { useScoreButtons } from "@/components/use-ai-choices";
 import FindJobs from "@/components/find-jobs/FindJobs";
+import WatchAutoCheck from "@/components/find-jobs/WatchAutoCheck";
 import { useInboxTab } from "@/components/use-board-view";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -23,6 +26,7 @@ export default function InboxView(props: InboxProps) {
   const [tab, setTab] = useInboxTab();
   return (
     <Tabs value={tab} onValueChange={(value) => setTab(value as InboxTab)}>
+      <WatchAutoCheck onAdded={props.onUpdate} />
       <TabsList>
         <TabsTrigger value="review">Review{props.pending.length > 0 ? ` (${props.pending.length})` : ""}</TabsTrigger>
         <TabsTrigger value="find">Find jobs</TabsTrigger>
@@ -36,6 +40,7 @@ export default function InboxView(props: InboxProps) {
 function ReviewQueue({ pending, onUpdate, onBackToBoard, board, onFindJobs }: InboxProps & { onFindJobs: () => void }) {
   const [mode, setMode] = useState<InboxMode>("triage");
   const [startAt, setStartAt] = useState<PendingJob | undefined>();
+  const canScore = useScoreButtons();
 
   useEffect(() => {
     try {
@@ -70,7 +75,10 @@ function ReviewQueue({ pending, onUpdate, onBackToBoard, board, onFindJobs }: In
   }
   return (
     <div className="flex flex-col gap-4">
-      <SegmentedControl<InboxMode> label="Inbox mode" value={mode} onChange={choose} options={[{ value: "triage", label: "Triage" }, { value: "list", label: "List" }]} className="self-start" />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SegmentedControl<InboxMode> label="Inbox mode" value={mode} onChange={choose} options={[{ value: "triage", label: "Triage" }, { value: "list", label: "List" }]} className="self-start" />
+        {canScore && <ScoreAllButton pending={pending} onUpdate={onUpdate} />}
+      </div>
       {mode === "triage"
         ? <TriageView key={startAt ? `${startAt.id ?? startAt.company}|${startAt.role}` : "queue"} pending={pending} onUpdate={onUpdate} onBackToBoard={onBackToBoard} startAt={startAt} board={board} />
         : <ScrapeReviewQueue pending={pending} onUpdate={onUpdate} onOpen={(job) => { setStartAt(job); setMode("triage"); }} />}

@@ -7,6 +7,7 @@ import { fetchJdText } from "@/lib/fetch-jd";
 import type { GenerationType, JobContext } from "@/lib/prompts";
 import type { Profile } from "@/lib/profile";
 import { hasAiKey } from "@/lib/ai-key";
+import { refuseIfOff } from "@/lib/ai-feature-gate";
 
 async function readProfile(): Promise<Profile> {
   try {
@@ -33,6 +34,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "company and role are required" }, { status: 400 });
   }
 
+  const feature = type === "tailoring-notes" ? "tailor-resume" : "cover-letter";
+  const refusal = await refuseIfOff(feature);
+  if (refusal) return refusal;
+
   if (!(await hasAiKey()) && !["ollama"].includes(
     (await readConfig()).ai?.provider ?? ""
   )) {
@@ -54,7 +59,7 @@ export async function POST(req: NextRequest) {
   ];
 
   try {
-    const stream = await streamGenerate(config.ai ?? {}, messages, type === "tailoring-notes" ? "tailor-resume" : "cover-letter");
+    const stream = await streamGenerate(config.ai ?? {}, messages, feature);
     return new Response(stream, {
       headers: {
         "Content-Type": "text/plain; charset=utf-8",

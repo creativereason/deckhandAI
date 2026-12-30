@@ -1,6 +1,5 @@
 import PriceSources from "@/components/ai-page/PriceSources";
 import { SettingsSection } from "@/components/settings/SettingsSection";
-import { ListGroup, ListRow } from "@/components/ui/list-row";
 import { catalogCheckedOn, catalogProviders, modelsFor, priceLabel, pricingSourceFor } from "@/lib/ai-models";
 
 const MODELS = catalogProviders.flatMap((provider) => modelsFor(provider));
@@ -10,13 +9,14 @@ const SOURCES = catalogProviders.map((provider) => ({ source: pricingSourceFor(p
 export default function ModelPrices() {
   return (
     <SettingsSection title="Model prices" description="In US dollars. Your provider's bill is the real number.">
-      <ListGroup aria-label="Model prices">
+      <ul aria-label="Model prices" className="grid gap-2 @2xl:grid-cols-2 @5xl:grid-cols-3">
         {MODELS.map((model) => (
-          <ListRow key={model.id} title={model.label}>
-            <p className="text-sm text-muted-foreground">{priceLabel(model)}</p>
-          </ListRow>
+          <li key={model.id} className="flex flex-col gap-1 rounded-md border border-border p-3 text-sm">
+            <span className="font-medium">{model.label}</span>
+            <span className="text-muted-foreground">{priceLabel(model)}</span>
+          </li>
         ))}
-      </ListGroup>
+      </ul>
       <PriceSources sources={SOURCES} />
     </SettingsSection>
   );

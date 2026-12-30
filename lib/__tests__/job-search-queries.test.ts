@@ -171,3 +171,11 @@ describe("careersDomain", () => {
     expect(careersDomain(url)).toBe(domain);
   });
 });
+
+describe("buildSearchPasses with watched boards", () => {
+  // A board Deckhand checks for free is not also paid for.
+  it("leaves out a company whose job board is known", () => {
+    const config: AppConfig = { search_companies: [{ company: "Acme", careers_url: "https://jobs.lever.co/acme" }, { company: "Contoso" }] };
+    expect(buildSearchPasses(config, 0).map((p) => p.company)).toEqual(["Contoso"]);
+  });
+});

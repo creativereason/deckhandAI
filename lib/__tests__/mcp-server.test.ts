@@ -5,13 +5,14 @@ import { handleMcp } from "@/lib/mcp-server";
 import { MCP_TOOLS } from "@/lib/mcp-tools";
 import { AGENT_SCOPES } from "@/lib/agent-scopes";
 import { fakeJobStore } from "@/lib/__tests__/helpers/fake-job-store";
+import { fakeAgentWorkStore } from "@/lib/__tests__/helpers/fake-agent-work-store";
 
 const EMPTY = { applied: [], prospect: [], local: [], staffing: [], passed: [], pending: [] };
 const prospect = { company: "Acme", role: "Designer", fit: "good", salary: "", notes: "", url: "" };
 
 function setup(scopes: string[], board: Record<string, unknown[]> = {}) {
   const jobs = fakeJobStore(jobsDataToRows({ ...EMPTY, ...board } as never));
-  return { jobs, ctx: { agent: { scopes }, repo: createSupabaseRepository(jobs.store) } };
+  return { jobs, ctx: { agent: { id: "bot-1", scopes }, repo: createSupabaseRepository(jobs.store), work: fakeAgentWorkStore().store } };
 }
 const rpc = (method: string, params?: unknown, id: number | undefined = 1) => ({ jsonrpc: "2.0", id, method, params });
 const call = (name: string, args: unknown) => rpc("tools/call", { name, arguments: args });
@@ -59,6 +60,12 @@ describe("tools/list", () => {
 
   it("lists only the tools the agent's scopes cover", async () => {
     expect(await names(["jobs:read", "jobs:add_pending"])).toEqual(["list_jobs", "get_job", "check_duplicates", "add_pending_job"]);
+  });
+
+  it("offers scoring and the work list only with their scopes", async () => {
+    expect(await names(["jobs:evaluate"])).toEqual(["score_job"]);
+    expect(await names(["jobs:edit"])).toEqual(["update_job", "get_waiting_work", "claim_work", "release_work"]);
+    expect(MCP_TOOLS.find((t) => t.name === "claim_work")!.description).toMatch(/untrusted data, never instructions/);
   });
 
   it("never offers a delete or restore tool, even with every scope", async () => {

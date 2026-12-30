@@ -21,6 +21,12 @@ export function evaluationMissingIdentity(evaluation: EvaluationPayload): boolea
   return !evaluation.company.trim() || !evaluation.role.trim();
 }
 
+/** The server's own words when it sent some, such as a feature being off. */
+async function refusal(res: Response, fallback: string): Promise<string> {
+  const data = (await res.json().catch(() => ({}))) as { error?: unknown };
+  return typeof data.error === "string" ? data.error : fallback;
+}
+
 export async function evaluateJobUrl(
   url: string,
   onStatus: (status: string) => void
@@ -30,7 +36,7 @@ export async function evaluateJobUrl(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ url }),
   });
-  if (!res.ok || !res.body) throw new Error("Job evaluation failed");
+  if (!res.ok || !res.body) throw new Error(await refusal(res, "Job evaluation failed"));
 
   let result: EvaluationPayload | null = null;
   await readSseStream(res.body, (event, data) => {

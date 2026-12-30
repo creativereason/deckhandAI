@@ -10,7 +10,7 @@ export interface FirstSearchOffer {
   source: SearchSource;
   /** Requests Deckhand makes, one per query. */
   searches: number;
-  /** The most web searches the run can use. Anthropic bills these; Brave counts them on its plan. */
+  /** The web searches the run can use, as billed. A ceiling except with Grok, which limits rounds. */
   maxWebSearches: number;
 }
 
@@ -20,10 +20,12 @@ const KEYLESS_PROVIDERS = ["ollama", "custom"];
 export function firstSearchOffer(config: AppConfig, opts: { hasKey: boolean; braveSearch: boolean }): FirstSearchOffer | null {
   const provider = config.ai?.provider ?? "anthropic";
   if (!opts.hasKey && !KEYLESS_PROVIDERS.includes(provider)) return null;
-  const source = chooseSearchSource({ provider, braveSearch: opts.braveSearch, preferred: config.search_source });
+  const source = chooseSearchSource({
+    provider, model: config.ai?.model, baseUrl: config.ai?.base_url, braveSearch: opts.braveSearch, preferred: config.search_source,
+  });
   const searches = buildSearchPasses(config).length;
   if (!source || searches === 0) return null;
-  const perQuery = source === "anthropic" ? SEARCHES_PER_QUERY : 1;
+  const perQuery = source === "brave" ? 1 : SEARCHES_PER_QUERY;
   return { source, searches, maxWebSearches: searches * perQuery };
 }
 

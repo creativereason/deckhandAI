@@ -5,6 +5,7 @@ import { readConfig } from "@/lib/config-repository";
 import { ANTHROPIC_TOOLS, OPENAI_TOOLS, executeTool } from "@/lib/chat-tools";
 import { finalReply } from "@/lib/chat-reply";
 import { resolveAiKey } from "@/lib/ai-key";
+import { refuseIfOff } from "@/lib/ai-feature-gate";
 import { aiCall, anthropicUsage, billingProvider, braveSearchCall, openAiUsage, type TokenUsage } from "@/lib/usage";
 import { startUsageRun, type UsageRun } from "@/lib/usage-recorder";
 
@@ -264,6 +265,9 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
   }
+
+  const refusal = await refuseIfOff("chat");
+  if (refusal) return refusal;
 
   const config = await readConfig();
   const ai: ChatAi = { ...(config.ai ?? {}), apiKey: await resolveAiKey(), run: startUsageRun("chat") };

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { refuseIfOff } from "@/lib/ai-feature-gate";
 import { hasAiKey } from "@/lib/ai-key";
 import { readConfig } from "@/lib/config-repository";
 import { fetchGenerate, missingKeyMessage } from "@/lib/model";
@@ -29,6 +30,8 @@ async function resumeTextFrom(req: Request): Promise<string> {
 }
 
 export async function POST(req: Request) {
+  const refusal = await refuseIfOff("resume-import");
+  if (refusal) return refusal;
   const config = await readConfig();
   if (!(await hasAiKey()) && config.ai?.provider !== "ollama") {
     return NextResponse.json({ error: missingKeyMessage }, { status: 400 });

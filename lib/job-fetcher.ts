@@ -1,4 +1,7 @@
+import { isIP } from "node:net";
 import { isPlaywrightFallbackEnabled } from "@/lib/env";
+import { checkedAddress, parseWebUrl, safeFetchText, type SafeFetchDeps } from "@/lib/safe-fetch";
+import { startSafeProxy } from "@/lib/safe-proxy";
 
 export type JobRetrievalMethod = "fetch_only" | "brave_search" | "playwright";
 
@@ -16,7 +19,10 @@ interface FetchJobDetailsOptions {
   url: string;
   company?: string;
   role?: string;
+  /** Only for the fixed Brave Search API. Page requests never use it. */
   fetchImpl?: typeof fetch;
+  /** How page requests reach the network. Defaults to the real, address-checked network. */
+  network?: SafeFetchDeps;
   loadPlaywrightImpl?: () => Promise<PlaywrightModule | null>;
   timeoutMs?: number;
   nowMs?: () => number;
@@ -28,7 +34,7 @@ interface FetchJobDetailsOptions {
 type BraveResult = { title?: string; url?: string; description?: string };
 type PlaywrightModule = {
   chromium: {
-    launch(options: { headless: boolean }): Promise<BrowserLike>;
+    launch(options: { headless: boolean; proxy: { server: string; bypass: string }; args: string[] }): Promise<BrowserLike>;
   };
 };
 type BrowserLike = {
@@ -42,13 +48,15 @@ type PageLike = {
 };
 type FetchPageTextOptions = {
   url: string;
-  fetchImpl: typeof fetch;
+  network?: SafeFetchDeps;
   timeoutMs: number;
 };
 
 const USER_AGENT = "Mozilla/5.0 (compatible; deckhandAI/1.0)";
 // Leaves headroom under the route's `maxDuration = 60` so a killed function doesn't discard completed work.
 const DEFAULT_BUDGET_MS = 45000;
+// Career pages can carry a lot of inline script before their text.
+const MAX_PAGE_BYTES = 3_000_000;
 // Third-party ATS/job-board hosts: used both to filter Brave alternates to
 // fetchable job boards and to exclude hosts with no meaningful employer homepage.
 const FETCHABLE_JOB_HOSTS = [
@@ -158,17 +166,16 @@ function successfulResult(
   };
 }
 
+// Every page request goes through here. A refused address throws UnsafeUrlError, which the callers
+// treat exactly like a network failure, so a refused link reads as an unreadable page.
 async function fetchRaw({
   url,
-  fetchImpl,
+  network,
   timeoutMs,
 }: FetchPageTextOptions): Promise<{ text: string; raw: string }> {
-  const response = await fetchImpl(url, {
-    headers: { "User-Agent": USER_AGENT },
-    signal: AbortSignal.timeout(timeoutMs),
-  });
+  const response = await safeFetchText(url, { headers: { "User-Agent": USER_AGENT }, timeoutMs, maxBytes: MAX_PAGE_BYTES }, network);
   if (!response.ok) return { text: "", raw: "" };
-  const raw = await response.text();
+  const raw = response.text;
   return { text: stripHtml(raw).slice(0, MAX_JOB_TEXT_LENGTH), raw };
 }
 
@@ -186,18 +193,15 @@ function extractMarkdownAlternate(html: string): string | null {
 async function fetchMarkdownAlternate({
   html,
   url,
-  fetchImpl,
+  network,
   timeoutMs,
 }: FetchPageTextOptions & { html: string }): Promise<JobFetchResult | null> {
   const mdUrl = extractMarkdownAlternate(html);
   if (!mdUrl) return null;
   try {
-    const response = await fetchImpl(mdUrl, {
-      headers: { "User-Agent": USER_AGENT },
-      signal: AbortSignal.timeout(timeoutMs),
-    });
+    const response = await safeFetchText(mdUrl, { headers: { "User-Agent": USER_AGENT }, timeoutMs, maxBytes: MAX_PAGE_BYTES }, network);
     if (!response.ok) return null;
-    const mdText = (await response.text()).slice(0, MAX_JOB_TEXT_LENGTH);
+    const mdText = response.text.slice(0, MAX_JOB_TEXT_LENGTH);
     if (!hasRoleDetail(mdText)) return null;
     return successfulResult({ url, sourceUrl: mdUrl, text: mdText, method: "fetch_only" });
   } catch {
@@ -338,7 +342,7 @@ const MAX_ALTERNATES_PER_QUERY = 4;
 async function firstDetailedAlternate({
   urls,
   options,
-  fetchImpl,
+  network,
   timeoutMs,
   remainingMs,
 }: Omit<FetchPageTextOptions, "url"> & {
@@ -349,7 +353,7 @@ async function firstDetailedAlternate({
   for (const alternateUrl of urls.filter((u) => u !== options.url).slice(0, MAX_ALTERNATES_PER_QUERY)) {
     if (remainingMs() <= 0) break;
     const legTimeout = Math.max(0, Math.min(timeoutMs, remainingMs()));
-    const text = await fetchPageText({ url: alternateUrl, fetchImpl, timeoutMs: legTimeout }).catch(() => "");
+    const text = await fetchPageText({ url: alternateUrl, network, timeoutMs: legTimeout }).catch(() => "");
     if (hasRoleDetail(text)) {
       return successfulResult({ url: options.url, sourceUrl: alternateUrl, text, method: "brave_search" });
     }
@@ -360,10 +364,12 @@ async function firstDetailedAlternate({
 async function fetchFromBraveAlternate({
   options,
   fetchImpl,
+  network,
   timeoutMs,
   remainingMs,
 }: Omit<FetchPageTextOptions, "url"> & {
   options: FetchJobDetailsOptions;
+  fetchImpl: typeof fetch;
   remainingMs: () => number;
 }): Promise<JobFetchResult | null> {
   const [atsQuery, openQuery] = buildSearchQueries(options);
@@ -376,7 +382,7 @@ async function fetchFromBraveAlternate({
     if (remainingMs() <= 0) break;
     const results = await searchBrave({ query, fetchImpl, timeoutMs: legTimeout(), onBraveSearch: options.onBraveSearch }).catch(() => []);
     const urls = results.filter(keep).map((r) => r.url as string);
-    const found = await firstDetailedAlternate({ urls, options, fetchImpl, timeoutMs, remainingMs });
+    const found = await firstDetailedAlternate({ urls, options, network, timeoutMs, remainingMs });
     if (found) return found;
   }
   return null;
@@ -385,6 +391,8 @@ async function fetchFromBraveAlternate({
 function homepageFromJdUrl(jdUrl: string): string | null {
   try {
     const { hostname, protocol } = new URL(jdUrl);
+    // An address has no site to strip down to: "10.0.0.5" would become "0.5".
+    if (isIP(hostname.replace(/^\[|\]$/g, ""))) return null;
     if (FETCHABLE_JOB_HOSTS.some((host) => hostname === host || hostname.endsWith(`.${host}`))) return null;
     const parts = hostname.split(".");
     // Strip subdomains like jobs., careers., apply., etc.
@@ -402,16 +410,16 @@ function homepageFromCompanyName(company: string): string {
 
 async function fetchFromHomepage({
   options,
-  fetchImpl,
+  network,
   timeoutMs,
 }: {
   options: FetchJobDetailsOptions;
-  fetchImpl: typeof fetch;
+  network?: SafeFetchDeps;
   timeoutMs: number;
 }): Promise<JobFetchResult | null> {
   const homepage = homepageFromJdUrl(options.url) ?? (options.company ? homepageFromCompanyName(options.company) : null);
   if (!homepage) return null;
-  const text = await fetchPageText({ url: homepage, fetchImpl, timeoutMs }).catch(() => "");
+  const text = await fetchPageText({ url: homepage, network, timeoutMs }).catch(() => "");
   if (text.length < 300) return null;
   return {
     ok: true,
@@ -424,16 +432,13 @@ async function fetchFromHomepage({
   };
 }
 
-async function fetchWithPlaywright({
-  url,
-  loadPlaywrightImpl,
-}: {
-  url: string;
-  loadPlaywrightImpl: () => Promise<PlaywrightModule | null>;
-}): Promise<string> {
-  const playwright = await loadPlaywrightImpl();
-  if (!playwright) return "";
-  const browser = await playwright.chromium.launch({ headless: true });
+async function readInBrowser(playwright: PlaywrightModule, url: string, proxyUrl: string): Promise<string> {
+  const browser = await playwright.chromium.launch({
+    headless: true,
+    // "<-loopback>" sends localhost through the proxy too, where it is refused.
+    proxy: { server: proxyUrl, bypass: "<-loopback>" },
+    args: ["--force-webrtc-ip-handling-policy=disable_non_proxied_udp"],
+  });
   try {
     const page = await browser.newPage();
     await page.goto(url, { timeout: 60000, waitUntil: "domcontentloaded" });
@@ -444,11 +449,34 @@ async function fetchWithPlaywright({
   }
 }
 
+// Chromium follows redirects and loads scripts by itself, so checking the link alone isn't enough:
+// everything it asks for goes through a proxy that refuses private addresses.
+async function fetchWithPlaywright({
+  url,
+  network,
+  loadPlaywrightImpl,
+}: {
+  url: string;
+  network?: SafeFetchDeps;
+  loadPlaywrightImpl: () => Promise<PlaywrightModule | null>;
+}): Promise<string> {
+  await checkedAddress(parseWebUrl(url), network);
+  const playwright = await loadPlaywrightImpl();
+  if (!playwright) return "";
+  const proxy = await startSafeProxy((target) => checkedAddress(target, network));
+  try {
+    return await readInBrowser(playwright, url, proxy.url);
+  } finally {
+    await proxy.close();
+  }
+}
+
 export async function fetchJobDetails({
   url,
   company,
   role,
   fetchImpl = fetch,
+  network,
   loadPlaywrightImpl = loadPlaywright,
   timeoutMs = 10000,
   nowMs = Date.now,
@@ -459,27 +487,27 @@ export async function fetchJobDetails({
   const remainingMs = () => deadline - nowMs();
   const legTimeoutMs = () => Math.max(0, Math.min(timeoutMs, remainingMs()));
 
-  const { text, raw } = await fetchRaw({ url, fetchImpl, timeoutMs: legTimeoutMs() }).catch(() => ({ text: "", raw: "" }));
+  const { text, raw } = await fetchRaw({ url, network, timeoutMs: legTimeoutMs() }).catch(() => ({ text: "", raw: "" }));
   if (hasRoleDetail(text)) return successfulResult({ url, text, method: "fetch_only" });
   if (remainingMs() <= 0) return limitedResult(url);
 
   // Many SPAs advertise a machine-readable alternate in <head> (Workable .md, etc.)
-  const mdResult = await fetchMarkdownAlternate({ html: raw, url, fetchImpl, timeoutMs: legTimeoutMs() });
+  const mdResult = await fetchMarkdownAlternate({ html: raw, url, network, timeoutMs: legTimeoutMs() });
   if (mdResult) return mdResult;
   if (remainingMs() <= 0) return limitedResult(url);
 
   const options = { url, company, role, onBraveSearch };
-  const braveResult = await fetchFromBraveAlternate({ options, fetchImpl, timeoutMs: legTimeoutMs(), remainingMs });
+  const braveResult = await fetchFromBraveAlternate({ options, fetchImpl, network, timeoutMs: legTimeoutMs(), remainingMs });
   if (braveResult) return braveResult;
   if (remainingMs() <= 0) return limitedResult(url);
 
   if (isPlaywrightFallbackEnabled()) {
-    const browserText = await fetchWithPlaywright({ url, loadPlaywrightImpl }).catch(() => "");
+    const browserText = await fetchWithPlaywright({ url, network, loadPlaywrightImpl }).catch(() => "");
     if (hasRoleDetail(browserText)) return successfulResult({ url, text: browserText, method: "playwright" });
     if (remainingMs() <= 0) return limitedResult(url);
   }
 
-  const homepageResult = await fetchFromHomepage({ options, fetchImpl, timeoutMs: legTimeoutMs() }).catch(() => null);
+  const homepageResult = await fetchFromHomepage({ options, network, timeoutMs: legTimeoutMs() }).catch(() => null);
   if (homepageResult) return homepageResult;
 
   return limitedResult(url);

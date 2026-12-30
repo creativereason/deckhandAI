@@ -7,6 +7,7 @@ import ModelPrices from "@/components/ai-page/ModelPrices";
 import { useJson } from "@/components/ai-page/use-json";
 import UsageEstimate from "@/components/ai-page/UsageEstimate";
 import UsageMonth from "@/components/ai-page/UsageMonth";
+import UsageWorkers from "@/components/ai-page/UsageWorkers";
 import type { UsageHistoryReply, UsageReply } from "@/components/ai-page/usage-types";
 import { Notice } from "@/components/settings/SettingsSection";
 import { Card } from "@/components/ui/card";
@@ -24,12 +25,14 @@ function History({ usage }: { usage: UsageHistoryReply }) {
     );
   }
   return (
-    <>
-      <UsageMonth month={month} />
-      {estimate && <UsageEstimate estimate={estimate} soFarUsd={month.costUsd} />}
-      <BraveUsage brave={brave} />
+    <div className="grid items-start gap-6 @4xl:grid-cols-2">
+      <div className="flex min-w-0 flex-col gap-6">
+        <UsageMonth month={month} />
+        {estimate && <UsageEstimate estimate={estimate} soFarUsd={month.costUsd} />}
+        <BraveUsage brave={brave} />
+      </div>
       <ModelCompare comparison={comparison} />
-    </>
+    </div>
   );
 }
 
@@ -44,16 +47,22 @@ function Unavailable({ message }: { message: string }) {
 
 function UsageBody({ onRetry }: { onRetry: () => void }) {
   const loaded = useJson<UsageReply>("/api/usage");
-  if (loaded.state === "loading") return <LoadingState label="Loading usage" />;
-  if (loaded.state === "failed") return <ErrorState title="Couldn't load usage" onRetry={onRetry} />;
-  return loaded.data.available ? <History usage={loaded.data} /> : <Unavailable message={loaded.data.message} />;
+  const estimate = loaded.state === "ready" && loaded.data.available ? loaded.data.estimate : null;
+  return (
+    <>
+      <UsageWorkers estimate={estimate} />
+      {loaded.state === "loading" && <LoadingState label="Loading usage" />}
+      {loaded.state === "failed" && <ErrorState title="Couldn't load usage" onRetry={onRetry} />}
+      {loaded.state === "ready" && (loaded.data.available ? <History usage={loaded.data} /> : <Unavailable message={loaded.data.message} />)}
+    </>
+  );
 }
 
 export default function Usage() {
   // A new key starts the load again.
   const [attempt, setAttempt] = useState(0);
   return (
-    <div className="flex max-w-(--container-prose) flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <p className="text-sm text-muted-foreground">Costs are estimates in US dollars. Your provider&apos;s bill is the real number. Bots use their own accounts, so their work isn&apos;t in these numbers.</p>
       <UsageBody key={attempt} onRetry={() => setAttempt((n) => n + 1)} />
     </div>

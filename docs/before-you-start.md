@@ -62,8 +62,8 @@ An AI key is a long password that lets Deckhand use an AI service on your behalf
 |---|---|---|---|
 | [Google Gemini](#google-gemini) | None on the free tier | Only with an extra Brave Search key | Trying Deckhand without paying |
 | [Anthropic (Claude)](#anthropic-claude) | $5 minimum | Yes, with nothing else to set up | The full set of features from one key |
-| [OpenAI](#openai) | $5 minimum | Only with an extra Brave Search key | People who already have an OpenAI developer account |
-| [Grok (xAI)](#grok-xai) | Prepaid credits | Only with an extra Brave Search key | People who already use xAI |
+| [OpenAI](#openai) | $5 minimum | Yes, on your key, at $10 per 1,000 searches | People who already have an OpenAI developer account |
+| [Grok (xAI)](#grok-xai) | Prepaid credits | Yes, on your key, at $5 per 1,000 searches or page visits | People who already use xAI |
 
 Not sure? Start with **Gemini** if you don't want to pay yet and are comfortable with the free-tier privacy note above. Choose **Anthropic** if you want Deckhand to find jobs for you. You can switch later in **AI & bots > Setup**.
 
@@ -103,9 +103,9 @@ You don't need to add a card for the free tier. It limits how much you can use p
 
 ### Optional: a Brave Search key
 
-You can skip this if you chose Anthropic, which does its own searching, or add it to pay less per search. With Gemini, OpenAI or Grok, Deckhand needs a separate search service to find jobs for you.
+You can skip this if you chose Anthropic, OpenAI or Grok, which search on your key. OpenAI and Grok need a model that can search, and Deckhand tells you which one to pick. Gemini needs this key, because Google's terms don't allow saving links from its search.
 
-[Brave Search](https://brave.com/search/api/) charges $5 per 1,000 searches and includes $5 in free credits each month, so about 1,000 searches a month are free. Anthropic's built-in search costs $10 per 1,000. Both also use some AI tokens to read the results. If you have both keys, choose between them in **AI & bots > Setup**.
+[Brave Search](https://brave.com/search/api/) charges $5 per 1,000 searches and includes $5 in free credits each month, so about 1,000 searches a month are free. Anthropic's and OpenAI's built-in search cost $10 per 1,000, and Grok's cost $5 per 1,000 searches or page visits. All of them also use some AI tokens to read the results. If you have both keys, choose between them in **AI & bots > Setup**. Only the official OpenAI and xAI addresses get these searches. A custom address uses Brave or nothing.
 
 1. Sign up at [Brave Search API](https://brave.com/search/api/) and choose the **Search** plan.
 2. Create an API key and copy it.
