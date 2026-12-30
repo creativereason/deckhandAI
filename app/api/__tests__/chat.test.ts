@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/chat/route";
 import { executeTool } from "@/lib/chat-tools";
 
+const usage = { record: vi.fn(), done: vi.fn() };
+vi.mock("@/lib/usage-recorder", () => ({ startUsageRun: vi.fn(() => usage) }));
 vi.mock("@/lib/config-repository", () => ({ readConfig: vi.fn().mockResolvedValue({}) }));
 vi.mock("@/lib/chat-tools", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/chat-tools")>()),
@@ -37,6 +39,8 @@ beforeEach(() => {
   process.env.AI_PROVIDER = "anthropic";
   process.env.AI_API_KEY = "test";
   vi.mocked(executeTool).mockClear();
+  usage.record.mockClear();
+  usage.done.mockClear();
 });
 
 afterEach(() => {
@@ -68,5 +72,49 @@ describe("POST /api/chat", () => {
     reply({ stop_reason: "end_turn", content: [] });
 
     expect(await ask("hello")).toMatch(/no reply/i);
+  });
+
+  // M — Many: a message can take several calls, and each one is recorded in the same run
+  it("records the usage of every call a message makes", async () => {
+    reply(
+      { ...toolUse("t1"), usage: { input_tokens: 10, output_tokens: 1 } },
+      { ...answer("done"), usage: { input_tokens: 20, output_tokens: 2 } },
+    );
+
+    await ask("decline it");
+
+    expect(usage.record.mock.calls.map(([c]) => c.inputTokens)).toEqual([10, 20]);
+    expect(usage.done).toHaveBeenCalledTimes(1);
+  });
+
+  // I — Interface: a tool that searches with Brave adds the search to this message's run
+  it("counts a tool's Brave search under chat", async () => {
+    vi.mocked(executeTool).mockImplementationOnce(async (_name, _input, hooks) => {
+      hooks?.onBraveSearch?.();
+      return "{}";
+    });
+    reply(toolUse("t1"), answer("found"));
+
+    await ask("search");
+
+    expect(usage.record).toHaveBeenCalledWith(expect.objectContaining({ searchService: "brave", webSearches: 1 }));
+  });
+
+  // E — Exceptions: a failed message still closes its run
+  it("closes the run when the provider fails", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
+
+    await ask("hello");
+
+    expect(usage.done).toHaveBeenCalledTimes(1);
+  });
+
+  it("records an OpenAI-compatible call", async () => {
+    process.env.AI_PROVIDER = "openai";
+    reply({ choices: [{ finish_reason: "stop", message: { role: "assistant", content: "hi" } }], usage: { prompt_tokens: 4, completion_tokens: 2 } });
+
+    await ask("hello");
+
+    expect(usage.record).toHaveBeenCalledWith(expect.objectContaining({ provider: "openai", inputTokens: 4 }));
   });
 });

@@ -8,6 +8,16 @@ export interface ExistingJob {
   deleted: boolean;
 }
 
+/** The few fields duplicate matching needs, for every job, archived ones included. */
+export interface TrackedJob {
+  id: string;
+  section: JobSection;
+  company: string;
+  role: string;
+  url: string;
+  archived: boolean;
+}
+
 /** The row operations the jobs repository needs; keeps the logic testable without a database. */
 export interface JobRowStore {
   /** Live rows only: soft-deleted rows are never returned. */
@@ -18,6 +28,8 @@ export interface JobRowStore {
   softDelete(ids: string[]): Promise<void>;
   /** Rows matching by URL (when there is one) or by company + role. Unlike selectAll, includes soft-deleted rows. */
   findExisting(candidate: { url: string; company: string; role: string }): Promise<ExistingJob[]>;
+  /** Includes soft-deleted rows, so a removed job is still recognised. */
+  selectForMatching(): Promise<TrackedJob[]>;
 }
 
 export async function readJobsFrom(store: JobRowStore): Promise<JobsData> {

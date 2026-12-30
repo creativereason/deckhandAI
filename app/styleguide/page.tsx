@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { RadioGroup, RadioItem } from "@/components/ui/radio-group";
 import { Field } from "@/components/ui/field";
 import { Badge } from "@/components/ui/badge";
@@ -144,6 +145,9 @@ export default function Styleguide() {
         <div className="grid gap-6 md:grid-cols-2">
           <div className="flex flex-col gap-2">
             <Checkbox label="Unchecked" /><Checkbox label="Checked" defaultChecked /><Checkbox label="Indeterminate" indeterminate /><Checkbox label="Disabled" disabled /><Checkbox label="Invalid" aria-invalid />
+            <div className="flex flex-wrap items-center gap-4">
+              <Switch label="Switch off" /><Switch label="Switch on" defaultChecked /><Switch label="Switch disabled" disabled />
+            </div>
           </div>
           <RadioGroup value={radio} onValueChange={(v) => setRadio(String(v))} aria-label="AI provider">
             <RadioItem value="anthropic" label="Anthropic" description="Claude models" />

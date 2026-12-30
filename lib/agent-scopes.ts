@@ -7,6 +7,7 @@ export const AGENT_SCOPES = [
   "jobs:evaluate",
   "jobs:check_url",
   "jobs:archive",
+  "profile:read_targets",
 ] as const;
 
 export type AgentScope = (typeof AGENT_SCOPES)[number];

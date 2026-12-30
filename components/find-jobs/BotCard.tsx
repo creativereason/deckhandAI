@@ -8,7 +8,7 @@ const linkClass = "font-medium text-foreground underline underline-offset-4";
 const noSubscribe = () => () => {};
 
 /** This install's address, read on the client; a placeholder while the page renders on the server. */
-function useOrigin(): string {
+export function useOrigin(): string {
   return useSyncExternalStore(noSubscribe, () => window.location.origin, () => "https://YOUR-HOST");
 }
 
@@ -23,7 +23,7 @@ export const claudeCodeCommand = (origin: string) => mcpAddCommand(origin, "dk_.
 function ClientSteps({ origin }: { origin: string }) {
   return (
     <ul className="mt-2 flex list-disc flex-col gap-2 pl-5">
-      <li><strong className="font-medium">Claude Code:</strong> run <Code>{claudeCodeCommand(origin)}</Code> with your key in place of <Code>dk_...</Code>. Settings &gt; Agents builds this command for you.</li>
+      <li><strong className="font-medium">Claude Code:</strong> run <Code>{claudeCodeCommand(origin)}</Code> with your key in place of <Code>dk_...</Code>. AI &amp; bots &gt; Bots builds this command for you.</li>
       <li><strong className="font-medium">Claude on the web or desktop:</strong> in Customize &gt; Connectors, choose Add custom connector, enter the address, pick No sign-in and add the header <Code>authorization</Code> with the value <Code>Bearer dk_...</Code> under Request headers. Anthropic is still rolling Request headers out, so if your dialog doesn&apos;t show that section, use Claude Code for now.</li>
       <li><strong className="font-medium">Other bots:</strong> any MCP client that lets you set a request header works. Send <Code>Authorization: Bearer dk_...</Code> with each call.</li>
     </ul>
@@ -43,7 +43,7 @@ export function BotCard({ agentApi, titles }: { agentApi?: boolean; titles: stri
         </Notice>
       )}
       <ol className="flex list-decimal flex-col gap-3 pl-5 text-sm">
-        <li>Create an agent key in <Link href="/settings/agents" className={linkClass}>Settings &gt; Agents</Link>. The default scopes let a bot read your jobs and add to your inbox, nothing more.</li>
+        <li>Add your bot in <Link href="/ai/bots" className={linkClass}>AI &amp; bots &gt; Bots</Link>. It starts out able to read your jobs and search targets and add to your inbox, nothing more.</li>
         <li>Add Deckhand to your bot. Its MCP address is <Code>{`${origin}/api/mcp`}</Code> and it takes the key as a request header, not a sign-in.<ClientSteps origin={origin} /></li>
         <li>Ask it to search, for example: <q>{botPrompt(titles)}</q></li>
       </ol>

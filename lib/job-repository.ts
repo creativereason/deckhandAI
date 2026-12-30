@@ -9,7 +9,7 @@ import {
 import { findOne } from "@/lib/job-match";
 import { SECTIONS } from "@/lib/jobs-mapping";
 import { withJobIds } from "@/lib/json-job-ids";
-import { readJobsFrom, type ExistingJob, type JobRowStore } from "@/lib/supabase-jobs";
+import { readJobsFrom, type ExistingJob, type JobRowStore, type TrackedJob } from "@/lib/supabase-jobs";
 
 type Job = Record<string, unknown>;
 
@@ -31,6 +31,8 @@ export interface JobRepository {
    * section. Backends that keep archived jobs include them, flagged `deleted`.
    */
   findExisting(candidate: { url: string; company: string; role: string }): Promise<ExistingJob | undefined>;
+  /** Every job's names and link, with one read, for tidied-name matching. */
+  listForMatching(): Promise<TrackedJob[]>;
 }
 
 /** One row per job. Each operation writes only the rows it touches. */
@@ -44,6 +46,7 @@ export function createSupabaseRepository(store: JobRowStore): JobRepository {
     patch: (patches) => patchJobsIn(store, patches),
     archive: (ref) => archiveJobIn(store, ref),
     findExisting: (candidate) => findExistingIn(store, candidate),
+    listForMatching: () => store.selectForMatching(),
   };
 }
 
@@ -126,6 +129,11 @@ function findInBoard(board: JobsData, c: { url: string; company: string; role: s
   return hit && { id: hit.id, section: hit.section, deleted: false };
 }
 
+/** The JSON file keeps no archived jobs, so none are listed. */
+function trackedIn(board: JobsData): TrackedJob[] {
+  return located(board).map(({ id, section, company, role, url }) => ({ id, section, company, role, url: url ?? "", archived: false }));
+}
+
 /** The whole board is one JSON file, so each change reads it, edits it and writes it back. */
 export function createJsonRepository(io: BoardIo): JobRepository {
   const read = async () => withJobIds(await io.read());
@@ -149,5 +157,6 @@ export function createJsonRepository(io: BoardIo): JobRepository {
     }),
     archive: (ref) => change((board) => flag(archiveIn(board, ref))),
     findExisting: async (candidate) => findInBoard(await read(), candidate),
+    listForMatching: async () => trackedIn(await read()),
   };
 }

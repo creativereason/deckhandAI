@@ -50,7 +50,7 @@ Captured December 2026.
 
 **Left to do**
 - Test the new OpenAI and Gemini defaults with real keys. `gpt-4o` shuts down January 14, 2027, so the OpenAI default is now `gpt-6-luna`.
-- Show the retired-model warning outside Settings > AI Setup, where people will see it when a feature fails.
+- Show the retired-model warning outside AI & bots > Setup, where people will see it when a feature fails.
 - Screenshots for each provider's key page.
 - Watch a less technical person follow the guide.
 
@@ -62,9 +62,15 @@ Captured December 2026.
 
 **Today:** the wizard reads a resume by file or paste (`lib/resume-import.ts`). `mergeImportedProfile` fills only empty profile fields.
 
+**Status:** built. The resume step has an "Other AI tools" tab and Settings > Experience has the same import. No AI key is needed. **Left to do:** test the prompt below (it now also asks for JSON) in each tool.
+
 **Scope**
 - An option beside the resume step, and in Settings > Experience: copy a prompt, run it in the other tool, paste the answer back.
 - Reads what a resume lacks: pay floor, remote or hybrid preference, target companies, deal-breakers, writing style.
+- Accept several pasted answers, each labeled with the tool it came from, and read them together.
+- Combine repeats: lists are merged, and the same job named differently becomes one job the user can split. Jobs already on the board, passed ones included, are skipped and counted.
+- When answers disagree, such as on minimum salary, show each value with its source and let the user pick. Never average or choose for them.
+- Share the tidied-name matching with slice 40's duplicate check.
 - A review screen shows what was found before anything is saved. Existing answers are never overwritten without a choice.
 - Jobs already in progress go to `pending` for review, never straight to `applied`.
 - Pasted text is untrusted data, handled like resume text is today.
@@ -104,7 +110,7 @@ Use the tester's own words where they agree to it. Don't claim time saved or int
 - Prices come from `lib/ai-models.json`, which already has a "checked on" date. An unknown or custom model shows tokens only, never a made-up price. Ollama shows no per-call charge.
 - Estimates use the person's own recent average for that feature, or a labeled default until there's history. Show a range.
 - Find jobs and the wizard's first search show a dollar estimate for the current model.
-- A Usage page in Settings: this month by feature. State that the provider's bill is the real number, and that free-tier use may cost nothing.
+- A Usage and cost tab on AI & bots: this month by feature. State that the provider's bill is the real number, and that free-tier use may cost nothing.
 
 **Open:** where usage lives. Supabase gets a table; the GitHub backend would need a commit per AI call, so the proposal is per-action numbers there with no history.
 

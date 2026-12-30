@@ -12,6 +12,9 @@ vi.mock("@/lib/jobs-repository", () => ({ jobRepository: vi.fn() }));
 vi.mock("@/lib/config-repository", () => ({ readConfig: vi.fn() }));
 vi.mock("@/lib/ai-key", () => ({ hasAiKey: vi.fn(), resolveAiKey: vi.fn() }));
 
+const usage = { record: vi.fn(), done: vi.fn() };
+vi.mock("@/lib/usage-recorder", () => ({ startUsageRun: vi.fn(() => usage) }));
+
 const emptyBoard = (): JobsData => ({ applied: [], prospect: [], local: [], staffing: [], passed: [], pending: [] });
 const listing = (role: string, url = `https://jobs.example.com/${role}`) => ({ company: "Acme", role, url, salary: "", notes: "" });
 const answer = (jobs: unknown[], extra = {}) => ({ text: JSON.stringify(jobs), searches: 2, inputTokens: 900, outputTokens: 100, ...extra });
@@ -147,8 +150,8 @@ describe("runJobSearchStep", () => {
 
     const step = await runJobSearchStep(0, d);
 
-    expect(d.searchBrave).toHaveBeenCalledWith("\"X\" job opening remote");
-    expect(d.generate).toHaveBeenCalledWith({ provider: "openai" }, expect.stringContaining("Search results:"));
+    expect(d.searchBrave).toHaveBeenCalledWith("\"X\" job opening remote", expect.any(Function));
+    expect(d.generate).toHaveBeenCalledWith({ provider: "openai" }, expect.stringContaining("Search results:"), expect.anything());
     expect(step).toMatchObject({ added: 1, searches: 1, tokens: undefined });
   });
 
@@ -162,7 +165,7 @@ describe("runJobSearchStep", () => {
     await runJobSearchStep(0, brave);
 
     expect(anthropic.searchAnthropic).toHaveBeenCalledWith(expect.objectContaining({ allowedDomains: ["careers.acme.com"] }));
-    expect(brave.searchBrave).toHaveBeenCalledWith("job openings at Acme site:careers.acme.com");
+    expect(brave.searchBrave).toHaveBeenCalledWith("job openings at Acme site:careers.acme.com", expect.any(Function));
   });
 
   // B — Boundary: Brave with no results skips the AI call
@@ -201,5 +204,31 @@ describe("runJobSearchStep", () => {
 
     expect((await runJobSearchStep(0, deps())).added).toBe(0);
     expect(board).toEqual(before);
+  });
+});
+
+describe("recording what a search used", () => {
+  const config = { ai: { provider: "openai" as const }, preferences: { titles: ["X"] } };
+
+  it("records the Brave search in the same run as the AI call, and closes it", async () => {
+    usage.record.mockClear();
+    usage.done.mockClear();
+    const searchBrave = vi.fn(async (_query: string, onBilled?: () => void) => {
+      onBilled?.();
+      return { results: [] };
+    });
+    await runJobSearchStep(0, deps({ env: { BRAVE_SEARCH_API_KEY: "b" }, searchBrave }, config));
+    expect(usage.record).toHaveBeenCalledWith(expect.objectContaining({ searchService: "brave", webSearches: 1 }));
+    expect(usage.done).toHaveBeenCalledTimes(1);
+  });
+
+  it("records each of Claude's search requests", async () => {
+    usage.record.mockClear();
+    const searchAnthropic = vi.fn(async ({ onUsage }: { onUsage?: (u: never) => void }) => {
+      onUsage?.({ inputTokens: 9, outputTokens: 1, cachedInputTokens: 0, cacheWriteTokens: 0, webSearches: 2 } as never);
+      return answer([]);
+    });
+    await runJobSearchStep(0, deps({ searchAnthropic }));
+    expect(usage.record).toHaveBeenCalledWith(expect.objectContaining({ provider: "anthropic", model: "claude-sonnet-4-6", searchService: "anthropic", webSearches: 2 }));
   });
 });

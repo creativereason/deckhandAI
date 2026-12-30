@@ -29,7 +29,7 @@ function sourceLine(plan: JobSearchPlan): string {
 function Blocker({ plan }: { plan: JobSearchPlan }): ReactNode {
   if (!plan.source) return (
     <Notice tone="warning" title={`Deckhand can't search with ${providerName(plan.provider)} yet`}>
-      <p>Searching from Deckhand works with an Anthropic key, or with any provider once <code>BRAVE_SEARCH_API_KEY</code> is set. Change keys in <Link href="/settings/model" className={linkClass}>Settings &gt; AI Setup</Link>, or use your own bot below.</p>
+      <p>Searching from Deckhand works with an Anthropic key, or with any provider once <code>BRAVE_SEARCH_API_KEY</code> is set. Change keys in <Link href="/ai/setup" className={linkClass}>AI &amp; bots &gt; Setup</Link>, or use your own bot below.</p>
     </Notice>
   );
   if (plan.passes.length === 0) return (
@@ -39,7 +39,7 @@ function Blocker({ plan }: { plan: JobSearchPlan }): ReactNode {
   );
   if (plan.needsKey) return (
     <Notice tone="warning" title="Add an AI key first">
-      <p>Searches run on your own key. Add one in <Link href="/settings/model" className={linkClass}>Settings &gt; AI Setup</Link>.</p>
+      <p>Searches run on your own key. Add one in <Link href="/ai/setup" className={linkClass}>AI &amp; bots &gt; Setup</Link>.</p>
     </Notice>
   );
   return null;

@@ -10,6 +10,8 @@ export function fakeJobStore(initial: JobRow[] = []): { store: JobRowStore; rows
     insert: async (batch) => batch.forEach((r) => rows.set(r.id, r)),
     update: async (batch) => batch.forEach((r) => rows.set(r.id, r)),
     softDelete: async (ids) => ids.forEach((id) => deleted.add(id)),
+    selectForMatching: async () =>
+      [...rows.values()].map(({ id, section, company, role, url }) => ({ id, section, company, role, url: url ?? "", archived: deleted.has(id) })),
     findExisting: async ({ url, company, role }) =>
       [...rows.values()]
         .filter((r) => (url !== "" && r.url === url) || (r.company === company && r.role === role))

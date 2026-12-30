@@ -11,18 +11,18 @@ If your install keeps its data in a GitHub repo instead of Supabase, bots can't 
 
 ## 1. Finish the setup wizard
 
-Sign in to your Deckhand site. The wizard asks for your AI key, your resume and the jobs you're targeting. Claude uses your target titles and profile when it searches, so fill them in before you connect it. You can run the wizard again any time from **Settings > Profile**.
+Sign in to your Deckhand site. The wizard asks for your AI key, your resume and the jobs you're targeting. Claude can read your target titles, pay floor and location with `get_targets`, so fill them in before you connect it. It can't read your resume or contact details. You can run the wizard again any time from **Settings > Profile**.
 
 ## 2. Create a key for Claude
 
-1. Open **Settings > Agents** and press **New agent**.
+1. Open **AI & bots > Bots** and press **Add a bot**.
 2. Name it after the bot, such as `claude-code`. The name shows in the job history next to everything this bot changes, and it can't be renamed later.
-3. Pick what it may do. **Inbox contributor** (read jobs and add to the Inbox) is the safe default. **Triager** also lets it edit notes and fit, and move jobs between columns.
-4. Press **Create agent** and copy the key. It starts with `dk_` and is shown only once.
+3. Pick what it may do. **Find jobs** is already chosen: it can see your jobs, read your target titles, pay floor and location, and add to the Inbox. **Find and sort** also lets it edit and move jobs.
+4. Press **Create key** and copy the key. It starts with `dk_` and is shown only once.
 
 ## 3. Connect Claude
 
-**Claude Code.** Settings > Agents shows the full command with your site's address and key filled in. It looks like this:
+**Claude Code.** AI & bots > Bots shows the full command with your site's address and key filled in. It looks like this:
 
 ```bash
 claude mcp add --transport http deckhand https://YOUR-HOST/api/mcp --header "Authorization: Bearer dk_…"
@@ -39,13 +39,15 @@ Run `claude mcp list` to check that `deckhand` shows as connected.
 Start with these:
 
 - "What's waiting in my Deckhand inbox?"
-- "Find three open senior product designer roles that are remote in the US, and add each one to my Deckhand inbox."
+- "Read my Deckhand targets, find three open roles that fit, check them for duplicates, and add the new ones to my inbox."
 - "Add this posting to my Deckhand inbox: https://…"
 
-With the Triager scopes you can also ask:
+With **Find and sort** you can also ask:
 
 - "Move the Acme role to applied."
 - "Update the notes on the Acme role with what we just talked about."
+
+If your bot has its own instructions, add this: "Only set differentOpening after confirming from the two postings that they are separate openings."
 
 Everything a bot adds lands in the Inbox. You decide what moves onto your board.
 
@@ -55,17 +57,20 @@ Everything a bot adds lands in the Inbox. You decide what moves onto your board.
 |------|----------------|--------------|
 | `list_jobs` | `jobs:read` | Lists jobs with their id and column |
 | `get_job` | `jobs:read` | Reads one job |
-| `add_pending_job` | `jobs:add_pending` | Adds a job to the Inbox. Duplicates, archived ones included, are refused |
+| `get_targets` | `profile:read_targets` | Reads your target titles, pay floor, location, contract choice and target companies |
+| `check_duplicates` | `jobs:read` | Says which of up to 100 listings you already have, may have or don't have |
+| `add_pending_job` | `jobs:add_pending` | Adds a job to the Inbox. A job you already have, archived ones included, is refused, even under another link. A role with the same words in another order is added and flagged |
 | `update_job` | `jobs:edit` | Changes a job's url, notes, summary, fit or fit reason |
 | `move_job` | `jobs:triage` | Moves a job to another column, including out of the Inbox |
 | `archive_job` | `jobs:archive` | Archives a job. You can restore it, the bot can't |
 
-Claude only sees the tools its key allows. No bot can delete or restore a job, and every change is recorded under the bot's name. To cut a bot off, revoke its key in Settings > Agents and its next request is refused.
+Claude only sees the tools its key allows. No bot can delete or restore a job, and every change is recorded under the bot's name. To cut a bot off, revoke its key in AI & bots > Bots and its next request is refused.
 
 ## If something goes wrong
 
 - **401 Unauthorized:** the key is wrong or revoked, or the header is missing the word `Bearer`.
-- **409 Conflict:** the install keeps its data in GitHub. Bots need the Supabase backend.
+- **409 Conflict:** the install keeps its data in GitHub. Bots need the Supabase backend. When adding a job, it means you already have it.
+- **Claude can't read your targets:** the key needs **Read your target titles, pay floor and location**. Change it in AI & bots > Bots.
 - **429 Too Many Requests:** the bot went over its rate limit (120 requests a minute by default). Wait a minute.
 - **Claude says it has no Deckhand tools:** in Claude Code, run `claude mcp list`. In Claude on the web or desktop, check that the connector is turned on for the chat.
 

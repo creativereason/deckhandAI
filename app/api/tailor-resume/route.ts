@@ -73,7 +73,7 @@ Rules:
     const raw = await fetchGenerate(config.ai ?? {}, [
       { role: "system", content: systemPrompt },
       { role: "user", content: userPrompt },
-    ], { maxTokens: TAILOR_MAX_TOKENS });
+    ], { feature: "tailor-resume", maxTokens: TAILOR_MAX_TOKENS });
 
     return NextResponse.json(parseTailoredResume(raw));
   } catch (err) {

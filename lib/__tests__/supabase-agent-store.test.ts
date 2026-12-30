@@ -93,3 +93,24 @@ describe("createAgentStore", () => {
     await expect(createAgentStore(client).findByPrefix("p")).rejects.toThrow(/lookup failed: timeout/);
   });
 });
+
+describe("createAgentStore before the new permission's migration", () => {
+  const refused = { error: { code: "23514", message: 'violates check constraint "agents_scopes_check"' } };
+
+  // E — Exception: say what to do, not what the database said
+  it("explains that the database needs an update when creating", async () => {
+    const { client } = clientReturning(refused);
+
+    const insert = createAgentStore(client).insert({ name: "Muse", keyHash: "h", keyPrefix: "p", scopes: ["profile:read_targets"] });
+
+    await expect(insert).rejects.toMatchObject({ code: "database_outdated", message: expect.stringContaining("20261230130000_agent_targets_scope.sql") });
+  });
+
+  it("explains it when changing permissions too", async () => {
+    const { client } = clientReturning(refused);
+
+    const update = createAgentStore(client).update("a1", { scopes: ["profile:read_targets"] });
+
+    await expect(update).rejects.toBeInstanceOf(AgentError);
+  });
+});

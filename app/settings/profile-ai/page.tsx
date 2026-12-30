@@ -1,10 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Notice, SaveBar, SettingsLoading, SettingsSection, SettingsStack } from "@/components/settings/SettingsSection";
 import { EducationEditor, HeadlineFields, PortfolioFields, StrengthGroupsEditor, WorkHistoryEditor, WritingRulesEditor } from "@/components/profile/ProfileEditors";
+import ImportDialog from "@/components/import/ImportDialog";
+import { applyToProfile } from "@/lib/import-apply";
 import type { Profile } from "@/lib/profile";
 import { normalizeProfile } from "@/lib/profile-edit";
 
@@ -21,6 +24,7 @@ export default function ProfileAiSettings() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [profile, setProfile] = useState<Profile>({});
+  const [importing, setImporting] = useState(false);
 
   useEffect(() => {
     fetch("/api/profile")
@@ -50,6 +54,17 @@ export default function ProfileAiSettings() {
       <Notice>
         <p>This profile is used by the AI to generate cover letters and tailoring notes. It is never committed to your app repo; it lives in your private data repo.</p>
       </Notice>
+
+      <SettingsSection title="Other AI tools" description="ChatGPT, Claude or Gemini may already know your work history, pay floor and writing style. Copy a prompt, paste the answers back, and check them before anything is saved.">
+        <div><Button variant="secondary" onClick={() => setImporting(true)}>Bring in answers</Button></div>
+      </SettingsSection>
+      {importing && (
+        <ImportDialog
+          current={{ profile }}
+          onClose={() => setImporting(false)}
+          onSaved={(changes) => setProfile((p) => normalizeProfile(applyToProfile(p, changes)))}
+        />
+      )}
 
       <SettingsSection title="Identity">
         <div className="grid gap-4 sm:grid-cols-2">

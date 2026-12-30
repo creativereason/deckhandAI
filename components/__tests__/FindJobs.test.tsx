@@ -180,7 +180,7 @@ describe("FindJobs", () => {
     expect(screen.getByText(`${window.location.origin}/api/mcp`)).toBeInTheDocument();
     expect(screen.getByText(claudeCodeCommand(window.location.origin))).toBeInTheDocument();
     expect(screen.getByText(/if your dialog doesn.t show that section, use Claude Code/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Settings > Agents" })).toHaveAttribute("href", "/settings/agents");
+    expect(screen.getByRole("link", { name: "AI & bots > Bots" })).toHaveAttribute("href", "/ai/bots");
     expect(await screen.findByText(/Find open VP Design roles/)).toBeInTheDocument();
   });
 

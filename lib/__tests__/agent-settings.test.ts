@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { mcpAddCommand, toggleScope } from "@/lib/agent-settings";
+import { DEFAULT_AGENT_SCOPES } from "@/lib/agent-scopes";
+import { mcpAddCommand, NEW_BOT_SCOPES, offeredScopes, SCOPE_DESCRIPTIONS, toggleScope } from "@/lib/agent-settings";
 
 describe("toggleScope", () => {
   it("returns a list holding only the scope when toggled on an empty list", () => {
@@ -61,5 +62,27 @@ describe("mcpAddCommand", () => {
     expect(command).toBe(
       'claude mcp add --transport http deckhand https://deckhand.example.com/api/mcp --header "Authorization: Bearer dk_abc123"',
     );
+  });
+});
+
+describe("profile:read_targets", () => {
+  it("is labelled in plain words", () => {
+    expect(SCOPE_DESCRIPTIONS["profile:read_targets"]).toBe("Read your target titles, pay floor and location");
+  });
+
+  it("is ticked for a new bot in the form, but not granted to a key made without choosing", () => {
+    expect(NEW_BOT_SCOPES).toContain("profile:read_targets");
+    expect(DEFAULT_AGENT_SCOPES).not.toContain("profile:read_targets");
+  });
+});
+
+describe("offeredScopes", () => {
+  it("leaves out permissions nothing uses yet", () => {
+    expect(offeredScopes([])).not.toContain("jobs:evaluate");
+    expect(offeredScopes([])).not.toContain("jobs:check_url");
+  });
+
+  it("still shows one a bot already holds, so it can be removed", () => {
+    expect(offeredScopes(["jobs:evaluate"])).toContain("jobs:evaluate");
   });
 });

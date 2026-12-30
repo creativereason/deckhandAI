@@ -1,6 +1,6 @@
 // The searches "Find jobs" runs. Saved `websearch_passes` win; otherwise they come from the
 // target titles and location the setup wizard collected, so a new install has searches at once.
-// Target companies from Settings > Search join them, a few per run, each kept on its careers site.
+// Target companies from Find jobs join them, a few per run, each kept on its careers site.
 import type { AppConfig, PreferencesConfig, SearchCompanyConfig, WebSearchPassConfig } from "@/lib/config";
 
 export type ScrapeGroup = "remote" | "local";

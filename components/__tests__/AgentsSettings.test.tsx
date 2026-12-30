@@ -38,7 +38,7 @@ async function openAgent(name: string) {
 }
 
 async function openCreateForm() {
-  fireEvent.click(await screen.findByRole("button", { name: "New agent" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Add a bot" }));
 }
 
 afterEach(() => {
@@ -47,7 +47,7 @@ afterEach(() => {
 
 describe("AgentsSettings", () => {
   describe("when no agents exist yet", () => {
-    it("says there are none and offers a New agent button", async () => {
+    it("says there are none and offers a Add a bot button", async () => {
       // Arrange
       mockApi({ "GET /api/agents": () => ({ status: 200, body: { agents: [] } }) });
 
@@ -55,8 +55,8 @@ describe("AgentsSettings", () => {
       render(<AgentsSettings />);
 
       // Assert
-      expect(await screen.findByText("No agents yet")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "New agent" })).toBeInTheDocument();
+      expect(await screen.findByText("No bots yet")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Add a bot" })).toBeInTheDocument();
     });
   });
 
@@ -73,9 +73,9 @@ describe("AgentsSettings", () => {
       expect(screen.getByText("dk_AbCd1234…")).toBeInTheDocument();
       expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
       await openAgent("Grokbot");
-      expect(screen.getByRole("checkbox", { name: "Grokbot: jobs:read" })).toBeChecked();
-      expect(screen.getByRole("checkbox", { name: "Grokbot: jobs:add_pending" })).toBeChecked();
-      expect(screen.getByRole("checkbox", { name: "Grokbot: jobs:archive" })).not.toBeChecked();
+      expect(screen.getByRole("checkbox", { name: "Grokbot: See the jobs you track and check for duplicates" })).toBeChecked();
+      expect(screen.getByRole("checkbox", { name: "Grokbot: Find jobs and add them to your Inbox" })).toBeChecked();
+      expect(screen.getByRole("checkbox", { name: "Grokbot: Archive jobs, which takes them off your board" })).not.toBeChecked();
     });
   });
 
@@ -94,10 +94,10 @@ describe("AgentsSettings", () => {
       expect(screen.getByText("Muse")).toBeInTheDocument();
       expect(screen.getByText("Revoked")).toBeInTheDocument();
       await openAgent("Muse");
-      expect(screen.getByRole("checkbox", { name: "Muse: jobs:read" })).toHaveAttribute("data-disabled");
-      fireEvent.click(screen.getByRole("button", { name: "All agents" }));
+      expect(screen.getByRole("checkbox", { name: "Muse: See the jobs you track and check for duplicates" })).toHaveAttribute("data-disabled");
+      fireEvent.click(screen.getByRole("button", { name: "All bots" }));
       await openAgent("Grokbot");
-      expect(screen.getByRole("checkbox", { name: "Grokbot: jobs:archive" })).toBeEnabled();
+      expect(screen.getByRole("checkbox", { name: "Grokbot: Archive jobs, which takes them off your board" })).toBeEnabled();
     });
   });
 
@@ -111,7 +111,7 @@ describe("AgentsSettings", () => {
       });
       render(<AgentsSettings />);
       await openAgent("Grokbot");
-      const archive = await screen.findByRole("checkbox", { name: "Grokbot: jobs:archive" });
+      const archive = await screen.findByRole("checkbox", { name: "Grokbot: Archive jobs, which takes them off your board" });
 
       // Act
       fireEvent.click(archive);
@@ -128,7 +128,7 @@ describe("AgentsSettings", () => {
       const fetchMock = mockApi({ "GET /api/agents": () => ({ status: 200, body: { agents: [a] } }) });
       render(<AgentsSettings />);
       await openAgent("Grokbot");
-      const read = await screen.findByRole("checkbox", { name: "Grokbot: jobs:read" });
+      const read = await screen.findByRole("checkbox", { name: "Grokbot: See the jobs you track and check for duplicates" });
 
       // Act
       fireEvent.click(read);
@@ -149,11 +149,11 @@ describe("AgentsSettings", () => {
       });
       render(<AgentsSettings />);
       await openCreateForm();
-      fireEvent.change(await screen.findByLabelText("Agent name"), { target: { value: "Duet" } });
-      fireEvent.click(screen.getByRole("checkbox", { name: "New agent: jobs:edit" }));
+      fireEvent.change(await screen.findByLabelText("Bot name"), { target: { value: "Duet" } });
+      fireEvent.click(screen.getByRole("checkbox", { name: "New bot: Edit a job's link, notes, summary and fit" }));
 
       // Act
-      fireEvent.click(screen.getByRole("button", { name: "Create agent" }));
+      fireEvent.click(screen.getByRole("button", { name: /^Create key/ }));
 
       // Assert
       expect(await screen.findByText("Key for Duet: copy it now. It will not be shown again.")).toBeInTheDocument();
@@ -163,7 +163,7 @@ describe("AgentsSettings", () => {
       expect(screen.getByText(/claude mcp add --transport http deckhand .*\/api\/mcp --header "Authorization: Bearer dk_Duet1234secretsecret"/)).toBeInTheDocument();
       expect(screen.getByText("Duet")).toBeInTheDocument();
       const post = fetchMock.mock.calls.find(([, init]) => init?.method === "POST");
-      expect(JSON.parse(String(post?.[1]?.body))).toEqual({ name: "Duet", scopes: ["jobs:read", "jobs:add_pending", "jobs:edit"] });
+      expect(JSON.parse(String(post?.[1]?.body))).toEqual({ name: "Duet", scopes: ["jobs:read", "jobs:add_pending", "jobs:edit", "profile:read_targets"] });
     });
 
     it("removes the key from the page when Done is clicked", async () => {
@@ -174,8 +174,8 @@ describe("AgentsSettings", () => {
       });
       render(<AgentsSettings />);
       await openCreateForm();
-      fireEvent.change(await screen.findByLabelText("Agent name"), { target: { value: "Duet" } });
-      fireEvent.click(screen.getByRole("button", { name: "Create agent" }));
+      fireEvent.change(await screen.findByLabelText("Bot name"), { target: { value: "Duet" } });
+      fireEvent.click(screen.getByRole("button", { name: /^Create key/ }));
       fireEvent.click(await screen.findByRole("button", { name: "Show key" }));
       await screen.findByText("dk_Duet1234secretsecret");
 
@@ -227,14 +227,14 @@ describe("AgentsSettings", () => {
   describe("when the server refuses a request", () => {
     it("explains that agents need Supabase when the list answers 409", async () => {
       // Arrange
-      mockApi({ "GET /api/agents": () => ({ status: 409, body: { error: "Agents need DATA_BACKEND=supabase" } }) });
+      mockApi({ "GET /api/agents": () => ({ status: 409, body: { error: "Bots need Supabase, and this install keeps its data in GitHub. The deploy section of the README has the steps to switch." } }) });
 
       // Act
       render(<AgentsSettings />);
 
       // Assert
-      expect(await screen.findByRole("alert")).toHaveTextContent("Agents need DATA_BACKEND=supabase");
-      expect(screen.queryByRole("button", { name: "Create agent" })).not.toBeInTheDocument();
+      expect(await screen.findByRole("alert")).toHaveTextContent("Bots need Supabase, and this install keeps its data in GitHub. The deploy section of the README has the steps to switch.");
+      expect(screen.queryByRole("button", { name: /^Create key/ })).not.toBeInTheDocument();
     });
 
     it("shows the error and no key when the name is already taken", async () => {
@@ -245,10 +245,10 @@ describe("AgentsSettings", () => {
       });
       render(<AgentsSettings />);
       await openCreateForm();
-      fireEvent.change(await screen.findByLabelText("Agent name"), { target: { value: "Grokbot" } });
+      fireEvent.change(await screen.findByLabelText("Bot name"), { target: { value: "Grokbot" } });
 
       // Act
-      fireEvent.click(screen.getByRole("button", { name: "Create agent" }));
+      fireEvent.click(screen.getByRole("button", { name: /^Create key/ }));
 
       // Assert
       expect(await screen.findByRole("alert")).toHaveTextContent("An agent named Grokbot already exists");
@@ -264,7 +264,7 @@ describe("AgentsSettings", () => {
       });
       render(<AgentsSettings />);
       await openAgent("Grokbot");
-      const archive = await screen.findByRole("checkbox", { name: "Grokbot: jobs:archive" });
+      const archive = await screen.findByRole("checkbox", { name: "Grokbot: Archive jobs, which takes them off your board" });
 
       // Act
       fireEvent.click(archive);
@@ -292,5 +292,19 @@ describe("AgentsSettings", () => {
       expect(await screen.findByRole("alert")).toHaveTextContent("database unavailable");
       expect(screen.queryByText("Revoked")).not.toBeInTheDocument();
     });
+  });
+});
+
+describe("Add a bot", () => {
+  it("fills in the name from the bot picked, and leaves it to you for Other", async () => {
+    mockApi({ "GET /api/agents": () => ({ status: 200, body: { agents: [] } }) });
+    render(<AgentsSettings />);
+    await openCreateForm();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Duet" }));
+    expect(screen.getByLabelText("Bot name")).toHaveValue("Duet");
+    fireEvent.click(screen.getByRole("radio", { name: "Other" }));
+    expect(screen.getByLabelText("Bot name")).toHaveValue("");
+    expect(screen.getByText(`${window.location.origin}/api/mcp`)).toBeInTheDocument();
   });
 });

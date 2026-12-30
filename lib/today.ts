@@ -1,12 +1,12 @@
-// What "Today" shows, derived from the board with no new data: the funnel and the things that need you.
+// What "Today" shows, derived from the board with no new data: the funnel and your next steps.
 // Pure so the screen and its tests share one rule. Dates come in as an argument so tests do not depend on the clock.
 import type { JobsData } from "@/lib/jobs";
 
 export interface FunnelStage { id: "prospect" | "applied" | "screening" | "interview" | "offer"; label: string; count: number }
 
-export type NeedsYouKind = "offer" | "interview" | "strong-fit" | "stale" | "inbox";
-export interface NeedsYouItem {
-  kind: NeedsYouKind;
+export type NextStepKind = "offer" | "interview" | "strong-fit" | "stale" | "inbox";
+export interface NextStep {
+  kind: NextStepKind;
   id: string;
   title: string;
   detail: string;
@@ -40,11 +40,11 @@ function daysSince(date: string, now: Date): number | null {
 const itemId = (kind: string, j: { id?: string; company: string; role: string }) =>
   `${kind}-${j.id ?? `${j.company}-${j.role}`}`;
 
-export function buildNeedsYou(jobs: JobsData, now: Date): NeedsYouItem[] {
-  const items: NeedsYouItem[] = [];
+export function buildNextSteps(jobs: JobsData, now: Date): NextStep[] {
+  const items: NextStep[] = [];
   const pending = (jobs.pending ?? []).length;
   if (pending > 0) {
-    items.push({ kind: "inbox", id: "inbox", title: `${pending} new ${pending === 1 ? "job" : "jobs"} to triage`, detail: "From scrapes and agents", prompt: "Which of my pending jobs look most promising, and why?" });
+    items.push({ kind: "inbox", id: "inbox", title: `${pending} new ${pending === 1 ? "job" : "jobs"} to triage`, detail: "From searches and bots", prompt: "Which of my pending jobs look most promising, and why?" });
   }
   for (const j of jobs.applied.filter((a) => a.status === "offer")) {
     items.push({ kind: "offer", id: itemId("offer", j), title: `${j.company} offer is open`, detail: j.role, job: { id: j.id, company: j.company, role: j.role, section: "applied" }, prompt: `I have an offer from ${j.company} for ${j.role}. Help me think through negotiating it.` });

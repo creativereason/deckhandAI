@@ -43,7 +43,7 @@ describe("POST /api/mcp", () => {
     const res = await mcpRoute.POST(post({ Authorization: `Bearer ${key}` }, listTools), none);
     const body = await res.json();
     expect(res.status).toBe(200);
-    expect(body.result.tools.map((t: { name: string }) => t.name)).toEqual(["list_jobs", "get_job"]);
+    expect(body.result.tools.map((t: { name: string }) => t.name)).toEqual(["list_jobs", "get_job", "check_duplicates"]);
   });
 
   it("answers a notification with 202 and no body", async () => {

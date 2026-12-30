@@ -105,14 +105,14 @@ describe("missing AI key", () => {
   it("fetchGenerate explains how to add a key instead of calling the provider", async () => {
     delete process.env.AI_API_KEY;
     delete process.env.AI_PROVIDER;
-    await expect(fetchGenerate({}, msgs)).rejects.toThrow(missingKeyMessage);
+    await expect(fetchGenerate({}, msgs, { feature: "score" })).rejects.toThrow(missingKeyMessage);
   });
 
   // O — One
   it("streamGenerate explains how to add a key", async () => {
     process.env.AI_API_KEY = "";
     process.env.AI_PROVIDER = "openai";
-    await expect(streamGenerate({}, msgs)).rejects.toThrow(missingKeyMessage);
+    await expect(streamGenerate({}, msgs, "cover-letter")).rejects.toThrow(missingKeyMessage);
   });
 
   // B — Boundary: a local Ollama model needs no key, so the request goes ahead
@@ -120,12 +120,12 @@ describe("missing AI key", () => {
     delete process.env.AI_API_KEY;
     process.env.AI_PROVIDER = "ollama";
     process.env.AI_BASE_URL = "http://127.0.0.1:9/v1";
-    await expect(fetchGenerate({}, msgs)).rejects.not.toThrow(missingKeyMessage);
+    await expect(fetchGenerate({}, msgs, { feature: "score" })).rejects.not.toThrow(missingKeyMessage);
   });
 
   // I — Interface: the message points to the page in the app where the key goes
-  it("names the AI Setup settings page", () => {
-    expect(missingKeyMessage).toContain("Settings > AI Setup");
+  it("names the AI setup page", () => {
+    expect(missingKeyMessage).toContain("AI & bots > Setup");
   });
 });
 
@@ -157,7 +157,7 @@ describe("calling the provider", () => {
     process.env.AI_API_KEY = "key";
     process.env.AI_PROVIDER = "anthropic";
     respond(JSON.stringify({ content: [{ type: "text", text: "Hel" }, { type: "tool_use", text: "x" }, { type: "text", text: "lo" }] }));
-    expect(await fetchGenerate({}, msgs)).toBe("Hello");
+    expect(await fetchGenerate({}, msgs, { feature: "score" })).toBe("Hello");
   });
 
   // O — One: OpenAI-compatible answers come from the first choice
@@ -165,7 +165,7 @@ describe("calling the provider", () => {
     process.env.AI_API_KEY = "key";
     process.env.AI_PROVIDER = "grok";
     respond(JSON.stringify({ choices: [{ message: { content: "Hi there" } }] }));
-    expect(await fetchGenerate({}, msgs)).toBe("Hi there");
+    expect(await fetchGenerate({}, msgs, { feature: "score" })).toBe("Hi there");
   });
 
   // Z — Zero: an empty OpenAI-compatible answer is an empty string
@@ -173,7 +173,7 @@ describe("calling the provider", () => {
     process.env.AI_API_KEY = "key";
     process.env.AI_PROVIDER = "openai";
     respond(JSON.stringify({}));
-    expect(await fetchGenerate({}, msgs)).toBe("");
+    expect(await fetchGenerate({}, msgs, { feature: "score" })).toBe("");
   });
 
   // E — Exceptions
@@ -181,7 +181,7 @@ describe("calling the provider", () => {
     process.env.AI_API_KEY = "key";
     process.env.AI_PROVIDER = "openai";
     respond("rate limited", false, 429);
-    await expect(fetchGenerate({}, msgs)).rejects.toThrow("AI provider error 429: rate limited");
+    await expect(fetchGenerate({}, msgs, { feature: "score" })).rejects.toThrow("AI provider error 429: rate limited");
   });
 
   // M — Many: Anthropic's stream events become plain text, skipping other lines
@@ -189,7 +189,7 @@ describe("calling the provider", () => {
     process.env.AI_API_KEY = "key";
     process.env.AI_PROVIDER = "anthropic";
     respond(streamOf(["event: x\n", 'data: {"delta":{"text":"Hel"}}\n', "data: not json\n", 'data: {"delta":{"te', 'xt":"lo"}}\n', "data: {}\n"]));
-    expect(await readAll(await streamGenerate({}, msgs))).toBe("Hello");
+    expect(await readAll(await streamGenerate({}, msgs, "cover-letter"))).toBe("Hello");
   });
 
   // M — Many: OpenAI-compatible chunks become plain text, and [DONE] ends nothing early
@@ -198,7 +198,7 @@ describe("calling the provider", () => {
     process.env.AI_PROVIDER = "openai";
     const chunk = (text: string) => `data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\n`;
     respond(streamOf([": comment\n", chunk("Hel"), "data: oops\n", chunk("lo"), "data: {}\n", "data: [DONE]\n"]));
-    expect(await readAll(await streamGenerate({}, msgs))).toBe("Hello");
+    expect(await readAll(await streamGenerate({}, msgs, "cover-letter"))).toBe("Hello");
   });
 
   // E — Exceptions
@@ -206,7 +206,7 @@ describe("calling the provider", () => {
     process.env.AI_API_KEY = "key";
     process.env.AI_PROVIDER = "openai";
     respond("bad key", false, 401);
-    await expect(streamGenerate({}, msgs)).rejects.toThrow("AI provider error 401: bad key");
+    await expect(streamGenerate({}, msgs, "cover-letter")).rejects.toThrow("AI provider error 401: bad key");
   });
 
   // E — Exceptions
@@ -214,7 +214,7 @@ describe("calling the provider", () => {
     process.env.AI_API_KEY = "key";
     process.env.AI_PROVIDER = "openai";
     vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 200 })));
-    await expect(streamGenerate({}, msgs)).rejects.toThrow("No response body from AI provider");
+    await expect(streamGenerate({}, msgs, "cover-letter")).rejects.toThrow("No response body from AI provider");
   });
 });
 

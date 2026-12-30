@@ -41,4 +41,13 @@ describe("searchWeb", () => {
     const fetchImpl = vi.fn().mockResolvedValue(new Response("", { status: 429 }));
     expect(await searchWeb({ query: "x", fetchImpl })).toEqual({ error: "Web search returned 429" });
   });
+
+  it("reports a billed search only when Brave answers successfully", async () => {
+    vi.stubEnv("BRAVE_SEARCH_API_KEY", "key");
+    const onBilled = vi.fn();
+    await searchWeb({ query: "x", onBilled, fetchImpl: vi.fn().mockReturnValue(braveResponse([])) });
+    await searchWeb({ query: "x", onBilled, fetchImpl: vi.fn().mockResolvedValue(new Response("", { status: 429 })) });
+    await searchWeb({ query: "x", onBilled, fetchImpl: vi.fn().mockRejectedValue(new Error("offline")) });
+    expect(onBilled).toHaveBeenCalledTimes(1);
+  });
 });

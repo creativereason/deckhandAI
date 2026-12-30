@@ -11,6 +11,8 @@ import type { JobRepository } from "@/lib/job-repository";
 import { jobRepository } from "@/lib/jobs-repository";
 import type { PendingJob } from "@/lib/jobs";
 import { aiModel, aiProvider, fetchGenerate, missingKeyMessage } from "@/lib/model";
+import { aiCall, braveSearchCall } from "@/lib/usage";
+import { startUsageRun, type UsageRun } from "@/lib/usage-recorder";
 import { chooseSearchSource, type SearchSource } from "@/lib/search-source";
 import { searchWeb, type WebSearchOutcome } from "@/lib/web-search";
 
@@ -39,7 +41,7 @@ export interface JobSearchStep {
 }
 
 export const NO_SOURCE_MESSAGE =
-  "Deckhand can't search with this AI provider yet. Use an Anthropic key in Settings > AI Setup, set BRAVE_SEARCH_API_KEY, or let your own bot add jobs over MCP.";
+  "Deckhand can't search with this AI provider yet. Use an Anthropic key in AI & bots > Setup, set BRAVE_SEARCH_API_KEY, or let your own bot add jobs over MCP.";
 export const NO_SEARCHES_MESSAGE = "Add target titles under Settings > Job preferences so Deckhand knows what to search for.";
 
 export class JobSearchUnavailableError extends Error {
@@ -68,8 +70,8 @@ export interface JobSearchDeps {
   hasKey: () => Promise<boolean>;
   apiKey: () => Promise<string>;
   searchAnthropic: typeof searchWithAnthropic;
-  searchBrave: (query: string) => Promise<WebSearchOutcome>;
-  generate: (ai: AiConfig, prompt: string) => Promise<string>;
+  searchBrave: (query: string, onBilled: () => void) => Promise<WebSearchOutcome>;
+  generate: (ai: AiConfig, prompt: string, run: UsageRun) => Promise<string>;
   today: () => string;
 }
 
@@ -81,37 +83,46 @@ export function defaultDeps(): JobSearchDeps {
     hasKey: hasAiKey,
     apiKey: resolveAiKey,
     searchAnthropic: searchWithAnthropic,
-    searchBrave: (query) => searchWeb({ query }),
-    generate: (ai, prompt) => fetchGenerate(ai, [{ role: "user", content: prompt }], { maxTokens: 4096 }),
+    searchBrave: (query, onBilled) => searchWeb({ query, onBilled }),
+    generate: (ai, prompt, run) => fetchGenerate(ai, [{ role: "user", content: prompt }], { feature: "find-jobs", run, maxTokens: 4096 }),
     today: () => new Date().toISOString().slice(0, 10),
   };
 }
 
 interface PassOutcome { jobs: FoundJob[]; searches: number; tokens?: number; error?: string }
 
-async function anthropicPass(pass: SearchPass, config: AppConfig, deps: JobSearchDeps): Promise<PassOutcome> {
+interface Pass { pass: SearchPass; config: AppConfig; deps: JobSearchDeps; run: UsageRun }
+
+async function anthropicPass({ pass, config, deps, run }: Pass): Promise<PassOutcome> {
   const apiKey = await deps.apiKey();
   if (!apiKey) return { jobs: [], searches: 0, error: missingKeyMessage };
   const prompt = extractionPrompt({ prefs: config.preferences, query: pass.query });
   const allowedDomains = pass.domain ? [pass.domain] : undefined;
-  const answer = await deps.searchAnthropic({ apiKey, model: aiModel(config.ai), prompt, allowedDomains });
+  const model = aiModel(config.ai);
+  const onUsage: Parameters<typeof deps.searchAnthropic>[0]["onUsage"] = (usage) => run.record(aiCall("anthropic", model, usage));
+  const answer = await deps.searchAnthropic({ apiKey, model, prompt, allowedDomains, onUsage });
   const tokens = answer.inputTokens + answer.outputTokens;
   return { jobs: parseFoundJobs(answer.text), searches: answer.searches, tokens, error: answer.error };
 }
 
-async function bravePass(pass: SearchPass, config: AppConfig, deps: JobSearchDeps): Promise<PassOutcome> {
-  const found = await deps.searchBrave(pass.domain ? `${pass.query} site:${pass.domain}` : pass.query);
+async function bravePass({ pass, config, deps, run }: Pass): Promise<PassOutcome> {
+  const query = pass.domain ? `${pass.query} site:${pass.domain}` : pass.query;
+  const found = await deps.searchBrave(query, () => run.record(braveSearchCall()));
   if ("error" in found) return { jobs: [], searches: 0, error: found.error };
   if (found.results.length === 0) return { jobs: [], searches: 1 };
   const prompt = extractionPrompt({ prefs: config.preferences, query: pass.query, results: found.results });
-  return { jobs: parseFoundJobs(await deps.generate(config.ai ?? {}, prompt)), searches: 1 };
+  return { jobs: parseFoundJobs(await deps.generate(config.ai ?? {}, prompt, run)), searches: 1 };
 }
 
 async function runPass(source: SearchSource, pass: SearchPass, config: AppConfig, deps: JobSearchDeps): Promise<PassOutcome> {
+  const run = startUsageRun("find-jobs");
+  const search = source === "anthropic" ? anthropicPass : bravePass;
   try {
-    return source === "anthropic" ? await anthropicPass(pass, config, deps) : await bravePass(pass, config, deps);
+    return await search({ pass, config, deps, run });
   } catch (err) {
     return { jobs: [], searches: 0, error: err instanceof Error ? err.message : String(err) };
+  } finally {
+    run.done();
   }
 }
 

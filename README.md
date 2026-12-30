@@ -98,12 +98,12 @@ Want sample data of your own to start from? `node scripts/init-sample-repo.mjs` 
 1. **Find.** Jobs come in from the career pages you scrape, scheduled job-board searches, the chat assistant or a connected bot. All of them land in the Inbox.
 2. **Triage.** Go through the Inbox one job at a time. <kbd>P</kbd> passes, <kbd>S</kbd> skips and <kbd>A</kbd> adds it to your prospects. Each job shows its fit score and a two-sentence summary.
 3. **Apply.** Open a job to read the AI's take on it, chat about the role, and generate a cover letter or a tailored resume.
-4. **Track.** Drag applications across the pipeline from Applied to Offer. The Today view shows what needs you, and declined applications stay out of the way until you ask for them.
+4. **Track.** Drag applications across the pipeline from Applied to Offer. The Today view shows your next steps, and declined applications stay out of the way until you ask for them.
 
 <table>
 <tr>
 <td align="center" width="33%">
-<a href="https://raw.githubusercontent.com/creativereason/deckhandAI/main/docs/screenshots/today--desktop.png"><img src="docs/screenshots/today--desktop.png" alt="Today view with a briefing, a needs-you list, the pipeline funnel and the assistant panel" width="260"></a><br>
+<a href="https://raw.githubusercontent.com/creativereason/deckhandAI/main/docs/screenshots/today--desktop.png"><img src="docs/screenshots/today--desktop.png" alt="Today view with a briefing, a next steps list, the pipeline funnel and the assistant panel" width="260"></a><br>
 Today, with the assistant docked
 </td>
 <td align="center" width="33%">
@@ -145,7 +145,7 @@ Every feature runs through the provider you configure, so one key covers all of 
 
 ## Pick an AI provider
 
-The setup wizard and Settings > AI Setup handle Anthropic, OpenAI, Gemini and Grok with just a key. Ollama and custom endpoints are set in Settings > AI Setup or in `data/config.json`.
+The setup wizard and AI & bots > Setup handle Anthropic, OpenAI, Gemini and Grok with just a key. Ollama and custom endpoints are set in AI & bots > Setup or in `data/config.json`.
 
 | Provider | Default model | Notes |
 |---|---|---|
@@ -156,7 +156,7 @@ The setup wizard and Settings > AI Setup handle Anthropic, OpenAI, Gemini and Gr
 | Ollama | `llama3` | Runs locally with no key and no per-call cost. |
 | Custom | your choice | Any OpenAI-compatible server, such as LM Studio or vLLM. |
 
-Settings > AI Setup lists cheaper and newer models for each provider with their prices. Maintainers keep that list current with [docs/updating-ai-models.md](docs/updating-ai-models.md).
+AI & bots > Setup lists cheaper and newer models for each provider with their prices. Maintainers keep that list current with [docs/updating-ai-models.md](docs/updating-ai-models.md).
 
 To set the provider in `data/config.json`:
 
@@ -172,7 +172,7 @@ To set the provider in `data/config.json`:
 
 `provider` is one of `anthropic`, `openai`, `gemini`, `grok`, `ollama` or `custom`. Gemini uses `https://generativelanguage.googleapis.com/v1beta/openai` as its `base_url` and Grok uses `https://api.x.ai/v1`. Anthropic and OpenAI leave it `null`. For Ollama, run `ollama pull llama3` once and `ollama serve` to start it.
 
-The key goes in `.env.local` as `AI_API_KEY`. With the Supabase backend you can enter it in the app instead, in the setup wizard or under Settings > AI Setup. The app sends one short request to check it, then stores it in the `app_secrets` table, encrypted with AES-256-GCM using a key derived from the Supabase server key. It never goes into `config.json` or back to the browser. If you rotate the Supabase server key, enter the AI key again. An `AI_API_KEY` environment variable wins over a key saved in the app.
+The key goes in `.env.local` as `AI_API_KEY`. With the Supabase backend you can enter it in the app instead, in the setup wizard or under AI & bots > Setup. The app sends one short request to check it, then stores it in the `app_secrets` table, encrypted with AES-256-GCM using a key derived from the Supabase server key. It never goes into `config.json` or back to the browser. If you rotate the Supabase server key, enter the AI key again. An `AI_API_KEY` environment variable wins over a key saved in the app.
 
 ---
 
@@ -180,7 +180,7 @@ The key goes in `.env.local` as `AI_API_KEY`. With the Supabase backend you can 
 
 Chat agents and scripts can work your board through a narrow, audited door instead of holding your database or GitHub credentials. This needs the Supabase backend, which the one-click deploy sets up.
 
-Create a key under **Settings > Agents**. The page gives you the command to connect Claude Code, which looks like this:
+Create a key under **AI & bots > Bots**. The page gives you the command to connect Claude Code, which looks like this:
 
 ```bash
 claude mcp add --transport http deckhand https://YOUR-HOST/api/mcp --header "Authorization: Bearer dk_…"
@@ -197,11 +197,11 @@ For a step-by-step walkthrough with example prompts, see the [Claude quickstart]
 
 ## Find jobs automatically
 
-**Search from Deckhand.** Open Find jobs from the menu. Deckhand builds searches from your target titles and location, shows what a run costs, and adds new openings to your Inbox. With an Anthropic key, Claude runs the web searches itself. Anthropic charges $10 per 1,000 web searches, and the pages Claude reads count as input tokens on your key. Other providers need `BRAVE_SEARCH_API_KEY`; Brave charges $5 per 1,000 searches and includes $5 in free credits a month. With both keys, choose which one searches in Settings > Search. To skip those costs, the same page walks you through letting your own bot add jobs over MCP. This works on Vercel. When setup finishes with a key that can search, the wizard asks whether to run your first search, shows the cost, and runs it only if you tick the box.
+**Search from Deckhand.** Open Find jobs from the menu. Deckhand builds searches from your target titles and location, shows what a run costs, and adds new openings to your Inbox. With an Anthropic key, Claude runs the web searches itself. Anthropic charges $10 per 1,000 web searches, and the pages Claude reads count as input tokens on your key. Other providers need `BRAVE_SEARCH_API_KEY`; Brave charges $5 per 1,000 searches and includes $5 in free credits a month. With both keys, choose which one searches in AI & bots > Setup. To skip those costs, the same page walks you through letting your own bot add jobs over MCP. This works on Vercel. When setup finishes with a key that can search, the wizard asks whether to run your first search, shows the cost, and runs it only if you tick the box.
 
-**Target companies.** Settings > Search takes an optional list of companies, each with its careers page if you have it. Find jobs searches each one for your target titles and stays on that careers site. A run covers up to 3 companies, and a longer list picks up the next day where the last run stopped. Your hub city, which Find jobs uses for local searches, is under Settings > Profile.
+**Target companies.** Find jobs takes an optional list of companies, each with its careers page if you have it. Find jobs searches each one for your target titles and stays on that careers site. A run covers up to 3 companies, and a longer list picks up the next day where the last run stopped. Your hub city, which Find jobs uses for local searches, is under Settings > Profile.
 
-**Scrape company career pages.** Add the companies you care about under Settings > Scraping, then run the scraper on a schedule or ask the chat assistant to "scrape for new jobs." The scraper uses Playwright and Chromium, which Vercel can't run, so scheduled scraping runs from GitHub Actions or your own machine. On a Vercel install the app hides the scrape options, and Settings shows a Search tab in place of Scraping. See [docs/scheduled-scraping.md](docs/scheduled-scraping.md).
+**Scrape company career pages.** Add the companies you care about under Settings > Scraping, then run the scraper on a schedule or ask the chat assistant to "scrape for new jobs." The scraper uses Playwright and Chromium, which Vercel can't run, so scheduled scraping runs from GitHub Actions or your own machine. On a Vercel install the app hides the scrape options, and Settings has no Scraping tab. See [docs/scheduled-scraping.md](docs/scheduled-scraping.md).
 
 ```bash
 npx playwright install chromium

@@ -129,6 +129,7 @@ describe("/api/evaluate-job", () => {
       url: "https://example.com/job",
       company: "Acme",
       role: "Senior UX Designer",
+      onBraveSearch: expect.any(Function),
     });
   });
 

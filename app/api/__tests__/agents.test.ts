@@ -60,7 +60,7 @@ describe("who may manage agents", () => {
     const response = await GET();
 
     expect(response.status).toBe(409);
-    expect((await response.json()).error).toMatch(/DATA_BACKEND=supabase/);
+    expect((await response.json()).error).toMatch(/Bots need Supabase/);
   });
 });
 

@@ -8,6 +8,7 @@ import { Code, Notice, SaveBar, SettingsLoading, SettingsSection, SettingsStack 
 import ModelChoices from "@/components/settings/ModelChoices";
 import AiKeyForm, { type AiKeyState } from "@/components/settings/AiKeyForm";
 import type { AppConfig, AiConfig } from "@/lib/config";
+import { patchConfig } from "@/lib/config-client";
 import type { AiSettingsView } from "@/lib/ai-settings";
 import { PROVIDERS } from "@/lib/ai-providers";
 
@@ -18,14 +19,15 @@ function EnvLockNotice({ names }: { names: string[] }) {
   return (
     <Notice>
       <p>Set by environment variable ({names.map((n, i) => <span key={n}>{i > 0 && ", "}<Code>{n}</Code></span>)}), so it can&apos;t be changed here. The value shown is what the app is using.</p>
-      <p>To manage it in Settings instead, remove {names.length > 1 ? "those lines" : "that line"} from <Code>.env.local</Code> (or from your Vercel project&apos;s Environment Variables), then restart the dev server or redeploy.</p>
+      <p>To manage it here instead, remove {names.length > 1 ? "those lines" : "that line"} from <Code>.env.local</Code> (or from your Vercel project&apos;s Environment Variables), then restart the dev server or redeploy.</p>
     </Notice>
   );
 }
 
 const NEEDS_BASE_URL: Array<AiConfig["provider"]> = ["ollama", "gemini", "grok", "custom"];
 
-export default function ModelSettings() {
+/** AI provider, model and key. */
+export default function ModelSettings({ onSaved }: { onSaved?: () => void }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [config, setConfig] = useState<AppConfig>({});
@@ -76,13 +78,9 @@ export default function ModelSettings() {
   async function save() {
     setSaving(true);
     try {
-      const res = await fetch("/api/config", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(config),
-      });
-      if (!res.ok) throw new Error(await res.text());
+      await patchConfig(config.ai ? { ai: config.ai } : {});
       toast.success("Model settings saved");
+      onSaved?.();
     } catch (err) {
       toast.error(`Save failed: ${err instanceof Error ? err.message : String(err)}`);
     } finally {

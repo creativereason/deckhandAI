@@ -1,6 +1,6 @@
 # Updating the AI model list
 
-`lib/ai-models.json` is the one place that says which models Deckhand suggests, what they cost and when they shut down. It also holds web search prices. The wizard, Settings > AI Setup and every AI request read it.
+`lib/ai-models.json` is the one place that says which models Deckhand suggests, what they cost and when they shut down. It also holds web search prices. The wizard, AI & bots > Setup and every AI request read it.
 
 A GitHub Action runs `pnpm check:models` each Monday. It opens an issue when the list hasn't been checked in 45 days, or when a default model has a shutdown date. It can't look up new prices or models, so a person or an AI agent does that part.
 
@@ -9,7 +9,7 @@ A GitHub Action runs `pnpm check:models` each Monday. It opens an issue when the
 You can ask Claude Code to "update the AI model list by following docs/updating-ai-models.md".
 
 1. Open each provider's `sources` links. Use only the provider's own pages, never memory or third-party lists.
-2. Update prices, in USD per 1 million tokens at the standard rate. Under `search`, update the price per 1,000 web searches and any monthly free credit for Anthropic and Brave.
+2. Update prices, in USD per 1 million tokens at the standard rate. For each model also set `cacheRead`, `cacheWrite` (if writes are billed) and `longPrompt` (if long prompts cost more; `from` is the first prompt size billed at the higher rate). Under `search`, update the price per 1,000 web searches and any monthly free credit for Anthropic and Brave.
 3. Record announced shutdowns under `retiring`, with the date and a listed replacement. Keep past ones, because people still have those models saved.
 4. Add newer models worth offering, including the cheapest that works. Keep it to two or three per provider.
 5. Before listing a model, confirm in its docs that it:

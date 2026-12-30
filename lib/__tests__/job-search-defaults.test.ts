@@ -24,11 +24,12 @@ describe("defaultDeps", () => {
 
   it("wires Brave and the AI provider", async () => {
     const deps = defaultDeps();
-    await deps.searchBrave("design jobs");
-    await deps.generate({ provider: "openai" }, "prompt");
+    await deps.searchBrave("design jobs", vi.fn());
+    const run = { record: vi.fn(), done: vi.fn() };
+    await deps.generate({ provider: "openai" }, "prompt", run);
 
-    expect(searchWeb).toHaveBeenCalledWith({ query: "design jobs" });
-    expect(fetchGenerate).toHaveBeenCalledWith({ provider: "openai" }, [{ role: "user", content: "prompt" }], { maxTokens: 4096 });
+    expect(searchWeb).toHaveBeenCalledWith({ query: "design jobs", onBilled: expect.any(Function) });
+    expect(fetchGenerate).toHaveBeenCalledWith({ provider: "openai" }, [{ role: "user", content: "prompt" }], { feature: "find-jobs", run, maxTokens: 4096 });
   });
 
   it("dates jobs with today's date", () => {
@@ -48,6 +49,11 @@ describe("aiProvider and aiModel", () => {
 
     expect(aiProvider({ provider: "openai" })).toBe("grok");
     expect(aiModel({ model: "gpt-4o" })).toBe("grok-4.3");
+  });
+
+  it("treats a blank AI_MODEL as unset", () => {
+    process.env.AI_MODEL = "";
+    expect(aiModel({ model: "gpt-4o" })).toBe("gpt-4o");
   });
 
   it("use config when env is unset", () => {

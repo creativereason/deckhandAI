@@ -49,7 +49,7 @@ export async function scorePendingJob(job: {
     { role: "user" as const, content: user },
   ];
 
-  let raw = await fetchGenerate(config.ai ?? {}, messages);
+  let raw = await fetchGenerate(config.ai ?? {}, messages, { feature: "score" });
   raw = raw.replace(/```json\s*/gi, "").replace(/```\s*/g, "").trim();
 
   let parsed: { fit: JobFit; rationale: string };

@@ -48,4 +48,17 @@ describe("Settings > Profile", () => {
       expect(JSON.parse(String(put?.[1]?.body)).preferences.locations).toMatchObject({ hub_city: "Austin", hub_state: "TX" });
     });
   });
+
+  it("edits deal-breakers and companies to avoid, one per line", async () => {
+    mockApi();
+    render(<ProfileSettings />);
+    fireEvent.change(await screen.findByLabelText("Deal-breakers"), { target: { value: "Ad tech\nGambling" } });
+    fireEvent.change(screen.getByLabelText("Companies to avoid"), { target: { value: "Gambleco" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
+
+    await waitFor(() => {
+      const put = vi.mocked(fetch).mock.calls.find(([, init]) => init?.method === "PUT");
+      expect(JSON.parse(String(put?.[1]?.body)).preferences).toMatchObject({ deal_breakers: ["Ad tech", "Gambling"], avoid_companies: ["Gambleco"] });
+    });
+  });
 });

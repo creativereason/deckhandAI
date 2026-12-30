@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
   ];
 
   try {
-    const stream = await streamGenerate(config.ai ?? {}, messages);
+    const stream = await streamGenerate(config.ai ?? {}, messages, type === "tailoring-notes" ? "tailor-resume" : "cover-letter");
     return new Response(stream, {
       headers: {
         "Content-Type": "text/plain; charset=utf-8",

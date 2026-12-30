@@ -3,6 +3,7 @@
 // (a section, a status, an id, another job's URL).
 import { z } from "zod";
 import { SectionSchema } from "@/lib/job-schemas";
+import { cleanJobUrl } from "@/lib/listing-match";
 
 const Text = (max: number) => z.string().max(max);
 const NonBlank = (max: number) => z.string().max(max).refine((v) => v.trim().length > 0, "must not be blank");
@@ -22,16 +23,37 @@ const WebUrl = z
     }
   }, "must be an http(s) URL");
 
+// Alert links can be very long until their tracking codes are gone, so the stored-URL
+// limit applies after cleaning. This one only bounds what gets processed.
+const MAX_RAW_URL = 8192;
+const CleanedWebUrl = z
+  .string()
+  .max(MAX_RAW_URL)
+  .default("")
+  .transform((value) => cleanJobUrl(value.trim()))
+  .pipe(WebUrl);
+
 /** Add to the inbox. No section field: agents add to pending and nowhere else. */
 export const AgentCreateJob = z.strictObject({
   company: NonBlank(200),
   role: NonBlank(200),
-  url: WebUrl.default(""),
+  url: CleanedWebUrl,
   salary: Text(200).default(""),
   notes: Text(20_000).default(""),
   aiSummary: Text(2_000).optional(),
   scrapeGroup: z.enum(["remote", "local"]).optional(),
+  /** Adds a job whose names match a tracked one with another link. Not stored. */
+  differentOpening: z.boolean().optional(),
 });
+
+/** A listing a bot wants to check. The link is only compared, so its length never fails the batch. */
+const CheckListing = z.strictObject({
+  company: NonBlank(200),
+  role: NonBlank(200),
+  url: z.string().default("").transform((value) => value.slice(0, MAX_RAW_URL)),
+});
+
+export const AgentCheckJobs = z.strictObject({ listings: z.array(CheckListing).min(1).max(100) });
 
 /** The fields the jobs:edit scope covers, and only those. */
 export const AgentEditJob = z

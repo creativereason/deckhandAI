@@ -5,12 +5,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useOrigin } from "@/components/find-jobs/BotCard";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { RadioGroup, RadioItem } from "@/components/ui/radio-group";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
-import { Code, Notice } from "@/components/settings/SettingsSection";
-import { AGENT_SCOPES, DEFAULT_AGENT_SCOPES, type AgentScope } from "@/lib/agent-scopes";
-import { mcpAddCommand, SCOPE_DESCRIPTIONS, SCOPE_PRESETS, toggleScope } from "@/lib/agent-settings";
+import { Notice, SettingsSection } from "@/components/settings/SettingsSection";
+import type { AgentScope } from "@/lib/agent-scopes";
+import { mcpAddCommand, NEW_BOT_SCOPES, offeredScopes, SCOPE_DESCRIPTIONS, SCOPE_LABELS, SCOPE_PRESETS, toggleScope } from "@/lib/agent-settings";
 import type { AgentRecord } from "@/lib/agents";
 
 interface ScopeChecklistProps {
@@ -23,10 +25,10 @@ interface ScopeChecklistProps {
 function ScopeChecklist({ owner, scopes, disabled, onToggle }: ScopeChecklistProps) {
   return (
     <ul className="flex flex-col gap-3">
-      {AGENT_SCOPES.map((scope) => (
+      {offeredScopes(scopes).map((scope) => (
         <li key={scope} className="flex items-start gap-3 text-sm">
-          <Checkbox aria-label={`${owner}: ${scope}`} checked={scopes.includes(scope)} disabled={disabled} onCheckedChange={() => onToggle(scope)} />
-          <span><Code>{scope}</Code><span className="text-muted-foreground"> {SCOPE_DESCRIPTIONS[scope]}</span></span>
+          <Checkbox aria-label={`${owner}: ${SCOPE_DESCRIPTIONS[scope]}`} checked={scopes.includes(scope)} disabled={disabled} onCheckedChange={() => onToggle(scope)} />
+          <span>{SCOPE_DESCRIPTIONS[scope]}</span>
         </li>
       ))}
     </ul>
@@ -50,9 +52,9 @@ function AgentSummaryRow({ agent, onOpen }: { agent: AgentRecord; onOpen: () => 
           <code className="font-mono text-xs text-muted-foreground">{agent.keyPrefix}…</code>
         </div>
         <ul className="flex flex-wrap gap-2" aria-label={`${agent.name} permissions`}>
-          {agent.scopes.map((scope) => <li key={scope}><Badge variant="neutral" className="font-mono">{scope.replace("jobs:", "")}</Badge></li>)}
+          {agent.scopes.map((scope) => <li key={scope}><Badge variant="neutral">{SCOPE_LABELS[scope]}</Badge></li>)}
         </ul>
-        <p className="text-xs text-muted-foreground">Created {formatDate(agent.createdAt)} · last used {formatDate(agent.lastUsedAt)}</p>
+        <p className="text-xs text-muted-foreground">Created {formatDate(agent.createdAt)} · {agent.lastUsedAt ? `last used ${formatDate(agent.lastUsedAt)}` : "not used yet"}</p>
       </button>
     </li>
   );
@@ -74,12 +76,12 @@ function AgentDetail({ agent, onBack, onScopesChange, onRevoke }: AgentDetailPro
   }
   return (
     <Card className="gap-4">
-      <div><Button variant="outline" size="sm" onClick={onBack}><ArrowLeft aria-hidden />All agents</Button></div>
+      <div><Button variant="outline" size="sm" onClick={onBack}><ArrowLeft aria-hidden />All bots</Button></div>
       <CardHeader>
         <CardTitle as="h2" className="flex items-center gap-2">{agent.name}{revoked && <Badge variant="danger">Revoked</Badge>}</CardTitle>
         <code className="font-mono text-xs text-muted-foreground">{agent.keyPrefix}…</code>
       </CardHeader>
-      <p className="text-xs text-muted-foreground">Created {formatDate(agent.createdAt)} · last used {formatDate(agent.lastUsedAt)}. The full key is shown only when the agent is created.</p>
+      <p className="text-xs text-muted-foreground">Created {formatDate(agent.createdAt)} · last used {formatDate(agent.lastUsedAt)}. The full key is shown only when the bot is added.</p>
       <ScopeChecklist owner={agent.name} scopes={agent.scopes} disabled={revoked} onToggle={toggle} />
       {!revoked && <div><Button variant="destructive" size="sm" aria-label={`Revoke ${agent.name}`} onClick={onRevoke}>Revoke</Button></div>}
     </Card>
@@ -137,33 +139,74 @@ interface CreateAgentFormProps {
   onError: (message: string) => void;
 }
 
+// Picking one only fills in the name. The connection details are the same for every bot.
+const BOTS = ["Duet", "Muse", "Grok", "Claude Code", "Other"];
+
+function Step({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <h3 className="text-sm font-medium">{title}</h3>
+      {children}
+    </div>
+  );
+}
+
+function BotPicker({ name, onName }: { name: string; onName: (name: string) => void }) {
+  const [picked, setPicked] = useState("");
+  function pick(bot: string) {
+    setPicked(bot);
+    onName(bot === "Other" ? "" : bot);
+  }
+  return (
+    <Step title="1. Which bot?">
+      <RadioGroup aria-label="Which bot" value={picked} onValueChange={(v) => pick(v as string)} className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        {BOTS.map((bot) => <RadioItem key={bot} value={bot} label={bot} />)}
+      </RadioGroup>
+      <Field label="Bot name">{(f) => <Input {...f} maxLength={40} value={name} onChange={(e) => onName(e.target.value)} />}</Field>
+    </Step>
+  );
+}
+
+function ConnectDetails() {
+  const origin = useOrigin();
+  return (
+    <Step title="3. Add Deckhand to your bot">
+      <dl className="flex flex-col gap-2 rounded-md bg-muted p-3 text-sm">
+        <div className="flex flex-wrap justify-between gap-2"><dt className="text-muted-foreground">Address</dt><dd className="font-mono text-xs break-all">{`${origin}/api/mcp`}</dd></div>
+        <div className="flex flex-wrap justify-between gap-2"><dt className="text-muted-foreground">Key</dt><dd>Created in the next step and shown once</dd></div>
+      </dl>
+    </Step>
+  );
+}
+
 function CreateAgentForm({ onCreated, onError }: CreateAgentFormProps) {
   const [name, setName] = useState("");
-  const [scopes, setScopes] = useState<AgentScope[]>([...DEFAULT_AGENT_SCOPES]);
+  const [scopes, setScopes] = useState<AgentScope[]>([...NEW_BOT_SCOPES]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const result = await requestJson<{ agent: AgentRecord; key: string }>("/api/agents", jsonInit("POST", { name: name.trim(), scopes }));
     if (!result.ok) return onError(result.error);
     onCreated(result.data.agent, result.data.key);
-    setName("");
-    setScopes([...DEFAULT_AGENT_SCOPES]);
   }
 
   return (
-    <Card>
-      <form onSubmit={submit} className="flex flex-col gap-4">
-        <CardTitle as="h2">New agent</CardTitle>
-        <Field label="Agent name">{(f) => <Input {...f} maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Permission presets">
-          {SCOPE_PRESETS.map((preset) => (
-            <Button key={preset.label} type="button" variant="outline" size="sm" title={preset.hint} onClick={() => setScopes([...preset.scopes])}>{preset.label}</Button>
-          ))}
-        </div>
-        <ScopeChecklist owner="New agent" scopes={scopes} disabled={false} onToggle={(s) => setScopes(toggleScope(scopes, s))} />
-        <div><Button type="submit" disabled={name.trim() === ""}>Create agent</Button></div>
+    <SettingsSection title="Add a bot" description="Add as many as you like. Each gets its own key, so you can remove one without touching the others. New jobs always land in your Inbox first.">
+      <form onSubmit={submit} className="flex flex-col gap-6">
+        <BotPicker name={name} onName={setName} />
+        <Step title="2. What can it do?">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Permission presets">
+            {SCOPE_PRESETS.map((preset) => (
+              <Button key={preset.label} type="button" variant="outline" size="sm" title={preset.hint} onClick={() => setScopes([...preset.scopes])}>{preset.label}</Button>
+            ))}
+          </div>
+          <ScopeChecklist owner="New bot" scopes={scopes} disabled={false} onToggle={(s) => setScopes(toggleScope(scopes, s))} />
+          <p className="text-xs text-muted-foreground">It can never delete anything, and it can&apos;t see your resume, contact details or AI key.</p>
+        </Step>
+        <ConnectDetails />
+        <div className="flex justify-end"><Button type="submit" disabled={name.trim() === ""}>{name.trim() ? `Create key for ${name.trim()}` : "Create key"}</Button></div>
       </form>
-    </Card>
+    </SettingsSection>
   );
 }
 
@@ -223,8 +266,8 @@ export default function AgentsSettings() {
     setView({ kind: "list" });
   }
 
-  if (loadError) return <ErrorState title="Could not load agents" description={loadError} />;
-  if (agents === null) return <LoadingState label="Loading agents" />;
+  if (loadError) return <ErrorState title="Bots aren't available" description={loadError} />;
+  if (agents === null) return <LoadingState label="Loading bots" />;
 
   const selected = view.kind === "detail" ? agents.find((a) => a.id === view.id) : undefined;
   const backToList = () => setView({ kind: "list" });
@@ -235,7 +278,7 @@ export default function AgentsSettings() {
       {newKey && <NewKeyNotice agentName={newKey.agentName} keyValue={newKey.key} onDone={() => setNewKey(null)} />}
       {view.kind === "create" && (
         <>
-          <div><Button variant="outline" size="sm" onClick={backToList}><ArrowLeft aria-hidden />All agents</Button></div>
+          <div><Button variant="outline" size="sm" onClick={backToList}><ArrowLeft aria-hidden />All bots</Button></div>
           <CreateAgentForm onCreated={addCreated} onError={setError} />
         </>
       )}
@@ -243,10 +286,10 @@ export default function AgentsSettings() {
       {view.kind === "list" && (
         <>
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold">Agents</h2>
-            <Button onClick={() => setView({ kind: "create" })}><Plus aria-hidden />New agent</Button>
+            <h2 className="text-xl font-semibold">Your bots</h2>
+            <Button onClick={() => setView({ kind: "create" })}><Plus aria-hidden />Add a bot</Button>
           </div>
-          {agents.length === 0 && <Card padding="none"><EmptyState compact title="No agents yet" description="Create one to let a bot add jobs to your inbox." /></Card>}
+          {agents.length === 0 && <Card padding="none"><EmptyState compact title="No bots yet" description="Create one to let a bot add jobs to your inbox." /></Card>}
           <ul className="flex flex-col gap-3">
             {agents.map((a) => <AgentSummaryRow key={a.id} agent={a} onOpen={() => setView({ kind: "detail", id: a.id })} />)}
           </ul>

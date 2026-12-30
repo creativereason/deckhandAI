@@ -345,7 +345,9 @@ function listJobsTool(jobs: JobsData, section: string | undefined): string {
 
 export async function executeTool(
   name: string,
-  input: Record<string, unknown>
+  input: Record<string, unknown>,
+  /** Lets the caller count the searches a tool makes. */
+  hooks: { onBraveSearch?: () => void } = {}
 ): Promise<string> {
   try {
     switch (name) {
@@ -422,7 +424,7 @@ export async function executeTool(
 
       case "fetch_job_description": {
         const { url, company, role } = input as { url: string; company?: string; role?: string };
-        const result = await fetchJobDetails({ url, company, role });
+        const result = await fetchJobDetails({ url, company, role, onBraveSearch: hooks.onBraveSearch });
         return JSON.stringify({
           text: result.text.slice(0, 6000),
           thin: result.retrieval_limited,
@@ -435,7 +437,7 @@ export async function executeTool(
 
       case "web_search": {
         const { query } = input as { query: string };
-        return JSON.stringify(await searchWeb({ query }));
+        return JSON.stringify(await searchWeb({ query, onBilled: hooks.onBraveSearch }));
       }
 
       case "search_remote_jobs": {

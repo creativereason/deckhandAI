@@ -19,7 +19,7 @@ export type RunState =
 export const EMPTY_SUMMARY: RunSummary = { added: 0, found: 0, searches: 0, tokens: 0, errors: [] };
 
 /** The searches this install would run, or null while loading. `failed` when the plan can't load. */
-export function useJobSearchPlan(): { plan: JobSearchPlan | null; failed: boolean } {
+export function useJobSearchPlan(version = 0): { plan: JobSearchPlan | null; failed: boolean } {
   const [plan, setPlan] = useState<JobSearchPlan | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -27,7 +27,7 @@ export function useJobSearchPlan(): { plan: JobSearchPlan | null; failed: boolea
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
       .then((data: JobSearchPlan) => setPlan(data))
       .catch(() => setFailed(true));
-  }, []);
+  }, [version]);
   return { plan, failed };
 }
 

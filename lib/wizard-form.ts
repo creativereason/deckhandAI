@@ -3,6 +3,7 @@
 import type { AppConfig } from "@/lib/config";
 import { presetAi, type ProviderId } from "@/lib/ai-providers";
 import { splitName, type ResumeImport } from "@/lib/resume-import";
+import { applyToConfig, type ImportChanges } from "@/lib/import-apply";
 
 export interface WizardForm {
   firstName: string;
@@ -85,5 +86,33 @@ export function configFromForm(form: WizardForm, saved: AppConfig): AppConfig {
     preferences,
     scraping: saved.scraping ?? { schedule: DEFAULT_SCHEDULE },
     ai,
+  };
+}
+
+/** The saved config with what has been typed into the wizard laid over it, for comparing an import against. */
+export function enteredConfig(form: WizardForm, saved: AppConfig): AppConfig {
+  const titles = form.titlesRaw.split("\n").map((t) => t.trim()).filter(Boolean);
+  return {
+    ...saved,
+    preferences: {
+      ...saved.preferences,
+      titles,
+      salary: { min_fte: parseInt(form.minFte) || 0, min_contract_hourly: parseInt(form.minHourly) || 0 },
+      // The remote and hybrid boxes start ticked, so only a saved choice counts as the person's.
+      locations: { ...saved.preferences?.locations, ...(form.hubCity && { hub_city: form.hubCity, hub_state: form.hubState }) },
+    },
+  };
+}
+
+/** Puts what an import added into the form, so finishing setup doesn't write over it. */
+export function applyImportToForm(form: WizardForm, changes: ImportChanges): WizardForm {
+  const next = applyToConfig(enteredConfig(form, {}), changes).preferences ?? {};
+  return {
+    ...form,
+    titlesRaw: changes.titles.length ? (next.titles ?? []).join("\n") : form.titlesRaw,
+    ...(changes.minSalary && { minFte: String(changes.minSalary) }),
+    ...(changes.minHourly && { minHourly: String(changes.minHourly) }),
+    ...(changes.location && { hubCity: changes.location.city, hubState: changes.location.state }),
+    ...(changes.work && { openToRemote: changes.work.remote, openToHybrid: changes.work.hybrid }),
   };
 }

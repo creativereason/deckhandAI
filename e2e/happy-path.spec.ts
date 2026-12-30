@@ -38,7 +38,7 @@ test.describe("navigation", () => {
 
   test("every settings and tool page renders exactly one h1", async ({ page }) => {
     await useStorage(page, {});
-    for (const path of ["/settings", "/settings/scraping", "/settings/scrape-targets", "/settings/profile-ai", "/settings/model", "/settings/export", "/settings/agents", "/scrape-sources", "/styleguide", "/login"]) {
+    for (const path of ["/settings", "/settings/scraping", "/settings/scrape-targets", "/settings/profile-ai", "/settings/export", "/ai", "/ai/bots", "/ai/who-does-what", "/ai/setup", "/scrape-sources", "/styleguide", "/login"]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 }), path).toHaveCount(1);
     }

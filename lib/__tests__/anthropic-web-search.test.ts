@@ -110,3 +110,17 @@ describe("searchWithAnthropic", () => {
     expect(answer.searches).toBe(0);
   });
 });
+
+describe("usage reporting", () => {
+  // M — Many: a paused answer is two billed requests, each reported on its own
+  it("reports the usage of every request", async () => {
+    const paused = { ...done("", 1), stop_reason: "pause_turn" };
+    const fetchImpl = vi.fn().mockResolvedValueOnce(reply(paused)).mockResolvedValueOnce(reply(done("[]", 2)));
+    const onUsage = vi.fn();
+
+    await searchWithAnthropic({ ...request(fetchImpl), onUsage });
+
+    expect(onUsage.mock.calls.map(([u]) => u.webSearches)).toEqual([1, 2]);
+    expect(onUsage.mock.calls[0][0]).toMatchObject({ inputTokens: 1000, outputTokens: 50 });
+  });
+});

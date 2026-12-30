@@ -1,4 +1,4 @@
-// Provider presets shared by Settings > AI Setup and the setup wizard. Client-safe: data only.
+// Provider presets shared by AI & bots > Setup and the setup wizard. Client-safe: data only.
 import { defaultModelFor } from "@/lib/ai-models";
 import type { AiConfig } from "@/lib/config";
 
@@ -10,7 +10,7 @@ export const PROVIDERS: ProviderPreset[] = [
   { value: "anthropic", label: "Anthropic (Claude)", defaultModel: defaultModelFor("anthropic") },
   { value: "openai", label: "OpenAI", defaultModel: defaultModelFor("openai") },
   { value: "gemini", label: "Google Gemini (free tier available)", defaultModel: defaultModelFor("gemini"), baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai" },
-  { value: "grok", label: "Grok (xAI), tested", defaultModel: defaultModelFor("grok"), baseUrl: "https://api.x.ai/v1" },
+  { value: "grok", label: "Grok (xAI)", defaultModel: defaultModelFor("grok"), baseUrl: "https://api.x.ai/v1" },
   { value: "ollama", label: "Ollama (local, free)", defaultModel: "llama3", baseUrl: "http://localhost:11434/v1" },
   { value: "custom", label: "Custom OpenAI-compatible endpoint", defaultModel: "" },
 ];

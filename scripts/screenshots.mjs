@@ -412,9 +412,9 @@ async function captureSettings(browser, dir, theme = "light") {
 }
 
 async function captureSettingsModel(browser, dir, theme = "light") {
-  console.log("  → settings / model");
+  console.log("  → ai / setup");
   const { page, ctx } = await newLoggedInPage(browser, theme);
-  await page.goto(`${BASE}/settings/model`, { waitUntil: "domcontentloaded", timeout: 90_000 });
+  await page.goto(`${BASE}/ai/setup`, { waitUntil: "domcontentloaded", timeout: 90_000 });
   await sleep(400);
   await shot(page, dir, "settings-model");
   await ctx.close();

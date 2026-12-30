@@ -8,6 +8,10 @@ export interface CatalogModel {
   /** USD per 1 million tokens. */
   input: number;
   output: number;
+  cacheRead?: number;
+  cacheWrite?: number;
+  /** Higher prices for a request whose prompt has at least `from` tokens. */
+  longPrompt?: { from: number; input: number; output: number; cacheRead?: number; cacheWrite?: number };
   freeTier?: boolean;
   note?: string;
   /** Fields this model needs in the request body to work with Deckhand's token limits and tools. */
@@ -28,12 +32,22 @@ export interface Retirement { on: string; use: string; retired: boolean }
 const PROVIDERS = catalog.providers as unknown as Record<string, ProviderCatalog | undefined>;
 
 export const catalogCheckedOn = catalog.checkedOn;
+export const catalogProviders = Object.keys(catalog.providers);
 
 const today = () => new Date().toISOString().slice(0, 10);
 const dollars = (n: number) => `$${n.toFixed(2)}`;
 
 export function modelsFor(provider: string): CatalogModel[] {
   return PROVIDERS[provider]?.models ?? [];
+}
+
+/** The provider's own pricing page. */
+export function pricingSourceFor(provider: string): string {
+  return PROVIDERS[provider]?.sources[0] ?? "";
+}
+
+export function searchPrice(source: "anthropic" | "brave"): { source: string; per1000: number; monthlyCredit: number } {
+  return catalog.search[source];
 }
 
 export function defaultModelFor(provider: string): string {

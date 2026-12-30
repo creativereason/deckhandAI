@@ -179,3 +179,30 @@ function clientWithEq(result: { data?: unknown; error: { message: string } | nul
   builder.then = (resolve: (value: unknown) => void) => resolve(result);
   return { client: { from: () => builder } as unknown as SupabaseClient, calls };
 }
+
+describe("createJobRowStore selectForMatching", () => {
+  function pagedClient(pages: unknown[][]) {
+    const calls: { method: string; args: unknown[] }[] = [];
+    const builder: Record<string, unknown> = {};
+    let page = 0;
+    for (const method of ["select", "order", "range", "is"]) {
+      builder[method] = (...args: unknown[]) => { calls.push({ method, args }); return builder; };
+    }
+    builder.then = (resolve: (value: unknown) => void) => resolve({ data: pages[page++] ?? [], error: null });
+    return { client: { from: () => builder } as unknown as SupabaseClient, calls };
+  }
+
+  it("reads every page, archived rows included, without notes", async () => {
+    const row = (id: string, deleted_at: string | null) => ({ id, section: "passed", company: "A", role: "R", url: null, deleted_at });
+    const { client, calls } = pagedClient([[row("a", null)], [row("b", "2026-01-01T00:00:00Z")]]);
+
+    const found = await createJobRowStore(client).selectForMatching();
+
+    expect(found).toEqual([
+      { id: "a", section: "passed", company: "A", role: "R", url: "", archived: false },
+      { id: "b", section: "passed", company: "A", role: "R", url: "", archived: true },
+    ]);
+    expect(calls.find((c) => c.method === "select")?.args[0]).toBe("id, section, company, role, url, deleted_at");
+    expect(calls.some((c) => c.method === "is")).toBe(false);
+  });
+});

@@ -208,7 +208,7 @@ describe("OnboardingWizard", () => {
   it("starts a second run from the saved config and keeps the other settings", async () => {
     const savedConfig = {
       candidate: { name: "Ada Lovelace", email: "ada@example.com" },
-      preferences: { titles: ["Head of Design"], salary: { min_fte: 180000 }, hide_passed: true, locations: { hub_city: "St. Louis" } },
+      preferences: { titles: ["Head of Design"], salary: { min_fte: 180000 }, hide_passed: true, locations: { hub_city: "Austin" } },
       scraping: { schedule: "0 9 * * 1" },
       ai: { provider: "ollama", model: "llama3.1", base_url: "http://localhost:11434/v1" },
       export: { font: "Georgia" },
@@ -229,7 +229,7 @@ describe("OnboardingWizard", () => {
 
     expect(screen.getByLabelText(/First name/)).toHaveValue("Ada");
     click("Continue");
-    expect(screen.getByLabelText("City")).toHaveValue("St. Louis");
+    expect(screen.getByLabelText("City")).toHaveValue("Austin");
     click("Continue");
     expect(screen.getByLabelText(/Target titles/)).toHaveValue("Head of Design");
     expect(screen.getByLabelText(/Min salary/)).toHaveValue(180000);
@@ -337,6 +337,42 @@ describe("OnboardingWizard", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("No text was found");
     expect(screen.getByRole("button", { name: "Skip for now" })).toBeInTheDocument();
+  });
+
+  // O — One: with no AI key, another tool's answer fills the setup, and finishing keeps it
+  it("imports from another AI tool without a key and keeps it when setup finishes", async () => {
+    let config: Record<string, unknown> = {};
+    let profile: Record<string, unknown> = {};
+    const fetchMock = mockApi({
+      "GET /api/ai-key": ok(NO_KEY),
+      "GET /api/config": () => ({ status: 200, body: config }),
+      "GET /api/profile": () => ({ status: 200, body: profile }),
+      "PUT /api/config": (init) => { config = JSON.parse(String(init?.body)); return { status: 200, body: { ok: true } }; },
+      "PUT /api/profile": (init) => { profile = JSON.parse(String(init?.body)); return { status: 200, body: { ok: true } }; },
+    });
+    const onComplete = vi.fn();
+    render(<OnboardingWizard onComplete={onComplete} />);
+    await screen.findByText(/Step 1 of 8/);
+    click("Skip for now");
+    fireEvent.click(screen.getByRole("tab", { name: "Other AI tools" }));
+    type("Answer from ChatGPT", JSON.stringify({ titles: ["CTO"], minSalary: 200000, dealBreakers: ["Ad tech"], writingStyle: ["Plain"] }));
+    click("Read 1 answer");
+    fireEvent.click(await screen.findByRole("button", { name: "Save 4 answers" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Done" }));
+
+    expect(await screen.findByText(/Step 2 of 8/)).toBeInTheDocument();
+    click("Continue");
+    type(/First name/, "Ada");
+    click("Continue");
+    click("Continue");
+    expect(screen.getByLabelText(/Target titles/)).toHaveValue("CTO");
+    expect(screen.getByLabelText(/Min salary/)).toHaveValue(200000);
+    for (let i = 0; i < 3; i++) click("Continue");
+    click("Go to tracker");
+
+    await waitFor(() => expect(onComplete).toHaveBeenCalled());
+    expect(lastCall(fetchMock, "PUT", "/api/config").preferences).toMatchObject({ titles: ["CTO"], deal_breakers: ["Ad tech"], salary: { min_fte: 200000 } });
+    expect(lastCall(fetchMock, "PUT", "/api/profile").writing_rules).toEqual(["Plain"]);
   });
 
   // E — Exceptions: a failed save keeps the wizard open

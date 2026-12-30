@@ -18,14 +18,14 @@ export async function agentAdminStore(): Promise<Guarded<AgentStore>> {
   const session = await getSession();
   if (session.authenticated !== true) return { response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
   if (dataBackend() !== "supabase") {
-    return { response: NextResponse.json({ error: "Agents need DATA_BACKEND=supabase" }, { status: 409 }) };
+    return { response: NextResponse.json({ error: "Bots need Supabase, and this install keeps its data in GitHub. The deploy section of the README has the steps to switch." }, { status: 409 }) };
   }
   return { value: createAgentStore(getSupabase()) };
 }
 
 export function agentErrorResponse(err: unknown): NextResponse {
   if (err instanceof AgentError) {
-    return NextResponse.json({ error: err.message }, { status: err.code === "duplicate_name" ? 409 : 400 });
+    return NextResponse.json({ error: err.message }, { status: err.code === "reserved_name" ? 400 : 409 });
   }
   const message = err instanceof Error ? err.message : String(err);
   return NextResponse.json({ error: message }, { status: 500 });

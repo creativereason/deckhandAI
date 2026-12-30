@@ -5,6 +5,8 @@ import { readConfig } from "@/lib/config-repository";
 import { ANTHROPIC_TOOLS, OPENAI_TOOLS, executeTool } from "@/lib/chat-tools";
 import { finalReply } from "@/lib/chat-reply";
 import { resolveAiKey } from "@/lib/ai-key";
+import { aiCall, anthropicUsage, billingProvider, braveSearchCall, openAiUsage, type TokenUsage } from "@/lib/usage";
+import { startUsageRun, type UsageRun } from "@/lib/usage-recorder";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -50,11 +52,21 @@ function getProvider(ai: AiConfig) {
 }
 
 function getModel(ai: AiConfig) {
-  return process.env.AI_MODEL ?? ai.model ?? defaultModelFor("anthropic");
+  return process.env.AI_MODEL || ai.model || defaultModelFor("anthropic");
 }
 
-// The chat route resolves the key once per request and carries it with the AI settings.
-type ChatAi = AiConfig & { apiKey: string };
+// The chat route resolves the key once per request and carries it with the AI settings,
+// along with the usage run that every call of this message is recorded under.
+type ChatAi = AiConfig & { apiKey: string; run: UsageRun };
+
+function recordCall(ai: ChatAi, usage: TokenUsage): void {
+  const provider = billingProvider(getProvider(ai), process.env.AI_BASE_URL || ai.base_url);
+  ai.run.record(aiCall(provider, getModel(ai), usage));
+}
+
+function runTool(ai: ChatAi, name: string, input: Record<string, unknown>): Promise<string> {
+  return executeTool(name, input, { onBraveSearch: () => ai.run.record(braveSearchCall()) });
+}
 
 function buildEndpoint(ai: ChatAi): { url: string; headers: Record<string, string> } {
   const { apiKey } = ai;
@@ -131,7 +143,8 @@ async function runAnthropic(
     });
     if (!res.ok) throw new Error(`AI error ${res.status}: ${await res.text()}`);
 
-    const json = (await res.json()) as { stop_reason: string; content: AnthropicContent[] };
+    const json = (await res.json()) as { stop_reason: string; content: AnthropicContent[]; usage?: unknown };
+    recordCall(ai, anthropicUsage(json.usage));
     const content = json.content;
     thread.push({ role: "assistant", content });
 
@@ -154,7 +167,7 @@ async function runAnthropic(
       results.push({
         type: "tool_result",
         tool_use_id: tu.id,
-        content: await executeTool(tu.name, tu.input),
+        content: await runTool(ai, tu.name, tu.input),
       });
     }
     thread.push({ role: "user", content: results });
@@ -206,7 +219,9 @@ async function runOpenAI(
         finish_reason: string;
         message: { role: "assistant"; content: string | null; tool_calls?: OpenAIToolCall[] };
       }[];
+      usage?: unknown;
     };
+    recordCall(ai, openAiUsage(json.usage));
     const choice = json.choices?.[0];
     const msg = choice?.message;
     if (!msg) {
@@ -227,7 +242,7 @@ async function runOpenAI(
       onToolCall(tc.function.name);
       let input: Record<string, unknown> = {};
       try { input = JSON.parse(tc.function.arguments); } catch { /* ignore */ }
-      thread.push({ role: "tool", tool_call_id: tc.id, content: await executeTool(tc.function.name, input) });
+      thread.push({ role: "tool", tool_call_id: tc.id, content: await runTool(ai, tc.function.name, input) });
     }
   }
 
@@ -251,7 +266,7 @@ export async function POST(req: NextRequest) {
   }
 
   const config = await readConfig();
-  const ai: ChatAi = { ...(config.ai ?? {}), apiKey: await resolveAiKey() };
+  const ai: ChatAi = { ...(config.ai ?? {}), apiKey: await resolveAiKey(), run: startUsageRun("chat") };
   const provider = getProvider(ai);
 
   // The client can disconnect (navigate away, close the tab) while the AI request
@@ -296,7 +311,10 @@ export async function POST(req: NextRequest) {
         .catch((err) =>
           emit({ type: "error", message: err instanceof Error ? err.message : String(err) })
         )
-        .finally(safeClose);
+        .finally(() => {
+          ai.run.done();
+          safeClose();
+        });
     },
     cancel() {
       closed = true;
