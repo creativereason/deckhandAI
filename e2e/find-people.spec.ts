@@ -36,4 +36,19 @@ test("finds people near the place in Settings, then everyone else", async ({ pag
   expect(asked).toMatchObject({ near: PLACE });
 });
 
+// The lookup costs money and the choice is saved, so both answers are given here.
+test("confirms the company on LinkedIn, then offers the searches", async ({ page }) => {
+  const candidates = [{ linkedIn: "1234567", name: "Harborline", about: "Boat software" }, { linkedIn: "harborline-uk", name: "Harborline UK", about: "Harbour tours" }];
+  await page.route("**/api/contacts/company/find", (route) => route.fulfill({ json: { candidates } }));
+  await page.route(/\/api\/contacts\/company(\?|$)/, (route) => route.fulfill({ json: { linkedIn: route.request().method() === "PUT" ? "1234567" : null } }));
+  const board = await (await page.request.get("/api/jobs")).json();
+  await page.goto(`/job?id=${board.prospect[0].id}&section=prospect&tab=people`);
+  const section = page.getByRole("region", { name: "Look yourself on LinkedIn" });
+  await section.getByRole("button", { name: "Limit to this company" }).click();
+  await expect(section.getByRole("heading", { name: /^Is this/ })).toBeVisible();
+  await expect(section.getByRole("link", { name: /^All recruiters/ })).toHaveCount(0);
+  await section.getByRole("button", { name: /^Yes, use this/ }).click();
+  await expect(section.getByRole("link", { name: /^Your connections at/ })).toHaveAttribute("href", /currentCompany=.*1234567.*network=.*F/);
+});
+
 test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: "ignoreErrors" }); });

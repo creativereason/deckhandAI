@@ -299,7 +299,7 @@ describe("Find people: near a place", () => {
     show();
     expect(await field()).toHaveValue("");
     expect(screen.getByText(/Leave it empty to search anywhere\.$/)).toBeInTheDocument();
-    expect(screen.getByText("Free. Opens in your own account.")).toBeInTheDocument();
+    expect(screen.queryByText(/^Each search includes/)).not.toBeInTheDocument();
   });
   it("starts at the place in Settings, and searches near it", async () => {
     const fetchMock = serve({ status: at("Austin, TX") });
@@ -316,7 +316,7 @@ describe("Find people: near a place", () => {
     expect(await field()).toHaveValue("Denver, CO");
     expect(screen.getByText(/^From this job's location\./)).toBeInTheDocument();
     fireEvent.change(await field(), { target: { value: "Boulder, CO" } });
-    expect(screen.getByText('Free. Opens in your own account. Each search includes "Boulder".')).toBeInTheDocument();
+    expect(screen.getAllByText('Each search includes "Boulder".')).toHaveLength(2);
     expect(screen.getByRole("link", { name: /^All recruiters/ }).getAttribute("href")).toContain("Boulder");
     await press("Find people");
     await screen.findByText("Marcus Oyelaran");
