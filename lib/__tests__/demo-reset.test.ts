@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { buildDemoResetSql, demoResetDecision, DEMO_RESET_ACTOR, type DemoSamples } from "@/lib/demo-reset";
+import { buildDemoResetSql, demoResetDecision, DEMO_RESET_ACTOR, TABLES_TIED_TO_JOBS, type DemoSamples } from "@/lib/demo-reset";
 import type { JobsData } from "@/lib/jobs";
 
 function sample(name: string): unknown {
@@ -32,7 +32,7 @@ describe("buildDemoResetSql", () => {
   it("clears the board and inserts the samples in one transaction", () => {
     const lines = sql.split("\n").filter((line) => line && !line.startsWith("--"));
     expect(lines[0]).toBe("begin;");
-    expect(lines[1]).toBe("truncate public.job_events, public.jobs;");
+    expect(lines[1]).toContain("'truncate '");
     expect(lines[2]).toBe("delete from public.documents;");
     expect(lines.at(-1)).toBe("commit;");
   });
@@ -41,6 +41,16 @@ describe("buildDemoResetSql", () => {
     expect(sql).toContain("to_regclass('public.contacts') is not null");
     expect(sql).toContain("delete from public.contacts;");
     expect(sql).toContain("delete from public.company_links;");
+  });
+
+  it("empties every table the migrations link to jobs, or Postgres refuses the reset", () => {
+    const folder = join(process.cwd(), "supabase", "migrations");
+    const migrations = readdirSync(folder).map((file) => readFileSync(join(folder, file), "utf-8")).join("\n");
+    const linked = migrations.split(/create table public\./).slice(1)
+      .filter((table) => /references public\.jobs\b/.test(table.split("\n);")[0])).map((table) => table.match(/^\w+/)![0]);
+    expect(linked.length).toBeGreaterThan(0);
+    expect([...TABLES_TIED_TO_JOBS].sort()).toEqual(linked.sort());
+    for (const table of linked) expect(sql).toContain(`'${table}'`);
   });
 
   it("leaves bot keys and the saved AI key alone", () => {
