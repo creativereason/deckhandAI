@@ -50,8 +50,7 @@ export function boardCompanies(board: JobsData): Omit<BoardCompany, "contacts">[
 }
 
 export function withContacts(companies: Omit<BoardCompany, "contacts">[], contacts: Contact[]): BoardCompany[] {
-  const byKey = Map.groupBy(contacts, (contact) => contact.companyKey);
-  return companies.map((company) => ({ ...company, contacts: byKey.get(company.key) ?? [] }));
+  return companies.map((company) => ({ ...company, contacts: contacts.filter((contact) => contact.companyKey === company.key) }));
 }
 
 export const notMessaged = ({ contacts }: BoardCompany): number => contacts.filter((contact) => !contact.messagedOn).length;
