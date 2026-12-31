@@ -76,8 +76,14 @@ function namedIn(job: PostingJob): Named[] {
   return found.filter((person) => isName(person.name, job.company));
 }
 
-const REPORTS_TITLE = /\breport(?:s|ing)?[ \t]+(?:directly[ \t]+)?(?:to|into)[ \t]+(?:(?:the|our|a|an)[ \t]+)?((?:(?:[es]?vp|vice president|head|director),[ \t]+(?=(?-i:\p{Lu})))?[^.;:,()\n]{2,80})/giu;
-const END_OF_TITLE = /\s+(?:who|you|with|in|on|at|where|while|as|based|for|to|that|is|will|or|but|and (?=(?-i:\p{Ll})))\b|\s+[-–—|]/iu;
+/** Matches words in any case without the "i" flag, which would also make \p{Lu} match lowercase. Turning
+ * the flag off for part of a pattern, (?-i:...), is a syntax error in older browsers and Node 22. */
+const anyCase = (words: string) => words.replace(/[a-z]/g, (letter) => `[${letter}${letter.toUpperCase()}]`);
+const REPORT = `${anyCase("report")}(?:${anyCase("s|ing")})?${GAP}(?:${anyCase("directly")}${GAP})?(?:${anyCase("to|into")})${GAP}(?:(?:${anyCase("the|our|a|an")})${GAP})?`;
+const SPLIT_TITLE = `(?:[esES]?${anyCase("vp")}|${anyCase("vice president|head|director")}),${GAP}(?=\\p{Lu})`;
+const REPORTS_TITLE = new RegExp(`\\b${REPORT}((?:${SPLIT_TITLE})?[^.;:,()\\n]{2,80})`, "gu");
+const TITLE_STOPS = anyCase("who|you|with|in|on|at|where|while|as|based|for|to|that|is|will|or|but");
+const END_OF_TITLE = new RegExp(`\\s+(?:${TITLE_STOPS}|${anyCase("and")} (?=\\p{Ll}))\\b|\\s+[-–—|]`, "u");
 const LEADS = "(?:vp|svp|evp|vice president|head|director|manager|lead|founder|president|chief(?: \\p{L}+){0,2} officer|ceo|cto|cpo|cdo|coo|cmo)";
 const IS_TITLE = new RegExp(`^(?:(?:\\p{L}+ ){0,3}?)${LEADS}(?: (?:of|for) .+)?$`, "iu");
 // "VP, Experience Design" and "VP Engineering" are how many postings write "VP of ...".
