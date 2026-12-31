@@ -467,6 +467,7 @@ Do not suppress warnings. Do not add `// eslint-disable` unless the finding is a
 | 41 | AI & bots page — AI setup, bots, usage and cost move out of Settings into their own menu item; old addresses redirect | **Done**: `app/ai/`, `components/ai-page/`; see `docs/build-plan.md` |
 | 42 | Build your best resume for the role — collect many bullets per role (resume upload, imports that add to saved roles), then choose, swap and fill gaps for each job and save what was sent | **Planned**, designs first; the date-based bullet limits are built (`lib/resume-bullets.ts`). See `docs/roadmap.md` |
 | 43 | Docs site on GitHub Pages — step-by-step onboarding guide, clear pages to link to from the README, and a shorter README that points to them | **Planned**, with #31; see `docs/roadmap.md` |
+| 44 | Local people first — Find people looks near the job or your home city, says where each person is, and can show local people only | **Planned**, builds on #35; see `docs/roadmap.md` |
 
 **Starting a slice:** Load only the files listed in the Token Routing table for this task type. Write the Z test. Run it. Confirm it fails. Then proceed.
 

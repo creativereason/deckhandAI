@@ -232,6 +232,30 @@ Use the tester's own words where they agree to it. Don't claim time saved or int
 
 **Order:** the onboarding guide first, then the reference pages, then the shorter README, so the README never links to a page that doesn't exist. Do it with slice 31, which decides the words at the top of the README. Screenshots wait until the screens in slices 34, 35 and 37 have settled.
 
+## Slice 44: Local people first
+
+**Problem.** At a large employer with many locations, Find people lists recruiters from anywhere. Someone applying to a local role wants the people who hire where they live. The search never mentions a place today, even though the home city, state and radius are in Settings (`preferences.locations`).
+
+**What it does**
+- **Searches near you.** One of the searches adds the place, so local people turn up in the first place. A filter alone can't help when everyone found is somewhere else.
+- **Picks the place from the job.** A job with a city in its posting uses that city. Otherwise it uses the home city in Settings. The person can change the place or turn it off before searching. A remote job starts with it off.
+- **Shows where each person is**, only when their source says so, such as "Austin, Texas" in a LinkedIn search result.
+- **Lists local people first**, with a filter: Everyone or Local. Local recruiters come before recruiters elsewhere.
+- **The LinkedIn search links** add the place too.
+
+**Rules**
+- Never guess a location. Someone whose source doesn't give one says "Location not given" and is never shown as local. The Local filter says how many were left out for that reason, so nobody disappears silently.
+- The place has to be on the person's own profile or next to their name, checked in code like names and titles are (`lib/find-people-check.ts`). A company's head office is not where a person works.
+- When nobody local turns up, say so and still show everyone else. Recruiters at large employers often cover several regions, so someone elsewhere can still be the right contact.
+- Same cost or close to it: swap one search for a local one rather than adding several, and show the cost first as now.
+
+**To settle in the design**
+- What counts as local: the same metro area, the same state, or the radius in Settings. Search results name a city or metro, not a distance, so a radius needs a list of nearby places. Suggested start: same metro or city, then same state.
+- Whether a saved contact keeps its location, which needs a new column on `contacts`.
+- Whether the People view on the Board gets the same Local filter. It depends on the point above.
+
+**Try first:** real searches at a few large employers with many locations, to see how often search results give a location at all. If most don't, the local search matters more than the filter.
+
 ## Questions to settle
 
 Settled: the guide lives in this repo, and creativereason.com links to it.
