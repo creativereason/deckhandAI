@@ -14,9 +14,12 @@ import {
 } from "@/lib/jobs";
 import { MarkdownContent } from "@/components/MarkdownContent";
 import { LinkifiedText } from "@/components/LinkifiedText";
-import AIGenerationCard from "@/components/AIGenerationCard";
 import ModelRetiredNotice from "@/components/ModelRetiredNotice";
 import AppShell from "@/components/shell/AppShell";
+import DocumentsTab from "@/components/people/DocumentsTab";
+import PeopleTab from "@/components/people/PeopleTab";
+import { companyJobs } from "@/components/people/company-jobs";
+import { useJobTab, withTab } from "@/components/people/use-job-tab";
 import { AIInsight, AssistantPanel, PromptChip } from "@/components/ai/ai";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -25,6 +28,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, LoadingState } from "@/components/ui/states";
@@ -526,6 +530,8 @@ function JobDetailContent() {
   const [jobs, setJobs] = useState<JobsData | null>(null);
   const [hasProfile, setHasProfile] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [tab, setTab] = useJobTab(searchParams.get("tab"));
+  const [peopleCount, setPeopleCount] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     const [jobsRes, profileRes] = await Promise.all([
@@ -593,7 +599,12 @@ function JobDetailContent() {
 
     const updated = sameSection.find((j) => j.url === foundJob.url);
     if (!updated) return;
-    router.replace(jobDetailHref({ ...updated, section }));
+    router.replace(withTab(jobDetailHref({ ...updated, section }), tab));
+  }
+
+  function toggleEdit() {
+    if (!editing) setTab("overview");
+    setEditing((e) => !e);
   }
 
   const jobContextText = jobContext({
@@ -620,7 +631,7 @@ function JobDetailContent() {
                 <MenuContent>{moveSections.map((s) => <MenuItem key={s.value} onClick={() => moveJob(s.value)}>{s.label}</MenuItem>)}</MenuContent>
               </Menu>
             )}
-            <Button onClick={() => setEditing((e) => !e)} variant={editing ? "secondary" : "default"}><Pencil aria-hidden />{editing ? "Cancel edit" : "Edit"}</Button>
+            <Button onClick={toggleEdit} variant={editing ? "secondary" : "default"}><Pencil aria-hidden />{editing ? "Cancel edit" : "Edit"}</Button>
           </>
         }
         meta={
@@ -634,37 +645,51 @@ function JobDetailContent() {
         }
       />
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-5">
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-3">
-          {foundJob.aiSummary && <AIInsight label="AI summary">{foundJob.aiSummary}</AIInsight>}
+      {/* Panels stay mounted, so a chat, an unsaved edit or a draft survives a tab switch. */}
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList aria-label="Job sections">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="people">{peopleCount ? `People (${peopleCount})` : "People"}</TabsTrigger>
+          <TabsTrigger value="documents">Resume and letter</TabsTrigger>
+        </TabsList>
+        <TabsContent value="overview" keepMounted className="pt-6">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-5">
+          <div className="flex min-w-0 flex-col gap-6 lg:col-span-3">
+            {foundJob.aiSummary && <AIInsight label="AI summary">{foundJob.aiSummary}</AIInsight>}
 
-          {editing ? (
-            <Card>
-              <CardHeader><CardTitle as="h2">Edit job</CardTitle></CardHeader>
-              <InlineEditForm job={foundJob} section={section} onCancel={() => setEditing(false)} onSaved={() => { setEditing(false); load(); }} />
-            </Card>
-          ) : (
-            <>
-              {foundJob.notes && (
-                <Card>
-                  <CardHeader><CardTitle as="h2">Notes</CardTitle></CardHeader>
-                  <CardContent><p className="text-sm whitespace-pre-wrap"><LinkifiedText text={foundJob.notes} /></p></CardContent>
-                </Card>
-              )}
-              {prospectJob?.scoreRationale && <AIInsight label="AI fit assessment">{prospectJob.scoreRationale}</AIInsight>}
-              {!foundJob.notes && !prospectJob?.scoreRationale && (
-                <Card padding="none"><EmptyState compact title="No notes yet" description="Edit this job to add context, or paste the job description." action={<Button variant="outline" onClick={() => setEditing(true)}>Add notes</Button>} /></Card>
-              )}
-            </>
-          )}
+            {editing ? (
+              <Card>
+                <CardHeader><CardTitle as="h2">Edit job</CardTitle></CardHeader>
+                <InlineEditForm job={foundJob} section={section} onCancel={() => setEditing(false)} onSaved={() => { setEditing(false); load(); }} />
+              </Card>
+            ) : (
+              <>
+                {foundJob.notes && (
+                  <Card>
+                    <CardHeader><CardTitle as="h2">Notes</CardTitle></CardHeader>
+                    <CardContent><p className="text-sm whitespace-pre-wrap"><LinkifiedText text={foundJob.notes} /></p></CardContent>
+                  </Card>
+                )}
+                {prospectJob?.scoreRationale && <AIInsight label="AI fit assessment">{prospectJob.scoreRationale}</AIInsight>}
+                {!foundJob.notes && !prospectJob?.scoreRationale && (
+                  <Card padding="none"><EmptyState compact title="No notes yet" description="Edit this job to add context, or paste the job description." action={<Button variant="outline" onClick={() => setEditing(true)}>Add notes</Button>} /></Card>
+                )}
+              </>
+            )}
+          </div>
 
-          <AIGenerationCard company={company} role={role} url={foundJob.url} hasProfile={hasProfile} />
+          <div className="min-w-0 lg:sticky lg:top-20 lg:col-span-2">
+            <JobChat jobContext={jobContextText} jobId={foundJob.id} section={section} status={appliedJob?.status} onJobsChanged={refreshAfterChatChange} />
+          </div>
         </div>
-
-        <div className="min-w-0 lg:sticky lg:top-20 lg:col-span-2">
-          <JobChat jobContext={jobContextText} jobId={foundJob.id} section={section} status={appliedJob?.status} onJobsChanged={refreshAfterChatChange} />
-        </div>
-      </div>
+        </TabsContent>
+        <TabsContent value="people" keepMounted className="pt-6">
+          <PeopleTab key={foundJob.id ?? company} company={company} job={{ id: foundJob.id, company, role, url: foundJob.url, notes: foundJob.notes }} jobs={companyJobs(jobs, foundJob)} onCount={setPeopleCount} />
+        </TabsContent>
+        <TabsContent value="documents" keepMounted className="pt-6">
+          <DocumentsTab company={company} role={role} url={foundJob.url} hasProfile={hasProfile} />
+        </TabsContent>
+      </Tabs>
     </>
   );
 }

@@ -12,6 +12,9 @@ const nextConfig: NextConfig = {
   // Lets a second dev server (screenshots, redesign work) run beside the one on :3000.
   distDir: process.env.NEXT_DIST_DIR || ".next",
   serverExternalPackages: ["playwright"],
+  // CLAUDE.md is this repo's guide for agents, so Next.js should not write its own AGENTS.md.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   allowedDevOrigins: ["192.168.4.20"],
 };
 

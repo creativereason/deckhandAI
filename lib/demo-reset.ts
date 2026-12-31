@@ -50,6 +50,8 @@ export function buildDemoResetSql(samples: DemoSamples, newId: () => string = ()
     "begin;",
     truncateJobs(),
     "delete from public.documents;",
+    "do $$ begin if to_regclass('public.contacts') is not null then delete from public.contacts; end if; end $$;",
+    "do $$ begin if to_regclass('public.company_links') is not null then delete from public.company_links; end if; end $$;",
     "insert into public.documents (name, data)",
     `select key, value from jsonb_each(${literal(documents)});`,
     `insert into public.jobs (${columns}, source, last_actor)`,

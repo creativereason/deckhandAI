@@ -222,6 +222,8 @@ The one-click deploy uses Supabase (Postgres). You can also keep everything in a
 
 On Supabase, archiving a job hides it but keeps the row, and restoring is a signed-in action. Every change is attributed to you, the scraper, a script or a bot. Each write touches one job's row, so two writers can't overwrite each other.
 
+**Contacts.** **People** on the Board lists every company you're pursuing and your contacts at each. The People tab on a job lists your contacts at that company, names its postings mention, and LinkedIn searches you run yourself. Deckhand never signs in to LinkedIn or guesses an email address, and you send every message yourself. Contacts need the Supabase migration `20261231120000_contacts.sql`, which runs on the next deploy. A GitHub data repo keeps them in `data/contacts.json`. **Limit to this company** looks up its LinkedIn page with one Brave search, or takes a link you paste, so those searches show only people who work there. **Find people** searches the web and the company's own pages for recruiters and leaders, shows its cost first, and lists only people a source names. It needs an AI key, and works best with a Brave Search key.
+
 ### Database migrations
 
 The first production deploy creates the tables. Before `next build`, Vercel runs `pnpm db:migrate`, which applies every file in `supabase/migrations/` the database hasn't recorded yet, in one transaction. A failed migration stops the deploy before new code goes live. Preview builds skip it because they share the production database. It does nothing for the GitHub backend, without a connection string, or when `DECKHAND_SKIP_MIGRATIONS=1`.
@@ -235,6 +237,7 @@ To run it by hand, set `SUPABASE_DB_URL` to the session pooler connection string
 | `job_events` | an append-only history of every create, edit, move, archive and restore, written by a database trigger |
 | `agents` | bot identities: name, scopes, a hash of the key and when it was revoked |
 | `app_secrets` | an AI key entered in the app, stored encrypted |
+| `contacts` | people you may write to at each company. Removing one really deletes it |
 
 Row-level security is on with no policies, so only the server key can read or write.
 

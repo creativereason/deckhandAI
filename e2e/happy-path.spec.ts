@@ -9,6 +9,9 @@ async function useStorage(page: Page, items: Record<string, string>) {
   }, { "assistant-open": "false", ...items });
 }
 
+// A page can still be asking for the board when its test ends, and answering it then would fail the test.
+test.afterEach(async ({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+
 test.describe("login", () => {
   test("shows an error when the password is wrong", async ({ page }) => {
     await page.goto("/login");
@@ -60,6 +63,19 @@ test.describe("board", () => {
     await expect(page.getByRole("heading", { name: "Applied" })).toBeVisible();
     await page.getByRole("radio", { name: "Pipeline" }).click();
     await expect(page.getByRole("region", { name: "Prospects" })).toBeVisible();
+  });
+
+  test("people layout lists companies, and someone can be added without leaving it", async ({ page }) => {
+    await useStorage(page, { "board-filters": JSON.stringify(BOARD_LIST) });
+    await page.goto("/");
+    await page.getByRole("radio", { name: "People" }).click();
+    const list = page.getByRole("region", { name: "People by company" });
+    await list.getByRole("button", { name: "Add someone at Stripe" }).click();
+    await page.getByLabel("Name").fill("Priya Raman");
+    await page.getByRole("button", { name: "Add to contacts" }).click();
+    await page.getByRole("button", { name: "Close Stripe" }).click();
+    await expect(list.getByRole("button", { name: "See contacts at Stripe" })).toBeFocused();
+    await expect(list.getByText("1 not messaged")).toBeVisible();
   });
 
   test("search narrows the board to matching companies", async ({ page }) => {

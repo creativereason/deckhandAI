@@ -86,7 +86,7 @@ All in `components/ui` unless noted. Primitives come from `@base-ui/react` (alre
 | `Badge` | `variant`: neutral, info, success, warning, danger, ai, solid, outline | Legacy `tone-*` names alias to these until Phase 3. |
 | `StatusBadge` | `kind` status or fit, `value` | Icon + word, always. |
 | `Card` (+ Header, Title, Description, Content, Footer) | `variant`: default, raised, interactive, ai, muted. `padding` | The only surface. |
-| `ListGroup` + `ListRow` | `title`, `meta`, `leading`, `trailing`, `actions`, `href`, `selected` | Whole-row link with nested actions above it. |
+| `ListGroup` + `ListRow` | `title`, `meta`, `leading`, `trailing`, `actions`, `href`, `selected`, `stackActions` | Whole-row link with nested actions above it. `stackActions` moves trailing content and actions to their own lines on narrow screens. |
 | `Modal` | `ModalContent title description footer size` | Dialog ≥640px, bottom sheet below. |
 | `Menu` | `MenuTrigger`, `MenuContent`, `MenuItem destructive` | Row actions, "Move to". |
 | `Tooltip` | via IconButton | |
@@ -110,7 +110,7 @@ Planned for Phase 2 (added here and in `/styleguide` first): `AppShell` (rail, t
 | Jobs list | `/?view=board`, layout List | rebuild | ListRow-based sections with collapsible headers |
 | Inbox triage | `/?view=inbox` | rebuild | triage card, keyboard hint, progress |
 | Inbox list | `/?view=inbox`, List | rebuild | ListRow with bulk actions |
-| Job detail | `/job?id=…` | rebuild | tabs (Overview, Generate), AI panel with job context |
+| Job detail | `/job?id=…` | rebuild | tabs (Overview, People, Resume and letter), AI panel with job context on Overview |
 | Assistant | panel on every screen | unify | one `AssistantPanel`, replaces ChatDrawer / Slot / Overlay / "Discuss this role" |
 | Add / edit job, Generate | modals | rebuild | `Modal` + `Field` |
 | Settings (7 pages) | `/settings/*` | rebuild | inside AppShell, `Tabs`-style sub-nav, `PageHeader`, RadioGroup, Switch (not needed yet) |
@@ -119,7 +119,7 @@ Planned for Phase 2 (added here and in `/styleguide` first): `AppShell` (rail, t
 | Onboarding wizard | overlay on first run | rebuild | `Modal` size lg, stepper |
 | Styleguide | `/styleguide` | **new** | |
 
-Not designed because the data does not exist yet: deleted-jobs view (Slice 19), link-health badge (Slice 25), activity feed (27c).
+Not designed because the data does not exist yet: link-health badge (Slice 25), activity feed (27c).
 
 ## Information architecture
 

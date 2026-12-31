@@ -7,6 +7,7 @@ const caps = (canScrape: boolean, webSearch: boolean): AppCapabilities => ({
   braveSearch: false,
   webSearch,
   agentApi: true,
+  deletedJobs: true,
   aiModel: "claude-sonnet-5-6",
   aiModelFromEnv: false,
 });

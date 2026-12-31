@@ -33,10 +33,13 @@ export default function ProfileSettings() {
   }
 
   useEffect(() => {
+    // Development runs this twice; a late first reply must not replace what was typed since.
+    let current = true;
     fetch("/api/config")
       .then((r) => { if (!r.ok) throw new Error(CONFIG_LOAD_ERROR); return r.json(); })
-      .then((data: AppConfig) => { applyConfig(data); setLoading(false); })
-      .catch(() => { toast.error("Failed to load config"); setLoadError(CONFIG_LOAD_ERROR); setLoading(false); });
+      .then((data: AppConfig) => { if (!current) return; applyConfig(data); setLoading(false); })
+      .catch(() => { if (!current) return; toast.error("Failed to load config"); setLoadError(CONFIG_LOAD_ERROR); setLoading(false); });
+    return () => { current = false; };
   }, []);
 
   function updateCandidate(key: string, value: string) {

@@ -25,6 +25,8 @@ export interface WebSearchAnswer {
   inputTokens: number;
   outputTokens: number;
   error?: string;
+  /** The pages the search returned, where the provider lists them. */
+  results?: { url: string; title: string }[];
 }
 
 /** Claude 4.6 and later take the dynamic-filtering version; older or unknown models the basic one. */
@@ -51,6 +53,11 @@ export function searchErrorOf(blocks: Block[]): string | undefined {
     if (code) return SEARCH_ERRORS[code] ?? `Anthropic's web search failed (${code}).`;
   }
   return undefined;
+}
+
+function resultsOf(blocks: Block[]): { url: string; title: string }[] {
+  const listed = blocks.filter((b) => b.type === "web_search_tool_result" && Array.isArray(b.content)).flatMap((b) => b.content as { url?: unknown; title?: unknown }[]);
+  return listed.flatMap(({ url, title }) => (typeof url === "string" && typeof title === "string" ? [{ url, title }] : []));
 }
 
 function textOf(blocks: Block[]): string {
@@ -108,5 +115,5 @@ export async function searchWithAnthropic(req: SearchRequest): Promise<WebSearch
     if (res.stop_reason !== "pause_turn") break;
     messages.push({ role: "assistant", content: res.content ?? [] });
   }
-  return { ...answer, text: textOf(blocks), error: searchErrorOf(blocks) };
+  return { ...answer, text: textOf(blocks), error: searchErrorOf(blocks), results: resultsOf(blocks) };
 }

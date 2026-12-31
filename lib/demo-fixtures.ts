@@ -17,6 +17,9 @@ function personaSampleFile(base: string): string {
     : `data/${base}.sample.json`;
 }
 
+// Files that hold a list, so an empty one is [] and not {}.
+const LIST_FILES = new Set(["contacts"]);
+
 // dataPath is the canonical "data/<name>.json" path lib/github.ts reads/writes
 // against a real data repo (e.g. "data/jobs.json").
 export function readLocalDemoFixtureRaw(dataPath: string): string {
@@ -24,6 +27,6 @@ export function readLocalDemoFixtureRaw(dataPath: string): string {
   try {
     return readFileSync(resolve(process.cwd(), personaSampleFile(base)), "utf-8");
   } catch {
-    return "{}";
+    return LIST_FILES.has(base) ? "[]" : "{}";
   }
 }

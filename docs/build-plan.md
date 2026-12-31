@@ -23,10 +23,13 @@ Slices in one wave don't depend on each other. Each slice is a branch in its own
 |---|---|---|
 | 1 | 29 model warning, 30 import, 32 usage recording and estimates, `Switch` component, 40 bot tools for targets and duplicates, 41 AI & bots page and redirects | Designs 1, 2, 5, 6 |
 | 2 | 33 AI switches, 36 search with OpenAI, Grok and Gemini keys, 38 watch companies, 40 scoring for bots and the bot screens | Wave 1, designs 3 and 6 |
-| 3 | 34 company brief, 37 daily search | Wave 2, design 4 |
-| 4 | 35 people to contact, 31 README and product page copy, new screenshots | Wave 3 |
+| 3 | 19 see and restore deleted jobs, then 35 people to contact (35a, then 35b) | Wave 2, design 4, and a design for 35b |
+| 4 | 34 company brief, 37 daily search | Wave 3 |
+| 5 | 31 README and product page copy, new screenshots, and 43 docs site on GitHub Pages with a shorter README | Wave 4 |
 
-Wave 2 status: slices 33 (AI switches), 36 (OpenAI and Grok search), 38 (watch companies) and the rest of 40 (`score_job`, the shared work list, per-bot numbers and the bot screens) are built. Not yet tried: real OpenAI and Grok keys, and connecting Duet, Muse or Grok. Slices 34 and 37 are not in wave 2; they wait for wave 3.
+Wave 2 status: slices 33 (AI switches), 36 (OpenAI and Grok search), 38 (watch companies) and the rest of 40 (`score_job`, the shared work list, per-bot numbers and the bot screens) are built. Not yet tried: real OpenAI and Grok keys, and connecting Duet, Muse or Grok. Slices 34 and 37 are not in wave 2; they wait for wave 4, after people to contact.
+
+Wave 3 status: slice 19 and 35a (contacts per company, the job page tabs, names from postings, LinkedIn search links, message drafts) are built. 35a needs the migration `20261231120000_contacts.sql`. 35b (Find people) and 8B (the People view on the Board) are built.
 
 39 (Storybook and design tokens, in a git stash) is left alone until its owner says to continue it.
 
@@ -90,6 +93,8 @@ What bots can't do today, and what gets built:
 | Nothing shows how each bot is doing | Last check-in, added, kept and repeats removed for each bot, from `agents.last_used_at` and `job_events`. Repeats need a small count of refused adds, which aren't logged today |
 | Scoring waits until someone opens the Inbox | `score_job` under the existing `jobs:evaluate` scope, with a daily limit per bot. Never rescores a job that has a score |
 
+The Work waiting list on the Bots page has a Summarize button: it fills in the summary of bot-added jobs that have none, using the same rule as the count.
+
 `docs/claude-quickstart.md` says Claude uses your target titles and profile when it searches. That isn't true until `get_targets` exists, so fix the page in the same change.
 
 Test the connection steps with each bot named on the connect screen before listing it there.
@@ -122,6 +127,6 @@ Only these. Everything else proceeds without asking.
 
 - Usage history is stored on Supabase only. The GitHub backend shows the cost of each action with no history, since saving it would take a commit per AI call.
 - Company briefs start from the job's own link so similar names don't get mixed up, and "Choose another company" fixes a wrong match.
-- People to contact ships with names from the posting and a LinkedIn search link only.
+- People to contact starts with names from the posting and a LinkedIn search link (35a). Searching company pages and the web follows right after (35b).
 - Every new AI feature launches with a visible estimate and a switch.
 - Before daily search is offered in the app, check how often Vercel's free plan lets scheduled jobs run.

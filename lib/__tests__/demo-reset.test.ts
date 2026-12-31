@@ -37,6 +37,12 @@ describe("buildDemoResetSql", () => {
     expect(lines.at(-1)).toBe("commit;");
   });
 
+  it("clears contacts visitors added, even where that table doesn't exist yet", () => {
+    expect(sql).toContain("to_regclass('public.contacts') is not null");
+    expect(sql).toContain("delete from public.contacts;");
+    expect(sql).toContain("delete from public.company_links;");
+  });
+
   it("empties every table the migrations link to jobs, or Postgres refuses the reset", () => {
     const folder = join(process.cwd(), "supabase", "migrations");
     const migrations = readdirSync(folder).map((file) => readFileSync(join(folder, file), "utf-8")).join("\n");

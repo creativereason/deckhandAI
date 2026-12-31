@@ -14,7 +14,7 @@ import { Notice, SettingsSection } from "@/components/settings/SettingsSection";
 import type { AgentScope } from "@/lib/agent-scopes";
 import { mcpAddCommand, NEW_BOT_SCOPES, offeredScopes, SCOPE_DESCRIPTIONS, SCOPE_PRESETS, toggleScope } from "@/lib/agent-settings";
 import type { AgentRecord } from "@/lib/agents";
-import { useJson } from "@/components/ai-page/use-json";
+import { useReloadableJson } from "@/components/ai-page/use-json";
 import { activityView } from "@/components/ai-page/bot-activity-view";
 import type { BotActivityReply } from "@/components/ai-page/bot-activity-types";
 import BotTeamList from "@/components/ai-page/BotTeamList";
@@ -242,7 +242,8 @@ export default function AgentsSettings() {
   const [newKey, setNewKey] = useState<NewKey | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { changeScopes, revoke } = agentActions(setAgents, setError);
-  const activity = activityView(useJson<BotActivityReply>("/api/agents/activity"));
+  const [loadedActivity, reloadActivity] = useReloadableJson<BotActivityReply>("/api/agents/activity");
+  const activity = activityView(loadedActivity);
 
   function addCreated(agent: AgentRecord, key: string) {
     setError(null);
@@ -276,7 +277,7 @@ export default function AgentsSettings() {
           </div>
           {agents.length === 0 && <Card padding="none"><EmptyState compact title="No bots yet" description="Create one to let a bot add jobs to your inbox." /></Card>}
           <BotTeamList agents={agents} activity={activity} onOpen={(id) => setView({ kind: "detail", id })} />
-          <BotWorkWaiting activity={activity} />
+          <BotWorkWaiting activity={activity} onWorkDone={reloadActivity} />
         </>
       )}
     </div>

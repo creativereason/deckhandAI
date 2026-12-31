@@ -33,13 +33,18 @@ function decodeEntities(text: string): string {
 
 const stripControls = (text: string) => text.replace(/[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, "");
 
-/** HTML, escaped HTML or plain text, as at most SUMMARY_LIMIT characters of plain text. */
-export function plainSummary(source: string): string {
-  const text = decodeEntities(source.slice(0, RAW_LIMIT))
+/** HTML, escaped HTML or plain text, as plain text with its line breaks. */
+export function plainText(source: string, rawLimit = RAW_LIMIT): string {
+  const text = decodeEntities(source.slice(0, rawLimit))
     .replace(/<(script|style)\b[\s\S]*?(<\/\1\s*>|$)/gi, " ")
     .replace(/<(br|\/p|\/li|\/h[1-6]|\/div)\b[^<>]*>/gi, "\n")
     .replace(/<[^<>]*>/g, " ");
-  const tidy = stripControls(decodeEntities(text)).replace(/[^\S\n]+/g, " ").replace(/ ?\n[\n ]*/g, "\n").trim();
+  return stripControls(decodeEntities(text)).replace(/[^\S\n]+/g, " ").replace(/ ?\n[\n ]*/g, "\n").trim();
+}
+
+/** The same, as at most SUMMARY_LIMIT characters. */
+export function plainSummary(source: string): string {
+  const tidy = plainText(source);
   return tidy.length > SUMMARY_LIMIT ? `${tidy.slice(0, SUMMARY_LIMIT).trimEnd()}...` : tidy;
 }
 

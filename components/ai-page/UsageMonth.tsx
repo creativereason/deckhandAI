@@ -13,6 +13,8 @@ const FEATURE_NAMES: Record<AiFeature, string> = {
   "cover-letter": "Cover letters",
   "evaluate-link": "Job link lookups",
   "resume-import": "Resume import",
+  "contact-message": "Messages to contacts",
+  "find-people": "Find people",
   "key-check": "Key check",
 };
 

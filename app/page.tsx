@@ -12,6 +12,7 @@ import { JOBS_CHANGED_EVENT, useAssistant } from "@/components/shell/assistant-c
 import { useBoardView } from "@/components/use-board-view";
 import AppliedStatusFilter from "@/components/AppliedStatusFilter";
 import PipelineBoard from "@/components/PipelineBoard";
+import PeopleBoard from "@/components/people/PeopleBoard";
 import { BoardToolbar, FitFilterBar, SectionVisibilityBar, type FitFilter, type ToggleableSection } from "@/components/board/BoardToolbar";
 import { JobList, type RowHandlers } from "@/components/board/JobList";
 import { appliedRow, passedRow, prospectRow, rowContext, type BoardRow } from "@/components/board/board-row";
@@ -208,11 +209,13 @@ function BoardContent() {
       {view === "board" && (
         <div className="flex flex-col gap-4">
           <BoardToolbar layout={layout} onLayout={filters.setLayout} search={search} onSearch={setSearch} onAdd={() => setAdding(true)} />
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-            {layout === "list" && <SectionVisibilityBar visible={sectionToggles} onToggle={filters.toggleSection} />}
-            <FitFilterBar active={fitFilter} onChange={filters.setFitFilter} />
-            <AppliedStatusFilter counts={statusCounts(jobs.applied)} hidden={hiddenStatuses} onToggle={(status) => filters.setHiddenStatuses((cur) => toggleStatus(cur, status))} />
-          </div>
+          {layout === "people" ? <PeopleBoard board={jobs} search={search} /> : (
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+              {layout === "list" && <SectionVisibilityBar visible={sectionToggles} onToggle={filters.toggleSection} />}
+              <FitFilterBar active={fitFilter} onChange={filters.setFitFilter} />
+              <AppliedStatusFilter counts={statusCounts(jobs.applied)} hidden={hiddenStatuses} onToggle={(status) => filters.setHiddenStatuses((cur) => toggleStatus(cur, status))} />
+            </div>
+          )}
 
           {layout === "pipeline" && (
             <PipelineBoard
