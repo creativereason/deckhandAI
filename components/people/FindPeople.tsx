@@ -42,20 +42,18 @@ function Offer({ company, finding }: { company: string; finding: Finding }) {
   const { status, search } = finding;
   if (!status) return null;
   const failed = search.state === "failed";
+  const searching = search.state === "searching";
   return (
     <Card>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
-          <h2 className="text-base font-semibold break-words">{`Find more people at ${company}`}</h2>
-          <p className="text-sm text-muted-foreground">{status.available ? offerText(status.estimateUsd) : status.reason}</p>
-        </div>
-        {status.available && (
-          <AskAIButton loading={search.state === "searching"} focusableWhenDisabled onClick={() => finding.retry()}>
-            {failed ? "Try again" : "Find people"}
-          </AskAIButton>
-        )}
+      <div className="flex flex-col gap-1">
+        <h2 className="text-base font-semibold break-words">{`Find more people at ${company}`}</h2>
+        <p className="text-sm text-muted-foreground">{status.available ? offerText(status.estimateUsd) : status.reason}</p>
       </div>
-      {status.available && <LookNear near={finding.near} disabled={search.state === "searching"} />}
+      {status.available && (
+        <LookNear near={finding.near} searching={searching} onSearch={() => finding.retry()}>
+          <AskAIButton type="submit" loading={searching} focusableWhenDisabled>{failed ? "Try again" : "Find people"}</AskAIButton>
+        </LookNear>
+      )}
       {search.state === "failed" && <Failure message={search.message} />}
       <Progress search={search} company={company} />
     </Card>

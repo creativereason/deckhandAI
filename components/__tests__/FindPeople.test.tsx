@@ -298,7 +298,7 @@ describe("Find people: near a place", () => {
     serve();
     show();
     expect(await field()).toHaveValue("");
-    expect(screen.getByRole("button", { name: "Anywhere" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText(/Leave it empty to search anywhere\.$/)).toBeInTheDocument();
     expect(screen.getByText("Free. Opens in your own account.")).toBeInTheDocument();
   });
   it("starts at the place in Settings, and searches near it", async () => {
@@ -325,15 +325,26 @@ describe("Find people: near a place", () => {
   it("looks anywhere when asked, and goes back when that is turned off", async () => {
     const fetchMock = serve({ status: at("Austin, TX") });
     show();
-    await press("Anywhere");
+    fireEvent.change(await field(), { target: { value: "Dallas, TX" } });
+    const anywhere = screen.getByRole("switch", { name: "Search anywhere" });
+    fireEvent.click(anywhere);
+    expect(anywhere).toBeChecked();
     expect(await field()).toHaveValue("");
-    await press("Anywhere");
-    expect(await field()).toHaveValue("Austin, TX");
-    await press("Anywhere");
+    expect(await field()).toBeDisabled();
+    fireEvent.click(anywhere);
+    expect(await field()).toHaveValue("Dallas, TX");
+    fireEvent.click(anywhere);
     await press("Find people");
     expect(await screen.findByRole("region", { name: "Found just now" })).toBeInTheDocument();
     expect(body(fetchMock, "/api/contacts/find")).toEqual({ jobId: "j1" });
     expect(screen.queryByText(/Location not given/)).not.toBeInTheDocument();
+  });
+  it("searches when Enter is pressed in the place", async () => {
+    const fetchMock = serve({ status: at("Austin, TX") });
+    show();
+    fireEvent.submit(await field());
+    await screen.findByText("Marcus Oyelaran");
+    expect(body(fetchMock, "/api/contacts/find").near).toBe("Austin, TX");
   });
   it("groups people nearby first, and says when a location isn't given", async () => {
     serve({ status: at("Austin, TX"), finds: [found([person(), priya])] });

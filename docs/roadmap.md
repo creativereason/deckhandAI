@@ -237,7 +237,7 @@ Use the tester's own words where they agree to it. Don't claim time saved or int
 **Done in code** (design 9B: two groups, no filter).
 
 **What it does**
-- **Look near** sits above the Find people button. It starts at the job's own location when its notes say one ("Location: Austin, TX"), else the **nearby metro area** in Settings, else the hub city. The person can change it or choose **Anywhere**. A remote job starts at the place in Settings too: someone local can still help.
+- **Look near** sits beside the Find people button. It starts at the job's own location when its notes say one ("Location: Austin, TX"), else the **nearby metro area** in Settings, else the hub city. The person can change it or turn on **Search anywhere**. A remote job starts at the place in Settings too: someone local can still help.
 - **The recruiter search names the place** and reads 20 results instead of 8, for the same price. The search for leaders doesn't, because a leader can sit anywhere.
 - **Results come in two groups**: "Found near Austin, TX", then "Elsewhere, or location not given". When nobody gives that place, it says so and lists everyone.
 - **The LinkedIn search links** include the city as a word. LinkedIn's own location filter needs a number only LinkedIn knows.

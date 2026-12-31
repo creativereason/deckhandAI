@@ -22,6 +22,12 @@ test("finds people near the place in Settings, then everyone else", async ({ pag
   const board = await (await page.request.get("/api/jobs")).json();
   await page.goto(`/job?id=${board.prospect[0].id}&section=prospect&tab=people`);
   await expect(page.getByLabel("Look near")).toHaveValue(PLACE);
+  const anywhere = page.getByRole("switch", { name: "Search anywhere" });
+  await page.getByText("Search anywhere", { exact: true }).click();
+  await expect(anywhere).toBeChecked();
+  await expect(page.getByLabel("Look near")).toBeDisabled();
+  await anywhere.click();
+  await expect(anywhere).not.toBeChecked();
   await page.getByRole("button", { name: "Find people" }).click();
   const nearby = page.getByRole("region", { name: `Found near ${PLACE}` });
   await expect(nearby.getByText("Priya Raman", { exact: true })).toBeVisible();
