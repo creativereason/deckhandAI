@@ -9,6 +9,7 @@ import { plainText } from "@/lib/company-boards-parse";
 import type { AppConfig } from "@/lib/config";
 import { normalizeCompany } from "@/lib/company-history";
 import { checkedPeople } from "@/lib/find-people-check";
+import { headlinePeople } from "@/lib/find-people-headlines";
 import { parseNamed, peopleQueries, readingPrompt, searchingPrompt, type PeopleQuestion, type Source } from "@/lib/find-people-text";
 import type { FindPeopleResult, FindPeopleStatus } from "@/lib/found-people";
 import { searchWithGrok } from "@/lib/grok-web-search";
@@ -21,6 +22,8 @@ import { startUsageRun, type UsageRun } from "@/lib/usage-recorder";
 import { searchWeb } from "@/lib/web-search";
 
 const MAX_PAGES = 4;
+/** Local people are a small share of a large company's results, so a search near a place reads more. */
+const RESULTS_NEAR = 20;
 const PAGE_TEXT = 12_000;
 const PAGE_BYTES = 2_000_000;
 /** Brave's smallest plan allows one search a second. */
@@ -114,9 +117,9 @@ async function searchResults({ question, deps, run }: Search): Promise<Source[]>
   const queries = peopleQueries(question);
   for (const [index, query] of queries.entries()) {
     if (index > 0) await deps.pause(BETWEEN_SEARCHES_MS);
-    const outcome = await deps.search({ query, onBilled: () => run.record(braveSearchCall()) });
+    const outcome = await deps.search({ query, ...(question.near && { count: RESULTS_NEAR }), onBilled: () => run.record(braveSearchCall()) });
     if ("error" in outcome) errors.push(outcome.error);
-    else for (const { url, title, snippet } of outcome.results) if (isWeb(url) && !found.has(url)) found.set(url, { url, title: plainText(title), text: plainText(snippet) });
+    else for (const { url, title, snippet } of outcome.results) if (isWeb(url) && !found.has(url)) found.set(url, { url, title: plainText(title), text: plainText(snippet), recruiterSearch: index === 0 });
   }
   if (errors.length === queries.length) throw new Error(errors[0]);
   return [...found.values()];
@@ -134,7 +137,7 @@ async function throughBrave(search: Search) {
   const sources = await withPages(await searchResults(search), search);
   if (!sources.length) return [];
   const answer = await deps.generate(config.ai ?? {}, [{ role: "user", content: readingPrompt(question, sources) }], { feature: "find-people", run, maxTokens: 4096 });
-  return checkedPeople(parseNamed(answer), sources, question);
+  return checkedPeople([...parseNamed(answer), ...headlinePeople(sources, question.company)], sources, question);
 }
 
 /** The AI's word isn't enough: each page it names is read, and a profile must be among its results. */

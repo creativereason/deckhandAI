@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { companySearches, executiveRecruiterSearch } from "@/lib/people-searches";
+import { companySearches, executiveRecruiterSearch, searchNear } from "@/lib/people-searches";
 
 const labels = (role: string, reportsTo: string[] = [], saved = false) => companySearches(role, reportsTo, saved).map((s) => s.label);
 
@@ -32,5 +32,17 @@ describe("executiveRecruiterSearch", () => {
   });
   it("names no area when the role has none", () => {
     expect(executiveRecruiterSearch("Head of Kitchens")).toEqual({ label: "Executive recruiters", words: "executive recruiter" });
+  });
+});
+
+describe("searchNear", () => {
+  it("changes nothing without a place", () => {
+    const search = { label: "VP", words: "VP of Design" };
+    expect(searchNear(search, "")).toBe(search);
+  });
+  it("adds the city, outside the choices in a search that has them", () => {
+    expect(searchNear({ label: "R", words: "recruiter", exact: 'recruiter OR "talent partner"' }, "St. Louis, MO"))
+      .toEqual({ label: "R", words: "recruiter St. Louis", exact: '(recruiter OR "talent partner") "St. Louis"' });
+    expect(searchNear({ label: "Everyone", words: "" }, "Austin")).toMatchObject({ words: "Austin", exact: "Austin" });
   });
 });

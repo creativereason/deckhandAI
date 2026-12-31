@@ -7,7 +7,8 @@ import { useCompanyFinder } from "@/components/people/use-company-finder";
 import { useCompanyLink, type CompanyLinkState } from "@/components/people/use-company-link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { linkedInCompanyPage, peopleSearchUrl } from "@/lib/linkedin-company";
-import { companySearches, executiveRecruiterSearch } from "@/lib/people-searches";
+import { cityOf } from "@/lib/near-place";
+import { companySearches, executiveRecruiterSearch, searchNear } from "@/lib/people-searches";
 import { cn } from "@/lib/utils";
 
 function SearchLink({ label, where, href }: { label: string; where: string; href: string }) {
@@ -40,15 +41,23 @@ function CompanyLimit({ company, link }: { company: string; link: CompanyLinkSta
   );
 }
 
-export default function LinkedInSearches({ role, reportsTo, company }: { role: string; reportsTo: string[]; company: string }) {
+interface Props {
+  role: string;
+  reportsTo: string[];
+  company: string;
+  /** Where Find people is looking, or "" for anywhere. */
+  near: string;
+}
+
+export default function LinkedInSearches({ role, reportsTo, company, near }: Props) {
   const link = useCompanyLink(company);
   const saved = link.linkedIn ?? null;
   const outside = executiveRecruiterSearch(role);
   return (
-    <PeopleGroup title="Look yourself on LinkedIn" note="Free. Opens in your own account.">
+    <PeopleGroup title="Look yourself on LinkedIn" note={`Free. Opens in your own account.${near ? ` Each search includes "${cityOf(near)}".` : ""}`}>
       <div className="flex flex-wrap gap-2">
         {companySearches(role, reportsTo, !!saved).map((search) => (
-          <SearchLink key={search.label} label={search.label} where={`at ${company}`} href={peopleSearchUrl(search, company, saved)} />
+          <SearchLink key={search.label} label={search.label} where={`at ${company}`} href={peopleSearchUrl(searchNear(search, near), company, saved)} />
         ))}
       </div>
       <CompanyLimit company={company} link={link} />

@@ -6,6 +6,7 @@ import { FindPeopleBody } from "@/lib/contact-schemas";
 import { companySite, findPeople, FindPeopleError, findPeopleStatus } from "@/lib/find-people";
 import type { PeopleQuestion } from "@/lib/find-people-text";
 import { getJob } from "@/lib/jobs-repository";
+import { homePlace } from "@/lib/near-place";
 import { parseBody } from "@/lib/parse-body";
 import { postingPeople } from "@/lib/posting-people";
 
@@ -19,17 +20,19 @@ const FAILED = "The search didn't work. Try again, or use the LinkedIn searches 
 export async function GET() {
   const refusal = await refuseIfOff("find-people");
   if (refusal) return NextResponse.json({ available: false, reason: ((await refusal.json()) as { error: string }).error });
-  return NextResponse.json(await findPeopleStatus(await readConfig()));
+  const config = await readConfig();
+  const status = await findPeopleStatus(config);
+  return NextResponse.json(status.available ? { ...status, home: homePlace(config.preferences?.locations) } : status);
 }
 
 const textOf = (value: unknown) => (typeof value === "string" ? value : "");
 
-async function questionFor(jobId: string, site: string | null): Promise<PeopleQuestion | null> {
+async function questionFor(jobId: string, { site, near }: Pick<PeopleQuestion, "site" | "near">): Promise<PeopleQuestion | null> {
   const found = await getJob({ id: jobId });
   if (!found) return null;
   const job = found.job as unknown as Record<string, unknown>;
   const [company, role, notes] = [job.company, job.role, job.notes].map(textOf);
-  return { company, role, reportsTo: postingPeople({ company, role, notes }).reportsTo, site };
+  return { company, role, reportsTo: postingPeople({ company, role, notes }).reportsTo, site, ...(near && { near }) };
 }
 
 function failure(err: unknown): NextResponse {
@@ -46,7 +49,7 @@ export async function POST(req: NextRequest) {
   const refusal = await refuseIfOff("find-people");
   if (refusal) return refusal;
   try {
-    const question = await questionFor(body.value.jobId, site);
+    const question = await questionFor(body.value.jobId, { site, near: body.value.near });
     if (!question) return NextResponse.json({ error: "Job not found" }, { status: 404 });
     return NextResponse.json(await findPeople(question, await readConfig()));
   } catch (err) {

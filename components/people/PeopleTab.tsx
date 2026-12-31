@@ -1,5 +1,5 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import DraftModal from "@/components/people/DraftModal";
 import FindPeople from "@/components/people/FindPeople";
@@ -80,6 +80,7 @@ async function markMessaged(contacts: ReturnType<typeof useContacts>, id: string
 
 export default function PeopleTab({ company, job, jobs, onCount, onContacts, start }: Props) {
   const contacts = useContacts(company);
+  const [near, setNear] = useState("");
   const draft = useDraft();
   const status = useDraftStatus();
   const { people, reportsTo } = companyPostingPeople(jobs);
@@ -93,8 +94,8 @@ export default function PeopleTab({ company, job, jobs, onCount, onContacts, sta
       <DraftingOff status={status} />
       <YourContacts company={company} jobId={job.id} jobCount={jobs.length} contacts={contacts} onDraft={drafting.contact} start={start} />
       <NamedInPosting people={people} company={company} jobId={job.id} contacts={contacts} onDraft={drafting.person} />
-      <FindPeople key={job.id} company={company} jobId={job.id} contacts={contacts} onDraft={drafting.person} searchNow={start?.with === "find"} />
-      <LinkedInSearches role={job.role} reportsTo={reportsTo} company={company} />
+      <FindPeople key={job.id} company={company} jobId={job.id} contacts={contacts} onDraft={drafting.person} searchNow={start?.with === "find"} notes={job.notes ?? ""} onNear={setNear} />
+      <LinkedInSearches role={job.role} reportsTo={reportsTo} company={company} near={near} />
       <Footer />
       <DraftModal draft={draft} onMessaged={(id) => markMessaged(contacts, id)} />
     </div>

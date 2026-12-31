@@ -8,7 +8,7 @@ import type { FoundPerson } from "@/lib/found-people";
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 
 const person = (over: Partial<FoundPerson> = {}): FoundPerson => ({
-  name: "Marcus Oyelaran", title: "VP of Design", link: "", reason: "Leads Design", hiringManager: false,
+  name: "Marcus Oyelaran", title: "VP of Design", link: "", reason: "Leads Design", hiringManager: false, location: "", near: false,
   sourceUrl: "https://harborline.example/team", sourceLabel: "harborline.example/team", ...over,
 });
 const contact = (over: Partial<Contact> = {}): Contact => ({
@@ -285,5 +285,94 @@ describe("Find people: wrong company", () => {
   it("names the website when nobody turned up with it", async () => {
     await searchSite(found([]));
     expect(await screen.findByText(/No one turned up using harborline\.com with a source/)).toBeInTheDocument();
+  });
+});
+
+describe("Find people: near a place", () => {
+  const at = (home: string): Answer => ({ body: { available: true, estimateUsd: 0.02, home } });
+  const field = () => screen.findByLabelText("Look near");
+  const showWith = (notes: string) => render(<PeopleTab company="Harborline" job={{ ...job, notes }} jobs={[job]} />);
+  const priya = person({ name: "Priya Raman", title: "Recruiter", location: "Greater Austin Area", near: true });
+
+  it("starts empty, looking anywhere, when no place is known", async () => {
+    serve();
+    show();
+    expect(await field()).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Anywhere" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Free. Opens in your own account.")).toBeInTheDocument();
+  });
+  it("starts at the place in Settings, and searches near it", async () => {
+    const fetchMock = serve({ status: at("Austin, TX") });
+    show();
+    expect(await field()).toHaveValue("Austin, TX");
+    expect(screen.getByText(/^From your settings\./)).toBeInTheDocument();
+    await press("Find people");
+    await screen.findByText("Marcus Oyelaran");
+    expect(body(fetchMock, "/api/contacts/find")).toEqual({ jobId: "j1", near: "Austin, TX" });
+  });
+  it("prefers the job's own location, and follows what is typed in the LinkedIn searches too", async () => {
+    const fetchMock = serve({ status: at("Austin, TX") });
+    showWith("Location: Denver, CO");
+    expect(await field()).toHaveValue("Denver, CO");
+    expect(screen.getByText(/^From this job's location\./)).toBeInTheDocument();
+    fireEvent.change(await field(), { target: { value: "Boulder, CO" } });
+    expect(screen.getByText('Free. Opens in your own account. Each search includes "Boulder".')).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^All recruiters/ }).getAttribute("href")).toContain("Boulder");
+    await press("Find people");
+    await screen.findByText("Marcus Oyelaran");
+    expect(body(fetchMock, "/api/contacts/find").near).toBe("Boulder, CO");
+  });
+  it("looks anywhere when asked, and goes back when that is turned off", async () => {
+    const fetchMock = serve({ status: at("Austin, TX") });
+    show();
+    await press("Anywhere");
+    expect(await field()).toHaveValue("");
+    await press("Anywhere");
+    expect(await field()).toHaveValue("Austin, TX");
+    await press("Anywhere");
+    await press("Find people");
+    expect(await screen.findByRole("region", { name: "Found just now" })).toBeInTheDocument();
+    expect(body(fetchMock, "/api/contacts/find")).toEqual({ jobId: "j1" });
+    expect(screen.queryByText(/Location not given/)).not.toBeInTheDocument();
+  });
+  it("groups people nearby first, and says when a location isn't given", async () => {
+    serve({ status: at("Austin, TX"), finds: [found([person(), priya])] });
+    show();
+    await press("Find people");
+    const nearby = await screen.findByRole("region", { name: "Found near Austin, TX" });
+    expect(within(nearby).getByText(/Greater Austin Area · /)).toBeInTheDocument();
+    expect(within(nearby).queryByText("Marcus Oyelaran")).not.toBeInTheDocument();
+    const rest = screen.getByRole("region", { name: "Elsewhere, or location not given" });
+    expect(within(rest).getByText(/Location not given · /)).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Clear these" })).toHaveLength(1);
+  });
+  it("leaves out the second group when everyone is nearby, and the first when nobody is", async () => {
+    serve({ status: at("Austin, TX"), finds: [found([priya]), found([person()])] });
+    show();
+    await press("Find people");
+    await screen.findByRole("region", { name: "Found near Austin, TX" });
+    expect(screen.queryByRole("region", { name: /Elsewhere/ })).not.toBeInTheDocument();
+    await press("Clear these");
+    await press("Find people");
+    expect(await screen.findByText(/^No one here gives Austin, TX as their location\./)).toBeInTheDocument();
+  });
+  it("adds someone without sending where they are, which isn't saved", async () => {
+    const fetchMock = serve({ status: at("Austin, TX"), finds: [found([priya])] });
+    show();
+    await press("Find people");
+    await press("Add Priya Raman to your contacts");
+    await waitFor(() => expect(posts(fetchMock, "/api/contacts")).toHaveLength(1));
+    expect(Object.keys(body(fetchMock, "/api/contacts"))).not.toEqual(expect.arrayContaining(["near"]));
+    expect(body(fetchMock, "/api/contacts")).not.toHaveProperty("location");
+  });
+  it("keeps the place when searching with the company's website", async () => {
+    const fetchMock = serve({ status: at("Austin, TX"), finds: [found([priya]), found([priya])] });
+    show();
+    await press("Find people");
+    await press("Use its website");
+    fireEvent.change(screen.getByLabelText("Company website"), { target: { value: "harborline.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search again" }));
+    await screen.findByText(/^Searched with harborline\.com\./);
+    expect(body(fetchMock, "/api/contacts/find", 1)).toEqual({ jobId: "j1", site: "harborline.com", near: "Austin, TX" });
   });
 });

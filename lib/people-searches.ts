@@ -1,5 +1,6 @@
 // Who is worth looking for at a company, recruiters first: answering candidates is their job.
 import type { PeopleSearch } from "@/lib/linkedin-company";
+import { cityOf } from "@/lib/near-place";
 
 export interface Area {
   role: RegExp;
@@ -55,4 +56,12 @@ export function executiveRecruiterSearch(role: string): PeopleSearch | null {
     label: area ? `Executive recruiters for ${area.name}` : "Executive recruiters",
     words: `executive recruiter ${area?.name ?? ""}`.trim(),
   };
+}
+
+/** LinkedIn's own location filter needs a number only LinkedIn knows, so the city goes in as a word. */
+export function searchNear(search: PeopleSearch, place: string): PeopleSearch {
+  const city = cityOf(place);
+  if (!city) return search;
+  const words = `${search.words} ${city}`.trim();
+  return { ...search, words, exact: search.exact ? `(${search.exact}) "${city}"` : words };
 }

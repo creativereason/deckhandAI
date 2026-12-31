@@ -118,3 +118,21 @@ describe("companySite", () => {
     expect(companySite(text)).toBeNull();
   });
 });
+
+describe("findPeople near a place", () => {
+  it("names the place in the recruiter search only, and reads more results", async () => {
+    const d = deps();
+    await findPeople({ ...question, near: "St. Louis, MO" }, config, d);
+    const asked = vi.mocked(d.search).mock.calls.map(([input]) => input);
+    expect(asked.map(({ query }) => query.includes("St. Louis Missouri"))).toEqual([true, false, false]);
+    expect(asked.every(({ count }) => count === 20)).toBe(true);
+    expect(readingPrompt({ ...question, near: "St. Louis, MO" }, [])).toContain("gives their location as St. Louis, MO");
+  });
+  it("searches as before with no place", async () => {
+    const d = deps();
+    await findPeople(question, config, d);
+    expect(vi.mocked(d.search).mock.calls[0][0]).toMatchObject({ query: "Harborline recruiter talent acquisition site:linkedin.com/in" });
+    expect(vi.mocked(d.search).mock.calls[0][0]).not.toHaveProperty("count");
+    expect(readingPrompt(question, [])).not.toContain("location");
+  });
+});

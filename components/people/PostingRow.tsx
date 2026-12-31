@@ -10,8 +10,8 @@ import { Button } from "@/components/ui/button";
 import { ListRow } from "@/components/ui/list-row";
 import type { PostingPerson } from "@/lib/posting-people";
 
-/** Someone from a web search can also come with their own profile. */
-type ListedPerson = PostingPerson & { link?: string };
+/** Someone from a web search can also come with their own profile and location. */
+type ListedPerson = PostingPerson & { link?: string; /** Where they are, or that it isn't given. */ location?: string };
 
 interface Props {
   person: ListedPerson;
@@ -58,7 +58,7 @@ export default function PostingRow({ onAdd, ...props }: Props) {
       trailing={person.hiringManager && <Badge variant="info">Possible hiring manager</Badge>}
       actions={<Actions {...props} state={state} canAdd={!!onAdd} />}
     >
-      <SourceLine parts={[person.reason]} url={person.sourceUrl} label={person.sourceLabel} />
+      <SourceLine parts={[person.location ?? "", person.reason]} url={person.sourceUrl} label={person.sourceLabel} />
       {!have && <SaveFeedback state={state} onSamePerson={state.clear} />}
     </ListRow>
   );

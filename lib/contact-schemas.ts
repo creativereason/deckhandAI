@@ -8,6 +8,9 @@ const name = text(200).refine((value) => normalizePersonName(value) !== "", "is 
 const id = z.string().min(1).max(100);
 const day = z.iso.date().nullable();
 
+/** A city or area as people write it. It goes into a web search, so nothing that reads as a search command. */
+const placeName = text(100).regex(/^[\p{L}\p{M}\s.,'’()/-]*$/u, "must be a place name");
+
 export const CompanyName = text(200).min(1);
 
 export const PostContactBody = z.strictObject({
@@ -38,7 +41,7 @@ export const PatchContactBody = z.strictObject({
 
 export const CompanyLinkBody = z.strictObject({ company: CompanyName, link: text(2000).min(1) });
 export const FindCompanyLinkBody = z.strictObject({ company: CompanyName });
-export const FindPeopleBody = z.strictObject({ jobId: id, site: text(500).optional() });
+export const FindPeopleBody = z.strictObject({ jobId: id, site: text(500).optional(), near: placeName.optional() });
 export const DeleteCompanyLinkBody = z.strictObject({ company: CompanyName });
 
 export const DeleteContactBody = z.strictObject({ id });

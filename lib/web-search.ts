@@ -11,15 +11,18 @@ export async function searchWeb({
   query,
   fetchImpl = fetch,
   onBilled,
+  count = MAX_RESULTS,
 }: {
   query: string;
   fetchImpl?: typeof fetch;
   /** Called for each search Brave bills, which is each successful one. */
   onBilled?: () => void;
+  /** Brave gives up to 20 for the same price. */
+  count?: number;
 }): Promise<WebSearchOutcome> {
   const token = process.env.BRAVE_SEARCH_API_KEY;
   if (!token) return { error: "Web search is not configured: BRAVE_SEARCH_API_KEY is not set." };
-  const endpoint = `https://api.search.brave.com/res/v1/web/search?q=${encodeURIComponent(query)}&count=${MAX_RESULTS}`;
+  const endpoint = `https://api.search.brave.com/res/v1/web/search?q=${encodeURIComponent(query)}&count=${count}`;
   try {
     const response = await fetchImpl(endpoint, {
       headers: { Accept: "application/json", "X-Subscription-Token": token },

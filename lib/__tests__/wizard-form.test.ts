@@ -103,3 +103,12 @@ describe("fillFormFromResume", () => {
     expect([form.hubCity, form.titlesRaw]).toEqual(["", ""]);
   });
 });
+
+describe("configFromForm and the metro area", () => {
+  const withMetro: AppConfig = { ...saved, preferences: { ...saved.preferences, locations: { ...saved.preferences!.locations, hub_metro: "Metro, MO" } } };
+  it("keeps it while the hub city is the same, and drops it when that changes", () => {
+    const form = formFromConfig(withMetro);
+    expect(configFromForm(form, withMetro).preferences?.locations?.hub_metro).toBe("Metro, MO");
+    expect(configFromForm({ ...form, hubCity: "Denver" }, withMetro).preferences?.locations?.hub_metro).toBeUndefined();
+  });
+});
