@@ -1,6 +1,6 @@
-export type BoardLayout = "list" | "pipeline";
+export type BoardLayout = "list" | "pipeline" | "people";
 
-/** The list is the default: anything saved that is not "pipeline" (missing, old, corrupt) opens it. */
+/** The list is the default: anything saved it doesn't know (missing, old, corrupt) opens it. */
 export function parseBoardLayout(saved: unknown): BoardLayout {
-  return saved === "pipeline" ? "pipeline" : "list";
+  return saved === "pipeline" || saved === "people" ? saved : "list";
 }

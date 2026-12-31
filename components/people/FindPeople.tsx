@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 type Finding = ReturnType<typeof useFindPeople>;
 
 /** The shared amount wording, made to sit inside a sentence. */
-const inSentence = (amount: number) => aboutText(amount).replace(/^(About|No)\b/, (word) => word.toLowerCase());
+export const inSentence = (amount: number) => aboutText(amount).replace(/^(About|No)\b/, (word) => word.toLowerCase());
 
 function offerText(estimateUsd: number | null): string {
   const cost = estimateUsd === null ? "" : ` Usually ${inSentence(estimateUsd)}.`;
@@ -133,9 +133,21 @@ function useHeldFocus(result: Found | null) {
   return ref;
 }
 
+/** The person already pressed Find people where this was opened, so it runs once without a second press. */
+function useSearchNow(asked: boolean, finding: Finding) {
+  const done = useRef(false);
+  const ready = asked && finding.status?.available === true;
+  useEffect(() => {
+    if (!ready || done.current) return;
+    done.current = true;
+    if (finding.search.state === "idle") finding.run();
+  }, [ready, finding]);
+}
+
 /** A web search for people at the company. Nothing runs until asked, and nobody is saved until added. */
-export default function FindPeople(props: FoundProps) {
+export default function FindPeople({ searchNow = false, ...props }: FoundProps & { searchNow?: boolean }) {
   const finding = useFindPeople(props.jobId);
+  useSearchNow(searchNow, finding);
   const ref = useHeldFocus(finding.result);
   // The new results are above the form that asked for them, often off screen.
   const showResults = () => {

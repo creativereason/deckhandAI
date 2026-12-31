@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import ContactForm, { EMPTY_FORM, type FormValues } from "@/components/people/ContactForm";
 import ContactRow, { type ContactRowActions } from "@/components/people/ContactRow";
 import PeopleGroup from "@/components/people/PeopleGroup";
+import type { PeopleStart } from "@/components/people/PeopleTab";
 import type { useContacts } from "@/components/people/use-contacts";
 import { Button } from "@/components/ui/button";
 import { ListGroup } from "@/components/ui/list-row";
@@ -19,6 +20,7 @@ interface Props {
   jobCount: number;
   contacts: Contacts;
   onDraft?: (contact: Contact) => void;
+  start?: PeopleStart;
 }
 
 function sharedNote(jobs: number): string | undefined {
@@ -27,8 +29,13 @@ function sharedNote(jobs: number): string | undefined {
 }
 
 /** The add or edit form, and where focus goes when it closes. */
-function useContactForm() {
-  const [open, setOpen] = useState<Open>(null);
+function useContactForm(start?: PeopleStart) {
+  const [open, setOpen] = useState<Open>(start?.with === "add" ? { contact: null } : null);
+  const [started, setStarted] = useState(start);
+  if (started !== start) {
+    setStarted(start);
+    if (start?.with === "add" && !open) setOpen({ contact: null });
+  }
   const addRef = useRef<HTMLButtonElement>(null);
   const returnTo = useRef<string | null | undefined>(undefined);
   useEffect(() => {
@@ -79,8 +86,8 @@ function Body({ contacts, actions }: { contacts: Contacts; actions: ContactRowAc
   return <p role="note" className="rounded-md bg-muted p-3 text-sm">Contacts aren&apos;t set up yet. Apply the contacts database update, then reload.</p>;
 }
 
-export default function YourContacts({ company, jobId, jobCount, contacts, onDraft }: Props) {
-  const { addRef, ...form } = useContactForm();
+export default function YourContacts({ company, jobId, jobCount, contacts, onDraft, start }: Props) {
+  const { addRef, ...form } = useContactForm(start);
   const [error, setError] = useState("");
   const { loaded } = contacts;
   const actions: ContactRowActions = {

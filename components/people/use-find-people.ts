@@ -8,7 +8,7 @@ export type Found = FindPeopleResult & { site?: string };
 
 export type Search = { state: "idle" | "searching" | "found" } | { state: "failed"; message: string };
 
-function useFindStatus(): FindPeopleStatus | null {
+export function useFindStatus(): FindPeopleStatus | null {
   const [status, setStatus] = useState<FindPeopleStatus | null>(null);
   useEffect(() => {
     let active = true;

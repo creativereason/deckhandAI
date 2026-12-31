@@ -15,13 +15,19 @@ import { ListGroup } from "@/components/ui/list-row";
 import { localDay, type Contact } from "@/lib/contacts";
 import { companyPostingPeople, type PostingJob, type PostingPerson } from "@/lib/posting-people";
 
+/** Something to begin as soon as the panel opens, for the button that opened it. A new object asks again. */
+export type PeopleStart = { with: "add" | "find" };
+
 interface Props {
   company: string;
   /** The job being viewed. */
   job: PostingJob;
   /** Every job at this company on the board, this one included. */
   jobs: PostingJob[];
-  onCount: (count: number | null) => void;
+  onCount?: (count: number | null) => void;
+  /** The saved contacts, each time they change. */
+  onContacts?: (contacts: Contact[]) => void;
+  start?: PeopleStart;
 }
 
 interface NamedProps {
@@ -72,20 +78,22 @@ async function markMessaged(contacts: ReturnType<typeof useContacts>, id: string
   if (result.kind === "error") toast.error(result.message);
 }
 
-export default function PeopleTab({ company, job, jobs, onCount }: Props) {
+export default function PeopleTab({ company, job, jobs, onCount, onContacts, start }: Props) {
   const contacts = useContacts(company);
   const draft = useDraft();
   const status = useDraftStatus();
   const { people, reportsTo } = companyPostingPeople(jobs);
   const drafting = draftActions(draft, job.id, status?.available === true);
-  const count = contacts.loaded.state === "ready" ? contacts.loaded.contacts.length : null;
-  useEffect(() => onCount(count), [count, onCount]);
+  const saved = contacts.loaded.state === "ready" ? contacts.loaded.contacts : null;
+  const count = saved?.length ?? null;
+  useEffect(() => onCount?.(count), [count, onCount]);
+  useEffect(() => { if (saved) onContacts?.(saved); }, [saved, onContacts]);
   return (
     <div className="flex flex-col gap-6">
       <DraftingOff status={status} />
-      <YourContacts company={company} jobId={job.id} jobCount={jobs.length} contacts={contacts} onDraft={drafting.contact} />
+      <YourContacts company={company} jobId={job.id} jobCount={jobs.length} contacts={contacts} onDraft={drafting.contact} start={start} />
       <NamedInPosting people={people} company={company} jobId={job.id} contacts={contacts} onDraft={drafting.person} />
-      <FindPeople key={job.id} company={company} jobId={job.id} contacts={contacts} onDraft={drafting.person} />
+      <FindPeople key={job.id} company={company} jobId={job.id} contacts={contacts} onDraft={drafting.person} searchNow={start?.with === "find"} />
       <LinkedInSearches role={job.role} reportsTo={reportsTo} company={company} />
       <Footer />
       <DraftModal draft={draft} onMessaged={(id) => markMessaged(contacts, id)} />

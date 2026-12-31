@@ -45,12 +45,13 @@ function DeletedJobsLink() {
 export function BoardToolbar({ layout, onLayout, search, onSearch, onAdd }: {
   layout: BoardLayout; onLayout: (l: BoardLayout) => void; search: string; onSearch: (s: string) => void; onAdd: () => void
 }) {
+  const people = layout === "people";
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <SegmentedControl<BoardLayout> label="Board layout" value={layout} onChange={onLayout} options={[{ value: "pipeline", label: "Pipeline" }, { value: "list", label: "List" }]} />
+      <SegmentedControl<BoardLayout> label="Board layout" value={layout} onChange={onLayout} options={[{ value: "pipeline", label: "Pipeline" }, { value: "list", label: "List" }, { value: "people", label: "People" }]} />
       <div className="relative min-w-48 flex-1 sm:max-w-sm">
         <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input type="search" aria-label="Search jobs" placeholder="Search company or role" value={search} onChange={(e) => onSearch(e.target.value)} className="pr-10 pl-10 [&::-webkit-search-cancel-button]:hidden" />
+        <Input type="search" aria-label={people ? "Search companies and people" : "Search jobs"} placeholder={people ? "Search company or person" : "Search company or role"} value={search} onChange={(e) => onSearch(e.target.value)} className="pr-10 pl-10 [&::-webkit-search-cancel-button]:hidden" />
         {search && <IconButton label="Clear search" size="icon-sm" className="absolute top-1/2 right-1 -translate-y-1/2" onClick={() => onSearch("")}><X aria-hidden /></IconButton>}
       </div>
       <div className="ml-auto flex flex-wrap items-center gap-2">

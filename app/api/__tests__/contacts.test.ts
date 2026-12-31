@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { GET as GET_ALL } from "@/app/api/contacts/all/route";
 import { DELETE, GET, PATCH, POST } from "@/app/api/contacts/route";
 import { ContactsNotSetUpError, contactStore, memoryContactStore, type ContactStore } from "@/lib/contacts-store";
 
@@ -35,6 +36,22 @@ describe("GET /api/contacts", () => {
     const response = await GET(new NextRequest("http://localhost/api/contacts?company=Harborline"));
     expect(response.status).toBe(503);
     expect(await response.json()).toMatchObject({ notSetUp: true, error: expect.stringContaining("contacts database update") });
+  });
+});
+
+describe("GET /api/contacts/all", () => {
+  it("lists nobody before anyone is added", async () => {
+    expect(await (await GET_ALL()).json()).toEqual({ contacts: [] });
+  });
+  it("lists people at every company", async () => {
+    await add();
+    await add({ company: "Tidewell", name: "Jonah Feld" });
+    const { contacts } = await (await GET_ALL()).json();
+    expect(contacts.map((c: { company: string }) => c.company).sort()).toEqual(["Harborline", "Tidewell"]);
+  });
+  it("says so when contacts aren't set up", async () => {
+    vi.mocked(contactStore).mockImplementation(() => ({ ...store, listAll: async () => { throw new ContactsNotSetUpError(); } }));
+    expect((await GET_ALL()).status).toBe(503);
   });
 });
 

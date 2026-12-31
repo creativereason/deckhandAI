@@ -14,6 +14,8 @@ export type ContactChanges = Partial<Pick<Contact, "name" | "title" | "link" | "
 export interface ContactStore {
   /** One company's contacts, oldest first. */
   list(companyKey: string): Promise<Contact[]>;
+  /** Everyone, at every company, oldest first. */
+  listAll(): Promise<Contact[]>;
   get(id: string): Promise<Contact | undefined>;
   add(contact: NewContact): Promise<Contact>;
   update(contact: Contact, changes: ContactChanges): Promise<Contact | undefined>;
@@ -74,6 +76,7 @@ export function fileContactStore(io: FileIo): ContactStore {
   const inTurn = queuedFile<Contact[]>(io, []);
   return {
     list: (companyKey) => inTurn((all) => all.filter((c) => c.companyKey === companyKey).sort(oldestFirst)),
+    listAll: () => inTurn((all) => [...all].sort(oldestFirst)),
     get: (id) => inTurn((all) => all.find((c) => c.id === id)),
     add: (contact) => inTurn((all) => addToFile(io, all, contact)),
     update: ({ id }, changes) => inTurn((all) => updateInFile(io, all, id, changes)),
@@ -138,8 +141,10 @@ function toRow(contact: NewContact) {
   };
 }
 
-async function listRows(client: SupabaseClient, companyKey: string, from = 0): Promise<Row[]> {
-  const { data, error } = await client.from(TABLE).select(COLUMNS).eq("company_key", companyKey)
+/** One company's rows, or everyone's when no company is given. */
+async function listRows(client: SupabaseClient, companyKey: string | null, from = 0): Promise<Row[]> {
+  const query = client.from(TABLE).select(COLUMNS);
+  const { data, error } = await (companyKey === null ? query : query.eq("company_key", companyKey))
     .order("created_at").order("id").range(from, from + PAGE - 1);
   checkContactsError(error);
   const rows = (data ?? []) as Row[];
@@ -177,6 +182,7 @@ async function deleteRow(client: SupabaseClient, id: string): Promise<boolean> {
 export function supabaseContactStore(client: SupabaseClient): ContactStore {
   return {
     list: async (companyKey) => (await listRows(client, companyKey)).map(toContact),
+    listAll: async () => (await listRows(client, null)).map(toContact),
     get: (id) => getRow(client, id),
     add: (contact) => insertRow(client, contact),
     update: (contact, changes) => updateRow(client, contact, changes),

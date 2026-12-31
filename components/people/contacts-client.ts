@@ -47,11 +47,14 @@ async function call(url: string, method = "GET", body?: unknown): Promise<Reply>
 
 const errorText = (reply: Reply, fallback: string) => (typeof reply.body.error === "string" ? reply.body.error : fallback);
 
-export async function loadContacts(company: string): Promise<LoadResult> {
-  const reply = await call(`/api/contacts?company=${encodeURIComponent(company)}`);
+function loadResult(reply: Reply): LoadResult {
   if (reply.body.notSetUp) return { state: "not-set-up" };
   return Array.isArray(reply.body.contacts) ? { state: "ready", contacts: reply.body.contacts as Contact[] } : { state: "failed" };
 }
+
+export const loadContacts = async (company: string): Promise<LoadResult> => loadResult(await call(`/api/contacts?company=${encodeURIComponent(company)}`));
+
+export const loadAllContacts = async (): Promise<LoadResult> => loadResult(await call("/api/contacts/all"));
 
 function saveResult(reply: Reply): SaveResult {
   const { contact, match, existing } = reply.body;

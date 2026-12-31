@@ -30,10 +30,19 @@ export function contactStoreContract(makeStore: () => ContactStore): void {
       expect((await store.list("harborline")).map((c) => c.name)).toEqual(["Priya Raman", "Jonah Feld"]);
     });
 
+    it("lists everyone at every company, oldest first", async () => {
+      const store = makeStore();
+      expect(await store.listAll()).toEqual([]);
+      await store.add(newContact({ createdAt: "2026-12-02T00:00:00.000Z" }));
+      await store.add(newContact({ companyKey: "tidewell", company: "Tidewell", name: "Jonah Feld", createdAt: "2026-12-01T00:00:00.000Z" }));
+      expect((await store.listAll()).map((c) => c.name)).toEqual(["Jonah Feld", "Priya Raman"]);
+    });
+
     it("lists more than one page of rows", async () => {
       const store = makeStore();
       for (let i = 0; i < 1002; i++) await store.add(newContact({ name: `Person ${i}` }));
       expect(await store.list("harborline")).toHaveLength(1002);
+      expect(await store.listAll()).toHaveLength(1002);
     });
 
     it("refuses an exact repeat, whatever the case, spacing or link form", async () => {
