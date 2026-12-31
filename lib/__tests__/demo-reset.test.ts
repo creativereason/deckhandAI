@@ -37,6 +37,12 @@ describe("buildDemoResetSql", () => {
     expect(lines.at(-1)).toBe("commit;");
   });
 
+  it("clears contacts visitors added, even where that table doesn't exist yet", () => {
+    expect(sql).toContain("to_regclass('public.contacts') is not null");
+    expect(sql).toContain("delete from public.contacts;");
+    expect(sql).toContain("delete from public.company_links;");
+  });
+
   it("leaves bot keys and the saved AI key alone", () => {
     expect(sql).not.toMatch(/agents|app_secrets/);
   });

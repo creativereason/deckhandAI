@@ -1,5 +1,5 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+import { cleanup, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import JobPage from "@/app/job/page";
 
@@ -69,6 +69,11 @@ function mockFetch() {
     if (url === "/api/jobs" && method === "PATCH") {
       return new Response(JSON.stringify({ ok: true }), { status: 200 });
     }
+    if (url.startsWith("/api/contacts/draft")) return new Response(JSON.stringify({ available: true }), { status: 200 });
+    if (url.startsWith("/api/contacts")) {
+      return new Response(JSON.stringify({ contacts: [{ id: "c1", createdAt: "2026-12-30T12:00:00.000Z", company: "Acme", companyKey: "acme", name: "Priya Raman", title: "Recruiter", link: "", note: "", reason: "", sourceUrl: "", sourceLabel: "", origin: "you", jobId: null, messagedOn: null }] }), { status: 200 });
+    }
+    if (url === "/api/config") return new Response(JSON.stringify({}), { status: 200 });
     throw new Error(`Unhandled fetch: ${method} ${url}`);
   });
 }
@@ -130,5 +135,43 @@ describe("JobChat notes refresh confirmation", () => {
 
     await waitFor(() => expect(screen.queryByText("Apply")).not.toBeInTheDocument());
     expect(fetchMock).not.toHaveBeenCalledWith("/api/jobs", expect.objectContaining({ method: "PATCH" }));
+  });
+});
+
+describe("job page tabs", () => {
+  afterEach(() => {
+    cleanup();
+    window.history.replaceState(null, "", "/");
+  });
+
+  const open = async () => {
+    vi.stubGlobal("fetch", mockFetch());
+    window.history.replaceState(null, "", "/job?company=Acme&role=Designer&section=prospect");
+    render(<JobPage />);
+    return screen.findByRole("tab", { name: "People (1)" });
+  };
+
+  it("keeps the tab in the URL, with the other params and no new history entry", async () => {
+    const people = await open();
+    const entries = window.history.length;
+    fireEvent.click(people);
+    expect(window.location.search).toBe("?company=Acme&role=Designer&section=prospect&tab=people");
+    expect(window.history.length).toBe(entries);
+    fireEvent.click(screen.getByRole("tab", { name: "Overview" }));
+    expect(window.location.search).toBe("?company=Acme&role=Designer&section=prospect");
+  });
+
+  it("keeps the chat draft when switching tabs", async () => {
+    await open();
+    fireEvent.change(screen.getByPlaceholderText("Ask about this role…"), { target: { value: "half a question" } });
+    fireEvent.click(screen.getByRole("tab", { name: "Resume and letter" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Overview" }));
+    expect(screen.getByPlaceholderText("Ask about this role…")).toHaveValue("half a question");
+  });
+
+  it("switches to Overview when Edit is pressed", async () => {
+    fireEvent.click(await open());
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
   });
 });

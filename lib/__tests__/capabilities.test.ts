@@ -20,14 +20,14 @@ describe("appCapabilities", () => {
   // Z — Zero: no Brave key and the GitHub backend
   it("reports no Brave search and no agent API on the GitHub backend", async () => {
     vi.stubEnv("BRAVE_SEARCH_API_KEY", "");
-    expect(await appCapabilities(canScrape, openai, model)).toEqual({ scraping: { canScrape: true }, braveSearch: false, webSearch: false, agentApi: false, aiModel: "stored-model", aiModelFromEnv: false });
+    expect(await appCapabilities(canScrape, openai, model)).toEqual({ scraping: { canScrape: true }, braveSearch: false, webSearch: false, agentApi: false, deletedJobs: false, aiModel: "stored-model", aiModelFromEnv: false });
   });
 
   // O — One
   it("reports Brave search when its key is set, and the agent API on Supabase", async () => {
     vi.stubEnv("BRAVE_SEARCH_API_KEY", "set");
     vi.mocked(dataBackend).mockReturnValue("supabase");
-    expect(await appCapabilities(canScrape, openai)).toMatchObject({ braveSearch: true, webSearch: true, agentApi: true });
+    expect(await appCapabilities(canScrape, openai)).toMatchObject({ braveSearch: true, webSearch: true, agentApi: true, deletedJobs: true });
   });
 
   // I — Interface: passes the scraping answer through as is

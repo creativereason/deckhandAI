@@ -1,10 +1,12 @@
 "use client";
-import { Plus, Search, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { Plus, Search, Trash2, X } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { IconButton } from "@/components/ui/icon-button";
 import { FilterChip } from "@/components/ui/filter-chip";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { useCapabilities } from "@/components/use-capabilities";
 import type { BoardLayout } from "@/lib/board-layout";
 import type { JobFit } from "@/lib/jobs";
 
@@ -34,6 +36,11 @@ export function SectionVisibilityBar({ visible, onToggle }: { visible: ReadonlyS
   );
 }
 
+function DeletedJobsLink() {
+  if (!useCapabilities()?.deletedJobs) return null;
+  return <Link href="/deleted" className={buttonVariants({ variant: "ghost" })}><Trash2 aria-hidden />Deleted jobs</Link>;
+}
+
 /** Layout switch, search and Add job, on one row that wraps. Filters sit below, in one place. */
 export function BoardToolbar({ layout, onLayout, search, onSearch, onAdd }: {
   layout: BoardLayout; onLayout: (l: BoardLayout) => void; search: string; onSearch: (s: string) => void; onAdd: () => void
@@ -46,7 +53,10 @@ export function BoardToolbar({ layout, onLayout, search, onSearch, onAdd }: {
         <Input type="search" aria-label="Search jobs" placeholder="Search company or role" value={search} onChange={(e) => onSearch(e.target.value)} className="pr-10 pl-10 [&::-webkit-search-cancel-button]:hidden" />
         {search && <IconButton label="Clear search" size="icon-sm" className="absolute top-1/2 right-1 -translate-y-1/2" onClick={() => onSearch("")}><X aria-hidden /></IconButton>}
       </div>
-      <Button onClick={onAdd} className="ml-auto"><Plus aria-hidden />Add job</Button>
+      <div className="ml-auto flex flex-wrap items-center gap-2">
+        <DeletedJobsLink />
+        <Button onClick={onAdd}><Plus aria-hidden />Add job</Button>
+      </div>
     </div>
   );
 }

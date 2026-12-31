@@ -17,6 +17,8 @@ export type AppCapabilities = {
   ownSearch?: OwnSearch;
   /** Bots reach the board through /api/agent and /api/mcp, which need the Supabase backend. */
   agentApi: boolean;
+  /** Deleted jobs can be seen and restored: only Supabase keeps them. */
+  deletedJobs: boolean;
   /** The model id in use, so the app can warn when it is shutting down. An id only, never a key. */
   aiModel: string;
   /** True when AI_MODEL sets the model, so Settings can't change it. */
@@ -25,7 +27,7 @@ export type AppCapabilities = {
 
 export interface ModelInUse { id: string; fromEnv: boolean; baseUrl?: string | null }
 
-function hasAgentApi(): boolean {
+function onSupabase(): boolean {
   try {
     return dataBackend() === "supabase";
   } catch {
@@ -68,7 +70,8 @@ export async function appCapabilities(
     braveSearch,
     webSearch: braveSearch || own !== null,
     ...(own ? { ownSearch: own } : {}),
-    agentApi: hasAgentApi(),
+    agentApi: onSupabase(),
+    deletedJobs: onSupabase(),
     aiModel: modelInUse.id,
     aiModelFromEnv: modelInUse.fromEnv,
   };

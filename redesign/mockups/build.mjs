@@ -15,7 +15,7 @@ const tailwind = req("@tailwindcss/postcss");
 
 const bundle = path.join(out, "screens.cjs");
 await esbuild.build({
-  stdin: { contents: `import * as a from "./screens"; import * as b from "./bots"; export const screens = { ...a, ...b }; export { renderToStaticMarkup } from "react-dom/server"; export { createElement } from "react";`, resolveDir: import.meta.dirname, loader: "ts" },
+  stdin: { contents: `import * as a from "./screens"; import * as b from "./bots"; import * as c from "./deleted"; import * as d from "./people"; export const screens = { ...a, ...b, ...c, ...d }; export { renderToStaticMarkup } from "react-dom/server"; export { createElement } from "react";`, resolveDir: import.meta.dirname, loader: "ts" },
   bundle: true, platform: "node", format: "cjs", outfile: bundle, jsx: "automatic", alias: { "@": root }, define: { "process.env.NODE_ENV": '"production"' }, logLevel: "error",
   plugins: [{ name: "link", setup(b) { b.onResolve({ filter: /^next\/link$/ }, () => ({ path: "link", namespace: "stub" })); b.onLoad({ filter: /.*/, namespace: "stub" }, () => ({ contents: `import {createElement} from "react"; export default (p)=>createElement("a",p)`, resolveDir: root })); } }],
 });

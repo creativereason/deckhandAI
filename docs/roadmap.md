@@ -24,8 +24,12 @@ Captured December 2026.
 | 3 | 31. Outcome-led product page | 2 | Small to medium | None |
 | 4 | 32. Usage meter and cost estimates | 6 | Medium | None |
 | 5 | 33. AI feature switches | 6 | Medium | 32 |
-| 6 | 34. Company brief | 5 | Medium | 32, 33 |
-| 7 | 35. People to contact | 3 | Medium to large | 32, 33, 34 |
+| 6 | 35. People to contact | 3 | Medium to large | 32, 33 |
+| 7 | 34. Company brief | 5 | Medium | 32, 33 |
+
+43 (docs site on GitHub Pages) was added on Dec 30, 2026 and goes with 31.
+
+35 moved ahead of 34 on Dec 30, 2026 because the owner wants it next. It doesn't need the brief.
 
 29 and 30 come first because they help people at the point where the tester struggled. 32 and 33 come before 34 and 35 because those two add new AI and search spending, so they should launch with a visible cost and an off switch.
 
@@ -164,10 +168,16 @@ Use the tester's own words where they agree to it. Don't claim time saved or int
 - Don't scrape LinkedIn or automate a LinkedIn account. Its terms prohibit it, and it could get the user's account restricted during a job search.
 - Say "possible contact" and show why, with a source and a confidence level. Never present a guess as the hiring manager.
 - Don't guess email addresses or phone numbers.
-- Runs only on request, for one job at a time. Save only the contacts the person keeps: name, title, company, link. Let them delete these.
+- Runs only on request, for one company at a time. Save only the people the person adds to their contacts: name, title, company, link. Let them delete these.
 - Deckhand can draft a message; the person sends it.
 
-**First version:** 1 and 4 only. They need no search spending and show whether people use it.
+**Belongs to the company, not the job.** Someone you add shows on every job you track there (`normalizeCompany`), with the job they were found through.
+
+**Built in two parts, one after the other**
+- **35a (built):** 1 and 4. Names and "reports to" from postings, LinkedIn search links, add someone by hand, delete, draft a message. The button says "Add" and the list is "Your contacts at (company)"; never "keep" or "track". Adding by hand asks for a name, with an optional title, link and note; the row says "Added by you". Someone already on the list shows "Already in your contacts", and a match on name alone asks whether it's the same person. No search spending. Adds the job page tabs from design 4A, without the Company tab until slice 34.
+- **35a, LinkedIn searches (built):** recruiters come first, then who the role reports to, then the Head of People. LinkedIn's company filter takes its own number for a company, not a name, so Deckhand looks up the company's LinkedIn page with one Brave search when asked (`lib/find-linkedin-company.ts`), the person picks the right one, and every search there is limited to it (`lib/linkedin-company.ts`, `company_links`). Pasting a company page or a filtered search works too. The lookup has the "Find people" switch that 35b will share. That also adds "Everyone", for companies too small to have a recruiter. Executive recruiters for senior roles are searched everywhere, because they usually work at outside firms.
+- **35b:** 2 and 3. "Find more people" reads the company's own pages and searches the web, with its cost shown first and its own switch on Usage and cost. Uses the same source choice as Find jobs. Each result keeps its source link, and one with no source is dropped.
+- **After 35b:** design 8B, a People view on the Board: every company with a prospect or open application, its contacts, and Add someone and Find people for those with none.
 
 **Open:** paid directories such as Apollo or Hunter need their own keys, cost and privacy review. Decide after the first version.
 
@@ -200,8 +210,32 @@ Use the tester's own words where they agree to it. Don't claim time saved or int
 
 ---
 
+## Slice 43: Docs site on GitHub Pages
+
+**Outcome:** a new person follows one path from "what is this?" to their first tailored resume, and each question has one page to link to.
+
+**Today:** the README is about 4,100 words and is the landing page, setup guide and reference all at once. Guides sit in `docs/` beside internal plans, with no navigation or search. GitHub Pages is off for this repo.
+
+**Scope**
+- A public site built from the Markdown already in `docs/`, so each guide is written once and still reads well on GitHub.
+- A step-by-step onboarding guide with screenshots: before you start, deploy, sign in, add an AI key, add a resume, set job preferences, find the first jobs, sort the Inbox, tailor a resume. One page per step, with what to do if it fails.
+- Clear pages for the README's long sections: AI providers, connecting bots, finding jobs automatically, people and contacts, where data lives, database updates, settings and environment variables, the REST API, hosting a demo.
+- A README of about 800 words: what Deckhand does for you, a screenshot, the demo, the Deploy button, how to run it locally, privacy, and links to the site.
+- Internal plans (`roadmap.md`, `build-plan.md`, `plan-*.md`) and maintainer notes stay out of the site.
+
+**Suggested approach (not decided):** VitePress. It turns a folder of Markdown into a site with navigation and search, and needs no server. Keep it in its own package so the Vercel deploy doesn't install it. A GitHub Actions workflow builds it on each pull request, fails on a broken link, and deploys from `main`.
+
+**Rules**
+- Keep existing file paths, or leave a pointer behind, because the app and older deployments link to them.
+- Screenshots and examples use the demo's made-up data only.
+- A change to a screen updates its page in the same PR.
+
+**Order:** the onboarding guide first, then the reference pages, then the shorter README, so the README never links to a page that doesn't exist. Do it with slice 31, which decides the words at the top of the README. Screenshots wait until the screens in slices 34, 35 and 37 have settled.
+
 ## Questions to settle
 
 Settled: the guide lives in this repo, and creativereason.com links to it.
 
-Nothing else is open across slices. Each slice lists its own.
+Each slice lists its own open questions.
+
+- Docs site (slice 43): use the free address, `creativereason.github.io/deckhandAI`, or a domain of your own?

@@ -10,6 +10,8 @@ export const FEATURE_LABELS: Record<SwitchableFeature, string> = {
   "cover-letter": "Cover letters",
   "evaluate-link": "Job link evaluation",
   "resume-import": "Resume import",
+  "contact-message": "Messages to contacts",
+  "find-people": "Find people",
 };
 
 const WHERE = "AI & bots > Usage and cost";

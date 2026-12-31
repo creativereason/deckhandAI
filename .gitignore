@@ -18,6 +18,8 @@ data/jobs.json
 data/config.json
 data/profile.json
 data/scrape-targets.json
+data/contacts.json
+data/company-links.json
 .env
 .env.local
 .env.demo.local

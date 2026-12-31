@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils"
  * one tab stop while nested actions (which sit above the stretch) keep working.
  */
 function ListRow({
-  title, meta, leading, trailing, actions, href, selected, className, children,
+  title, meta, leading, trailing, actions, href, selected, stackActions, className, children,
 }: {
   title: React.ReactNode
   meta?: React.ReactNode
@@ -17,6 +17,8 @@ function ListRow({
   actions?: React.ReactNode
   href?: string
   selected?: boolean
+  /** Puts trailing content and actions on their own lines on narrow screens, for rows with several buttons. */
+  stackActions?: boolean
   className?: string
   children?: React.ReactNode
 }) {
@@ -29,15 +31,15 @@ function ListRow({
     <li
       data-slot="list-row"
       aria-current={selected || undefined}
-      className={cn("relative flex items-start gap-3 border-b border-border px-4 py-3 last:border-b-0 hover:bg-muted/60 focus-within:bg-muted/60", selected && "bg-accent", className)}
+      className={cn("relative flex items-start gap-3 border-b border-border px-4 py-3 last:border-b-0 hover:bg-muted/60 focus-within:bg-muted/60", selected && "bg-accent", stackActions && "flex-wrap lg:flex-nowrap", className)}
     >
-      {leading && <div className="mt-1 shrink-0 text-muted-foreground">{leading}</div>}
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
+      {leading && <div className={cn("mt-1 shrink-0 text-muted-foreground", stackActions && "hidden lg:block")}>{leading}</div>}
+      <div className={cn("flex min-w-0 flex-1 flex-col gap-1", stackActions && "basis-3/4 lg:basis-0")}>
         <div className="flex flex-wrap items-baseline gap-x-2 text-sm">{heading}{meta && <span className="text-muted-foreground">{meta}</span>}</div>
         {children}
       </div>
-      {trailing && <div className="flex shrink-0 items-center gap-2 text-sm text-muted-foreground">{trailing}</div>}
-      {actions && <div className="relative z-(--z-sticky) flex shrink-0 items-center gap-1">{actions}</div>}
+      {trailing && <div className={cn("flex shrink-0 items-center gap-2 text-sm text-muted-foreground", stackActions && "w-full lg:w-auto")}>{trailing}</div>}
+      {actions && <div className={cn("relative z-(--z-sticky) flex shrink-0 items-center gap-1", stackActions && "w-full flex-wrap lg:w-auto lg:flex-nowrap")}>{actions}</div>}
     </li>
   )
 }

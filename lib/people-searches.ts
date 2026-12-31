@@ -1,0 +1,50 @@
+// Who is worth looking for at a company, recruiters first: answering candidates is their job.
+import type { PeopleSearch } from "@/lib/linkedin-company";
+
+interface Area { role: RegExp; name: string; leaders: string[]; recruiter: string }
+
+const AREAS: Area[] = [
+  { role: /design|\bux\b|user experience|research/i, name: "design", leaders: ["VP of Design", "Head of Design"], recruiter: "Design recruiters" },
+  { role: /engineer|developer|software/i, name: "engineering", leaders: ["VP of Engineering", "Head of Engineering"], recruiter: "Technical recruiters" },
+  { role: /product/i, name: "product", leaders: ["VP of Product", "Head of Product"], recruiter: "Product recruiters" },
+  { role: /marketing|growth|brand/i, name: "marketing", leaders: ["VP of Marketing", "Head of Marketing"], recruiter: "Marketing recruiters" },
+  { role: /data|analytics/i, name: "data", leaders: ["VP of Data", "Head of Data"], recruiter: "Data recruiters" },
+];
+
+const SENIOR = /\b(?:[es]?vp|vice president|head|director|chief)\b/i;
+
+const RECRUITERS: PeopleSearch = {
+  label: "All recruiters", words: "recruiter", exact: 'recruiter OR "talent acquisition" OR "talent partner"',
+};
+const PEOPLE_TEAM: PeopleSearch = {
+  label: "Head of People", words: "head of people", exact: '"head of people" OR "people operations" OR "human resources"',
+};
+const EVERYONE: PeopleSearch = { label: "Everyone", words: "" };
+
+const areaOf = (role: string) => AREAS.find((area) => area.role.test(role));
+const unique = (titles: string[]) => [...new Map(titles.map((title) => [title.toLowerCase(), title])).values()];
+
+function areaRecruiters(area: Area | undefined): PeopleSearch[] {
+  return area ? [{ label: area.recruiter, words: area.recruiter.toLowerCase().replace(/s$/, "") }] : [];
+}
+
+/** Who the posting says the role reports to comes before a guess from the role's name. */
+function leaders(area: Area | undefined, reportsTo: string[]): PeopleSearch[] {
+  return unique([...reportsTo, ...(area?.leaders ?? [])]).slice(0, 2).map((title) => ({ label: title, words: title }));
+}
+
+/** Searches at the company. "Everyone" needs the company saved: by name alone it would list strangers. */
+export function companySearches(role: string, reportsTo: string[], companySaved: boolean): PeopleSearch[] {
+  const area = areaOf(role);
+  return [...areaRecruiters(area), RECRUITERS, ...leaders(area, reportsTo), PEOPLE_TEAM, ...(companySaved ? [EVERYONE] : [])];
+}
+
+/** Executive recruiters mostly work at outside firms, so this one is never limited to the company. */
+export function executiveRecruiterSearch(role: string): PeopleSearch | null {
+  if (!SENIOR.test(role)) return null;
+  const area = areaOf(role);
+  return {
+    label: area ? `Executive recruiters for ${area.name}` : "Executive recruiters",
+    words: `executive recruiter ${area?.name ?? ""}`.trim(),
+  };
+}

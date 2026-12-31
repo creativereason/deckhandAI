@@ -54,6 +54,8 @@ function useTheme(): [boolean, () => void] {
 
 async function signOut() {
   await fetch("/api/auth/logout", { method: "POST" });
+  // A full page load on purpose: it drops the signed-in person's jobs from memory, which router.push would keep.
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
   window.location.href = "/login";
 }
 
@@ -101,7 +103,7 @@ export default function AppShell({ children, width = "content" }: { children: Re
   const select = (v: BoardView) => (onBoard ? () => setView(v) : undefined);
   const items: NavItemSpec[] = [
     { href: "/?view=today", label: "Today", icon: <Home aria-hidden />, active: onBoard && view === "today", onSelect: select("today") },
-    { href: "/", label: "Board", icon: <KanbanSquare aria-hidden />, active: (onBoard && view === "board") || pathname.startsWith("/job"), onSelect: select("board") },
+    { href: "/", label: "Board", icon: <KanbanSquare aria-hidden />, active: (onBoard && view === "board") || pathname.startsWith("/job") || pathname === "/deleted", onSelect: select("board") },
     { href: "/?view=inbox", label: "Inbox", icon: <Inbox aria-hidden />, badge: pending, active: onBoard && view === "inbox", onSelect: select("inbox") },
     { href: "/ai", label: "AI", icon: <Bot aria-hidden />, active: pathname === "/ai" || pathname.startsWith("/ai/") },
     { href: "/settings", label: "Settings", icon: <Settings aria-hidden />, active: pathname.startsWith("/settings") || pathname.startsWith("/scrape-sources") },
