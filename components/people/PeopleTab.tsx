@@ -2,15 +2,17 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
 import DraftModal from "@/components/people/DraftModal";
+import FindPeople from "@/components/people/FindPeople";
 import LinkedInSearches from "@/components/people/LinkedInSearches";
 import PeopleGroup from "@/components/people/PeopleGroup";
 import PostingRow from "@/components/people/PostingRow";
 import YourContacts from "@/components/people/YourContacts";
+import { savedCheck } from "@/components/people/saved-check";
 import { useContacts } from "@/components/people/use-contacts";
 import type { DraftStatus } from "@/components/people/contacts-client";
 import { useDraft, useDraftStatus, type DraftState } from "@/components/people/use-draft";
 import { ListGroup } from "@/components/ui/list-row";
-import { contactCompanyKey, localDay, matchContact, type Contact } from "@/lib/contacts";
+import { localDay, type Contact } from "@/lib/contacts";
 import { companyPostingPeople, type PostingJob, type PostingPerson } from "@/lib/posting-people";
 
 interface Props {
@@ -31,10 +33,7 @@ interface NamedProps {
 }
 
 function NamedInPosting({ people, company, jobId, contacts, onDraft }: NamedProps) {
-  const { loaded } = contacts;
-  const saved = loaded.state === "ready" ? loaded.contacts : null;
-  const companyKey = contactCompanyKey(company);
-  const have = (p: PostingPerson) => !!saved && matchContact({ companyKey, name: p.name, title: p.title, link: "" }, saved) === "same";
+  const { canAdd, have } = savedCheck(company, contacts.loaded);
   const add = (p: PostingPerson, differentPerson: boolean) => contacts.add({
     company, name: p.name, title: p.title, reason: p.reason, sourceUrl: p.sourceUrl, sourceLabel: p.sourceLabel,
     origin: "posting", jobId: p.jobId ?? jobId ?? null, differentPerson,
@@ -43,7 +42,7 @@ function NamedInPosting({ people, company, jobId, contacts, onDraft }: NamedProp
   return (
     <PeopleGroup title="Named in the posting" note="Possible contacts. Check the source before you write.">
       <ListGroup>
-        {people.map((p) => <PostingRow key={p.name} person={p} company={company} have={have(p)} onDraft={onDraft} onAdd={saved ? add : undefined} />)}
+        {people.map((p) => <PostingRow key={p.name} person={p} company={company} have={have(p)} onDraft={onDraft} onAdd={canAdd ? add : undefined} />)}
       </ListGroup>
     </PeopleGroup>
   );
@@ -86,6 +85,7 @@ export default function PeopleTab({ company, job, jobs, onCount }: Props) {
       <DraftingOff status={status} />
       <YourContacts company={company} jobId={job.id} jobCount={jobs.length} contacts={contacts} onDraft={drafting.contact} />
       <NamedInPosting people={people} company={company} jobId={job.id} contacts={contacts} onDraft={drafting.person} />
+      <FindPeople key={job.id} company={company} jobId={job.id} contacts={contacts} onDraft={drafting.person} />
       <LinkedInSearches role={job.role} reportsTo={reportsTo} company={company} />
       <Footer />
       <DraftModal draft={draft} onMessaged={(id) => markMessaged(contacts, id)} />

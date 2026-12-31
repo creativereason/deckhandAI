@@ -10,13 +10,18 @@ import { Button } from "@/components/ui/button";
 import { ListRow } from "@/components/ui/list-row";
 import type { PostingPerson } from "@/lib/posting-people";
 
+/** Someone from a web search can also come with their own profile. */
+type ListedPerson = PostingPerson & { link?: string };
+
 interface Props {
-  person: PostingPerson;
+  person: ListedPerson;
   company: string;
   have: boolean;
   onDraft?: (person: PostingPerson) => void;
+  /** Says who the Draft button is for. */
+  namedDraft?: boolean;
   /** Left out when contacts can't be saved. */
-  onAdd?: (person: PostingPerson, differentPerson: boolean) => Promise<SaveResult>;
+  onAdd?: (person: ListedPerson, differentPerson: boolean) => Promise<SaveResult>;
 }
 
 const Have = () => (
@@ -26,11 +31,12 @@ const Have = () => (
 type State = ReturnType<typeof useSave>;
 type ActionProps = Omit<Props, "onAdd"> & { state: State; canAdd: boolean };
 
-function Actions({ person, company, have, onDraft, state, canAdd }: ActionProps) {
+function Actions({ person, company, have, onDraft, namedDraft, state, canAdd }: ActionProps) {
   if (have) return <Have />;
   return (
     <>
-      <PersonActions person={{ name: person.name, link: "" }} company={company} onDraft={onDraft && (() => onDraft(person))} />
+      <PersonActions person={{ name: person.name, link: person.link ?? "" }} company={company} onDraft={onDraft && (() => onDraft(person))}
+        draftLabel={namedDraft ? `Draft a message to ${person.name}` : undefined} />
       {canAdd && (
         <Button size="sm" variant="outline" aria-label={`Add ${person.name} to your contacts`} loading={state.saving} disabled={!!state.namesake} onClick={() => state.submit()}>
           <Plus aria-hidden />Add

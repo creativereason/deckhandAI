@@ -1,14 +1,22 @@
 // Who is worth looking for at a company, recruiters first: answering candidates is their job.
 import type { PeopleSearch } from "@/lib/linkedin-company";
 
-interface Area { role: RegExp; name: string; leaders: string[]; recruiter: string }
+export interface Area {
+  role: RegExp;
+  name: string;
+  leaders: string[];
+  recruiter: string;
+  /** Senior titles that often sit over this area without naming it. */
+  above: RegExp;
+}
 
 const AREAS: Area[] = [
-  { role: /design|\bux\b|user experience|research/i, name: "design", leaders: ["VP of Design", "Head of Design"], recruiter: "Design recruiters" },
-  { role: /engineer|developer|software/i, name: "engineering", leaders: ["VP of Engineering", "Head of Engineering"], recruiter: "Technical recruiters" },
-  { role: /product/i, name: "product", leaders: ["VP of Product", "Head of Product"], recruiter: "Product recruiters" },
-  { role: /marketing|growth|brand/i, name: "marketing", leaders: ["VP of Marketing", "Head of Marketing"], recruiter: "Marketing recruiters" },
-  { role: /data|analytics/i, name: "data", leaders: ["VP of Data", "Head of Data"], recruiter: "Data recruiters" },
+  { role: /design|\bux\b|user experience|research/i, name: "design", leaders: ["VP of Design", "Head of Design"], recruiter: "Design recruiters", above: /chief (?:product|experience|digital) officer|\bcpo\b/i },
+  { role: /engineer|developer|software/i, name: "engineering", leaders: ["VP of Engineering", "Head of Engineering"], recruiter: "Technical recruiters", above: /chief (?:technology|technical|information) officer|\bc[ti]o\b/i },
+  { role: /product/i, name: "product", leaders: ["VP of Product", "Head of Product"], recruiter: "Product recruiters", above: /\bcpo\b/i },
+  { role: /marketing|growth|brand/i, name: "marketing", leaders: ["VP of Marketing", "Head of Marketing"], recruiter: "Marketing recruiters", above: /\bcmo\b/i },
+  { role: /\bai\b|artificial intelligence|machine learning/i, name: "AI", leaders: ["Head of AI", "VP of AI"], recruiter: "Technical recruiters", above: /chief (?:technology|technical|information|data|digital) officer|\bc[ti]o\b/i },
+  { role: /data|analytics/i, name: "data", leaders: ["VP of Data", "Head of Data"], recruiter: "Data recruiters", above: /chief (?:technology|information) officer|\bc[ti]o\b/i },
 ];
 
 const SENIOR = /\b(?:[es]?vp|vice president|head|director|chief)\b/i;
@@ -21,7 +29,7 @@ const PEOPLE_TEAM: PeopleSearch = {
 };
 const EVERYONE: PeopleSearch = { label: "Everyone", words: "" };
 
-const areaOf = (role: string) => AREAS.find((area) => area.role.test(role));
+export const areaOf = (role: string) => AREAS.find((area) => area.role.test(role));
 const unique = (titles: string[]) => [...new Map(titles.map((title) => [title.toLowerCase(), title])).values()];
 
 function areaRecruiters(area: Area | undefined): PeopleSearch[] {

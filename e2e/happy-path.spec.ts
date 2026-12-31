@@ -9,6 +9,9 @@ async function useStorage(page: Page, items: Record<string, string>) {
   }, { "assistant-open": "false", ...items });
 }
 
+// A page can still be asking for the board when its test ends, and answering it then would fail the test.
+test.afterEach(async ({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+
 test.describe("login", () => {
   test("shows an error when the password is wrong", async ({ page }) => {
     await page.goto("/login");

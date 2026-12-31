@@ -38,6 +38,7 @@ export const PatchContactBody = z.strictObject({
 
 export const CompanyLinkBody = z.strictObject({ company: CompanyName, link: text(2000).min(1) });
 export const FindCompanyLinkBody = z.strictObject({ company: CompanyName });
+export const FindPeopleBody = z.strictObject({ jobId: id, site: text(500).optional() });
 export const DeleteCompanyLinkBody = z.strictObject({ company: CompanyName });
 
 export const DeleteContactBody = z.strictObject({ id });

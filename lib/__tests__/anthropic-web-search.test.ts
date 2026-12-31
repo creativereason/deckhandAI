@@ -46,6 +46,13 @@ describe("searchErrorOf", () => {
 });
 
 describe("searchWithAnthropic", () => {
+  it("lists the pages the search returned, for checking the answer against", async () => {
+    const found = { type: "web_search_tool_result", content: [{ type: "web_search_result", url: "https://harborline.com/team", title: "Team", encrypted_content: "x" }, { type: "other" }] };
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ content: [found, { type: "text", text: "[]" }], stop_reason: "end_turn" })));
+    const answer = await searchWithAnthropic({ apiKey: "k", model: "claude-haiku-5-5", prompt: "p", fetchImpl });
+    expect(answer.results).toEqual([{ url: "https://harborline.com/team", title: "Team" }]);
+  });
+
   // O — One request, answered at once
   it("sends one Messages request with the web search tool and returns the text and usage", async () => {
     const fetchImpl = vi.fn().mockResolvedValue(reply(done("[]", 2)));
@@ -56,7 +63,7 @@ describe("searchWithAnthropic", () => {
     expect(fetchImpl.mock.calls[0][0]).toBe(ANTHROPIC_MESSAGES_URL);
     expect(fetchImpl.mock.calls[0][1].headers["x-api-key"]).toBe("sk-test");
     expect(sentBody(fetchImpl).tools).toEqual([{ type: "web_search_20260318", name: "web_search", max_uses: SEARCHES_PER_QUERY }]);
-    expect(answer).toEqual({ text: "[]", searches: 2, inputTokens: 1000, outputTokens: 50, error: undefined });
+    expect(answer).toEqual({ text: "[]", searches: 2, inputTokens: 1000, outputTokens: 50, error: undefined, results: [] });
   });
 
   // I — Interface: a company search stays on that company's careers site

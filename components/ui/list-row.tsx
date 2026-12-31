@@ -39,7 +39,7 @@ function ListRow({
         {children}
       </div>
       {trailing && <div className={cn("flex shrink-0 items-center gap-2 text-sm text-muted-foreground", stackActions && "w-full lg:w-auto")}>{trailing}</div>}
-      {actions && <div className={cn("relative z-(--z-sticky) flex shrink-0 items-center gap-1", stackActions && "w-full flex-wrap lg:w-auto lg:flex-nowrap")}>{actions}</div>}
+      {actions && <div className={cn("relative z-(--z-base) flex shrink-0 items-center gap-1", stackActions && "w-full flex-wrap lg:w-auto lg:flex-nowrap")}>{actions}</div>}
     </li>
   )
 }

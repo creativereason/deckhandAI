@@ -47,9 +47,12 @@ export default function ModelSettings({ onSaved }: { onSaved?: () => void }) {
     fields.filter((f) => locked[f]).map((f) => ENV_VAR_NAMES[f]);
 
   useEffect(() => {
+    // Development runs this twice; a late first reply must not replace what was typed since.
+    let current = true;
     fetch("/api/config")
       .then((r) => { if (!r.ok) throw new Error(CONFIG_LOAD_ERROR); return r.json(); })
       .then((data: AppConfig & { ai_key_configured?: boolean; ai_key_source?: AiKeyState["source"]; ai_key_storable?: boolean; ai_effective?: AiConfig; ai_env_locked?: AiSettingsView["envLocked"] }) => {
+        if (!current) return;
         setKeyState({ configured: data.ai_key_configured ?? false, source: data.ai_key_source ?? null, storable: data.ai_key_storable ?? false });
         setEffective(data.ai_effective ?? {});
         setLocked(data.ai_env_locked ?? NO_LOCKS);
@@ -58,7 +61,8 @@ export default function ModelSettings({ onSaved }: { onSaved?: () => void }) {
         setConfig(rest);
         setLoading(false);
       })
-      .catch(() => { toast.error("Failed to load config"); setLoadError(CONFIG_LOAD_ERROR); setLoading(false); });
+      .catch(() => { if (!current) return; toast.error("Failed to load config"); setLoadError(CONFIG_LOAD_ERROR); setLoading(false); });
+    return () => { current = false; };
   }, []);
 
   function updateAi(updates: Partial<AiConfig>) {

@@ -29,7 +29,7 @@ Slices in one wave don't depend on each other. Each slice is a branch in its own
 
 Wave 2 status: slices 33 (AI switches), 36 (OpenAI and Grok search), 38 (watch companies) and the rest of 40 (`score_job`, the shared work list, per-bot numbers and the bot screens) are built. Not yet tried: real OpenAI and Grok keys, and connecting Duet, Muse or Grok. Slices 34 and 37 are not in wave 2; they wait for wave 4, after people to contact.
 
-Wave 3 status: slice 19 and 35a (contacts per company, the job page tabs, names from postings, LinkedIn search links, message drafts) are built. 35a needs the migration `20261231120000_contacts.sql`. 35b is not started.
+Wave 3 status: slice 19 and 35a (contacts per company, the job page tabs, names from postings, LinkedIn search links, message drafts) are built. 35a needs the migration `20261231120000_contacts.sql`. 35b (Find people) is built; 8B, the People view on the Board, is next.
 
 39 (Storybook and design tokens, in a git stash) is left alone until its owner says to continue it.
 

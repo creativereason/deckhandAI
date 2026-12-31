@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as chat } from "@/app/api/chat/route";
 import { POST as findCompany } from "@/app/api/contacts/company/find/route";
+import { POST as findPeople } from "@/app/api/contacts/find/route";
 import { POST as contactDraft } from "@/app/api/contacts/draft/route";
 import { POST as evaluate } from "@/app/api/evaluate-job/route";
 import { POST as generate } from "@/app/api/generate/route";
@@ -40,6 +41,7 @@ const CASES: [string, SwitchableFeature, () => Promise<Response>][] = [
   ["summarize waiting jobs", "summary", () => summarizePending(send({ asked: true }))],
   ["generate a letter", "cover-letter", () => generate(send(job))],
   ["find a company's LinkedIn page", "find-people", () => findCompany(send({ company: "Harborline" }))],
+  ["find people at a company", "find-people", () => findPeople(send({ jobId: "j1" }))],
   ["draft a message to a contact", "contact-message", () => contactDraft(send({ jobId: "j1", person: { name: "Priya Raman" } }))],
   ["generate tailoring notes", "tailor-resume", () => generate(send({ ...job, type: "tailoring-notes" }))],
   ["tailor-resume", "tailor-resume", () => tailor(send(job))],

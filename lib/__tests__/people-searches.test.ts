@@ -10,6 +10,10 @@ describe("companySearches", () => {
   it("puts recruiters first, then leaders", () => {
     expect(labels("Director of Product Design")).toEqual(["Design recruiters", "All recruiters", "VP of Design", "Head of Design", "Head of People"]);
   });
+  it("knows AI roles, but not every word with those letters", () => {
+    expect(labels("Director, AI Enablement")).toEqual(["Technical recruiters", "All recruiters", "Head of AI", "VP of AI", "Head of People"]);
+    expect(labels("Director of Aid")).toEqual(["All recruiters", "Head of People"]);
+  });
   it("prefers who the posting says the role reports to, and keeps to two leaders", () => {
     expect(labels("Product Designer", ["Design Director", "design director"])).toEqual(["Design recruiters", "All recruiters", "design director", "VP of Design", "Head of People"]);
   });

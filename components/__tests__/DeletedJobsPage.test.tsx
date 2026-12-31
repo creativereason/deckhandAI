@@ -8,9 +8,11 @@ import type { DeletedJob } from "@/lib/deleted-job-groups";
 const toast = vi.hoisted(() => Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 
+// One time for all, so a tick of the clock between two jobs can't change their order.
+const NOW = new Date().toISOString();
 const job = (id: string, over: Partial<DeletedJob> = {}): DeletedJob => ({
   id, section: "prospect", company: `Company ${id}`, role: "Designer",
-  deletedAt: new Date().toISOString(), deletedBy: { kind: "you" }, ...over,
+  deletedAt: NOW, deletedBy: { kind: "you" }, ...over,
 });
 const many = (n: number) => Array.from({ length: n }, (_, i) => job(`${i}`));
 const reply = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));

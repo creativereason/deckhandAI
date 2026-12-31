@@ -9,13 +9,15 @@ interface Props {
   company: string;
   /** Left out when drafting isn't available. */
   onDraft?: () => void;
+  /** For lists where "Draft a message" alone wouldn't say who it's for. */
+  draftLabel?: string;
 }
 
 /** What you can do with anyone listed: draft a message, or open LinkedIn signed in as yourself. */
-export default function PersonActions({ person, company, onDraft }: Props) {
+export default function PersonActions({ person, company, onDraft, draftLabel }: Props) {
   return (
     <>
-      {onDraft && <AskAIButton size="sm" onClick={onDraft}>Draft a message</AskAIButton>}
+      {onDraft && <AskAIButton size="sm" aria-label={draftLabel} onClick={onDraft}>Draft a message</AskAIButton>}
       <a className={cn(buttonVariants({ variant: "outline", size: "sm" }))} href={linkedInHref(person, company)} target="_blank" rel="noreferrer">
         LinkedIn<ExternalLink aria-hidden /><span className="sr-only">{` for ${person.name}, opens in a new tab`}</span>
       </a>

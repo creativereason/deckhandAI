@@ -1,6 +1,7 @@
 // Browser calls to /api/contacts. Nothing here throws: each call says what happened.
 import type { CompanyCandidate } from "@/lib/find-linkedin-company";
 import type { Contact, ContactOrigin, MatchKind } from "@/lib/contacts";
+import type { FindPeopleResult, FindPeopleStatus } from "@/lib/found-people";
 
 export interface ContactDraftFields {
   company: string;
@@ -104,4 +105,15 @@ export async function findCompanyPages(company: string): Promise<{ candidates: C
   const reply = await call("/api/contacts/company/find", "POST", { company });
   if (Array.isArray(reply.body.candidates)) return { candidates: reply.body.candidates as CompanyCandidate[] };
   return { error: errorText(reply, "The web search didn't work. Try again, or paste the link.") };
+}
+
+export async function findPeopleStatus(): Promise<FindPeopleStatus | null> {
+  const reply = await call("/api/contacts/find");
+  return typeof reply.body.available === "boolean" ? (reply.body as unknown as FindPeopleStatus) : null;
+}
+
+export async function findPeople(jobId: string, site?: string): Promise<FindPeopleResult | { error: string }> {
+  const reply = await call("/api/contacts/find", "POST", { jobId, site });
+  if (Array.isArray(reply.body.people)) return reply.body as unknown as FindPeopleResult;
+  return { error: errorText(reply, "The search didn't work. Try again.") };
 }
