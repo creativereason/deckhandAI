@@ -73,6 +73,8 @@ Tests: pass building, provider selection, batching and dedupe with fetch injecte
 
 ## 4. Run it on a schedule
 
+Built as slice 37 with Vercel Schedules (weekday mornings, off by default). The notes below are the earlier plan. See [scheduled-job-search.md](scheduled-job-search.md).
+
 - Add a cron entry to `vercel.json` that calls `/api/cron/job-search`. Vercel sends `Authorization: Bearer $CRON_SECRET` when that variable is set, and the route refuses anything else.
 - Vercel's free plan limits how often cron jobs run. Check the current limit before promising a schedule in the UI. Daily fits the job-search use.
 - Locally and on other hosts, the existing GitHub Actions and Claude Code `/schedule` docs keep working.

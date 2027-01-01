@@ -29,6 +29,8 @@ Slices in one wave don't depend on each other. Each slice is a branch in its own
 
 Wave 2 status: slices 33 (AI switches), 36 (OpenAI and Grok search), 38 (watch companies) and the rest of 40 (`score_job`, the shared work list, per-bot numbers and the bot screens) are built. Not yet tried: real OpenAI and Grok keys, and connecting Duet, Muse or Grok. Slices 34 and 37 are not in wave 2; they wait for wave 4, after people to contact.
 
+Slice 37 (daily search) is built: it uses Vercel Schedules, not Vercel Cron. Still to try: a real deployment. See [scheduled-job-search.md](scheduled-job-search.md).
+
 Wave 3 status: slice 19 and 35a (contacts per company, the job page tabs, names from postings, LinkedIn search links, message drafts) are built. 35a needs the migration `20261231120000_contacts.sql`. 35b (Find people) and 8B (the People view on the Board) are built.
 
 39 (Storybook and design tokens, in a git stash) is left alone until its owner says to continue it.
@@ -129,4 +131,4 @@ Only these. Everything else proceeds without asking.
 - Company briefs start from the job's own link so similar names don't get mixed up, and "Choose another company" fixes a wrong match.
 - People to contact starts with names from the posting and a LinkedIn search link (35a). Searching company pages and the web follows right after (35b).
 - Every new AI feature launches with a visible estimate and a switch.
-- Before daily search is offered in the app, check how often Vercel's free plan lets scheduled jobs run.
+- The daily search runs on Vercel Schedules, on weekday mornings.

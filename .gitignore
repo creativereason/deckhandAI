@@ -20,6 +20,7 @@ data/profile.json
 data/scrape-targets.json
 data/contacts.json
 data/company-links.json
+data/daily-searches.json
 .env
 .env.local
 .env.demo.local
