@@ -471,6 +471,7 @@ Do not suppress warnings. Do not add `// eslint-disable` unless the finding is a
 | 43 | Docs site on GitHub Pages — step-by-step onboarding guide, clear pages to link to from the README, and a shorter README that points to them | **Done in code**: VitePress package in `docs/`, `.github/workflows/docs.yml`. GitHub Pages is off until the owner turns it on (`docs/maintaining-the-site.md`). Screenshots are missing or out of date for several steps |
 | 44 | Local people first — Find people looks near the job or your metro area, says where each person is, and lists local people first | **Done in code**: `lib/near-place.ts`, `lib/find-people-headlines.ts`, `components/people/LookNear.tsx`; see `docs/roadmap.md` |
 | 45 | Leave career page scraping to bots — retire the built-in Playwright scraper in favor of people's own bots, watched companies and Find jobs | **Planned**, not scheduled: hide it for new installs first, then remove; see `docs/roadmap.md` |
+| 46 | Learn from the jobs you pass on — optional pass reasons, suggested rules the person accepts, shared with scoring, Find jobs and bots | **Planned**, designs first; sending deal breakers and avoided companies in `get_targets` can ship alone. See `docs/roadmap.md` |
 
 **Starting a slice:** Load only the files listed in the Token Routing table for this task type. Write the Z test. Run it. Confirm it fails. Then proceed.
 

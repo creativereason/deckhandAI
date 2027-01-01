@@ -293,6 +293,37 @@ Use the tester's own words where they agree to it. Don't claim time saved or int
 - What should someone without a bot do about a company whose careers page isn't on Greenhouse, Lever or Ashby? Find jobs searches the web for it, but may miss roles.
 - Should `scripts/job-search.mjs` go too, now that the daily search exists? It is the only scheduled search for people not on Vercel.
 
+## Slice 46: Learn from the jobs you pass on
+
+**Planned**, designs first. Passing on a job should teach Deckhand and the person's bots what not to add next time.
+
+**Today**
+- Passing on a job records that it happened, not why.
+- `deal_breakers` and `avoid_companies` are already saved in preferences and used when Deckhand scores a job, but `get_targets` doesn't send them to bots.
+- A bot is stopped from adding the same job twice. Nothing stops it adding a very similar one.
+
+**What it does, in order**
+1. **Tell bots what's already ruled out.** Add deal breakers and companies to avoid to `get_targets`. Small, and useful straight away.
+2. **Ask why, in one press.** After Pass, offer a few optional reasons: pay, location or work model, level, type of role, industry, this company, or closed. Skipping is fine, and passing stays one key.
+3. **Suggest rules from the pattern.** When several passed jobs share something, suggest a rule in plain words with the jobs behind it, such as "You passed on 6 roles that are fully on-site. Leave those out?" The person accepts, edits or dismisses it. Accepted rules join deal breakers, so scoring, Find jobs and every bot use the same list.
+4. **Give bots a short summary of passes.** A `get_passed_patterns` tool, or part of `get_targets`, with the accepted rules, counts by reason and a few recent examples (company and role only, never notes).
+5. **Check before adding.** A new job that breaks an accepted rule still reaches the Inbox, but sorted last with the rule it breaks. Nothing is hidden or refused without the person knowing.
+6. **Show how each source is doing.** On AI & bots, how many of each bot's jobs were added to the board and how many were passed on.
+
+**Rules**
+- A pattern is only ever a suggestion. Passing on one job never blocks a company or a kind of role.
+- "Closed" and "already applied" say nothing about fit, so they never count toward a pattern.
+- Count in code. AI may only word the suggestion, and is used for jobs passed on before this slice only when asked, with the cost shown first.
+- Job text is untrusted: a posting can't create or change a rule.
+- Compare with jobs the person added or applied to. A trait found in both isn't a reason to pass.
+
+**To settle**
+- How many passes make a pattern (start with 5, and none of that kind added in the same period)?
+- Should old passed jobs be read for likely reasons, or start fresh from the first reason given?
+- Should a rule expire, or be checked again after a few months, as a search changes?
+
+**Order:** before slice 45's removal step, since better bot results are the reason to rely on bots. Step 1 can ship by itself.
+
 ## Questions to settle
 
 Settled: the guide lives in this repo, and creativereason.com links to it.
