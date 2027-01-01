@@ -1,0 +1,4 @@
+# Makes docs/ its own pnpm workspace, so installing here doesn't touch the app and
+# installing the app doesn't install the site.
+packages:
+  - "."

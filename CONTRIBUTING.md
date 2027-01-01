@@ -25,7 +25,31 @@ pnpm install
 pnpm demo                # the app with sample data, no accounts or keys needed
 ```
 
-To run it against your own data, use `node scripts/setup.mjs` and then `pnpm dev`. The README's [Run it on your own machine](README.md#run-it-on-your-own-machine) section has the details.
+To run it against your own data, use `node scripts/setup.mjs` and then `pnpm dev`. [Run it on your own machine](docs/reference/settings.md#run-it-on-your-own-machine) has the details.
+
+---
+
+## Update the screenshots
+
+The pictures in the README and docs come from the demo data, so they never show anyone's real search. To retake them after a UI change:
+
+```bash
+pnpm exec playwright install chromium   # once per machine
+pnpm screenshots:readme
+```
+
+It starts the app in demo mode on port 3791, opens each screen in Playwright at 2x, and writes over the files in `docs/screenshots/`. Stop any `pnpm dev` running in the same folder first, since Next.js allows one dev server per project. Then check the new pictures with `git diff --stat docs/screenshots` and commit the ones you want.
+
+To shoot a demo that's already running, point it at that address:
+
+```bash
+pnpm demo                                                     # in one terminal
+SCREENSHOT_URL=http://localhost:3000 pnpm screenshots:readme  # in another
+```
+
+The same works for a hosted demo, such as `SCREENSHOT_URL=https://deckhand-ai.vercel.app`, though a hosted demo shows its own data and the demo banner. The list of screens lives in `lib/readme-shots.ts`. A test fails if the README shows a screenshot that the list doesn't cover.
+
+The docs site is covered in [Maintaining the docs site](docs/maintaining-the-site.md).
 
 ---
 

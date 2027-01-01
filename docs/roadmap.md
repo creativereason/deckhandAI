@@ -103,6 +103,8 @@ Test it in each tool before shipping; what they remember, and will repeat, diffe
 
 Use the tester's own words where they agree to it. Don't claim time saved or interview rates without data. Link to the slice 29 guide and the demo.
 
+**Status:** the README is rewritten to lead with outcomes. The product page copy is drafted in `redesign/product-page-copy.md` for the owner to approve.
+
 ## Slice 32: Usage meter and cost estimates
 
 **Outcome:** no surprise bills. People see roughly what an action costs before they run it, and what they've spent.
@@ -235,6 +237,12 @@ Use the tester's own words where they agree to it. Don't claim time saved or int
 - A change to a screen updates its page in the same PR.
 
 **Order:** the onboarding guide first, then the reference pages, then the shorter README, so the README never links to a page that doesn't exist. Do it with slice 31, which decides the words at the top of the README. Screenshots wait until the screens in slices 34, 35 and 37 have settled.
+
+**Status:** built. The site is a VitePress package in `docs/`, with the guide, reference pages and a shorter README. GitHub Pages is off until the owner turns it on; see `docs/maintaining-the-site.md`.
+
+**Left to do**
+- Turn the site on, then point the README links at it.
+- Retake the setup wizard and job page screenshots, and add ones for the other steps.
 
 ## Slice 44: Local people first
 

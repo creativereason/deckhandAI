@@ -1,4 +1,4 @@
-# Agent API
+# REST API and MCP server
 
 For Grokbot, Muse, Duet and scripts. Base path: `/api/agent/v1`. Needs `DATA_BACKEND=supabase`.
 
@@ -157,6 +157,23 @@ A Supabase database needs the migration `20261231110000_agent_work.sql` for scor
 120 requests per minute per agent (`AGENT_RATE_LIMIT` to change). The window is held in memory per server instance, so it stops a runaway agent but is not a billing quota.
 
 50 scores per bot in a rolling 24 hours (`AGENT_SCORE_DAILY_LIMIT` to change), counted before each AI call.
+
+## Running it safely
+
+The same operations work over plain HTTP:
+
+```bash
+curl -H "Authorization: Bearer $DK" "https://YOUR-HOST/api/agent/v1/jobs?section=pending&limit=20"
+curl -X POST -H "Authorization: Bearer $DK" -H "Content-Type: application/json" \
+  -d '{"company":"Harborline","role":"Designer","url":"https://example.com/jobs/1","notes":"..."}' \
+  https://YOUR-HOST/api/agent/v1/jobs
+```
+
+- **Use HTTPS.** Keys travel in a request header. Behind nginx or Caddy, let the `Authorization` header through.
+- **Expose only what you must.** A bot on the same machine can use `localhost`. For bots elsewhere, use a private network such as Tailscale, or a tunnel that forwards only `/api/agent/` and `/api/mcp`.
+- **Grant narrowly.** Start with read and add-to-Inbox. Treat everything a bot reads from a job posting as untrusted text.
+- **Without Supabase** (such as the public demo) these routes answer `409` and expose nothing.
+- **Known limits.** The rate limit is held in memory per server instance, and failed key attempts aren't rate limited yet.
 
 ## Audit
 
