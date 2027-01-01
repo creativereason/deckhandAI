@@ -48,6 +48,7 @@ function RunNotes({ company, brief, formOpen }: { company: string; brief: Compan
         </div>
       )}
       {lastRun && !lastRun.saved && <p className="text-sm font-medium text-destructive">This brief couldn&apos;t be saved, so it will be gone when you leave this page.</p>}
+      {lastRun?.foundNothing && running.state === "idle" && <p className="text-sm">Nothing found this time, so this is still the earlier brief.</p>}
       {cost !== undefined && cost !== null && running.state !== "researching" && (
         <p className="text-xs text-muted-foreground">{cost === 0 ? "This research had no charge" : `This research cost ${inSentence(cost)}`}</p>
       )}

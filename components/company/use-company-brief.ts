@@ -6,7 +6,7 @@ import type { BriefRecord, BriefStatus, ResearchReply } from "@/lib/company-brie
 export type Loaded = { state: "loading" } | { state: "failed"; message: string } | { state: "ready"; status: BriefStatus };
 export type Running = { state: "idle" | "researching" } | { state: "failed"; message: string };
 /** What the last research on this screen cost, and whether it was kept. */
-export interface LastRun { costUsd: number | null; saved: boolean }
+export type LastRun = Omit<ResearchReply, "brief">;
 
 /** The saved brief, asked for once the tab is first opened. */
 function useSaved(company: string, opened: boolean) {
@@ -51,7 +51,7 @@ function useResearch(jobId: string | undefined, onBrief: (brief: BriefRecord) =>
       return false;
     }
     onBrief(reply.brief);
-    setLastRun({ costUsd: reply.costUsd, saved: reply.saved });
+    setLastRun({ costUsd: reply.costUsd, saved: reply.saved, foundNothing: reply.foundNothing });
     setRunning({ state: "idle" });
     return true;
   }

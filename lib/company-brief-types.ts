@@ -50,4 +50,9 @@ export type BriefStatus = { available: true; estimateUsd: number | null } | { av
 
 export interface BriefReply { brief: BriefRecord | null; status: BriefStatus }
 
-export interface ResearchReply { brief: BriefRecord; costUsd: number | null; saved: boolean }
+/** `foundNothing`: a refresh came back empty, so `brief` is the earlier one. */
+export interface ResearchReply { brief: BriefRecord; costUsd: number | null; saved: boolean; foundNothing?: boolean }
+
+/** No source backed anything up. Open roles don't count: they come from the job board, not the research. */
+export const isEmptyBrief = ({ about, stage, size, layoffs, news }: ResearchedText): boolean =>
+  !about && !stage && !size && !layoffs && news.length === 0;

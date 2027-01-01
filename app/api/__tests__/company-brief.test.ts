@@ -69,6 +69,17 @@ describe("POST /api/company-brief", () => {
     await post({ jobId: "j1", site: "https://www.fernwood.example/about" });
     expect(vi.mocked(researchCompany).mock.calls.map(([input]) => input.site)).toEqual(["old.example", "fernwood.example"]);
   });
+  it("returns the earlier brief and saves nothing when a refresh finds nothing", async () => {
+    const earlier = { brief: { ...brief, size: { value: "240 people", sourceUrl: "https://harborline.example", sourceLabel: "harborline.example" } }, site: "", researchedAt: "2026-12-28T12:00:00.000Z" };
+    store.get.mockResolvedValue(earlier);
+    expect(await (await post({ jobId: "j1" })).json()).toEqual({ brief: earlier, costUsd: 0.04, saved: true, foundNothing: true });
+    expect(store.set).not.toHaveBeenCalled();
+  });
+  it("replaces the earlier brief when another company is chosen, even if nothing is found", async () => {
+    store.get.mockResolvedValue({ brief, site: "", researchedAt: "" });
+    await post({ jobId: "j1", site: "fernwood.example" });
+    expect(store.set).toHaveBeenCalledOnce();
+  });
   it("returns the brief with saved false when saving fails", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     store.set.mockRejectedValue(new Error("disk"));

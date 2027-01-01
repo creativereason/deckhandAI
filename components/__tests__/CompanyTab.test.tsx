@@ -93,6 +93,13 @@ describe("CompanyTab", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("didn't work");
     expect(screen.getByText("Series C, $60M raised")).toBeInTheDocument();
   });
+  it("says the brief is the earlier one when a refresh finds nothing", async () => {
+    serve({ saved: record, posts: [researched({ foundNothing: true })] });
+    show();
+    await press(/^Refresh/);
+    expect(await screen.findByText("Nothing found this time, so this is still the earlier brief.")).toBeInTheDocument();
+    expect(screen.getByText("Series C, $60M raised")).toBeInTheDocument();
+  });
   it("says so when the brief couldn't be saved", async () => {
     serve({ posts: [researched({ saved: false })] });
     show();

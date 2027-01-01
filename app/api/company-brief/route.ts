@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { refuseIfOff } from "@/lib/ai-feature-gate";
 import { CompanyBriefError, companyBriefStatus, researchCompany, type BriefInput } from "@/lib/company-brief";
 import { BriefsNotSetUpError, companyBriefStore, type BriefRecord } from "@/lib/company-briefs-store";
-import type { BriefStatus } from "@/lib/company-brief-types";
+import { isEmptyBrief, type BriefStatus } from "@/lib/company-brief-types";
 import { readConfig } from "@/lib/config-repository";
 import { CompanyBriefBody, CompanyName } from "@/lib/contact-schemas";
 import { contactCompanyKey } from "@/lib/contacts";
@@ -74,6 +74,8 @@ async function research(job: Omit<BriefInput, "site">, given: string | null) {
   // Read before spending: a missing table stops here, and a refresh keeps the website chosen before.
   const saved = await companyBriefStore().get(companyKey);
   const { brief, site, costUsd } = await researchCompany({ ...job, site: given ?? (saved?.site || null) }, await readConfig());
+  // An empty refresh says more about the search than the company, so the earlier brief stays.
+  if (!given && saved && isEmptyBrief(brief)) return NextResponse.json({ brief: saved, costUsd, saved: true, foundNothing: true });
   const record = { site, brief, researchedAt: new Date().toISOString() };
   return NextResponse.json({ brief: record, costUsd, saved: await save(companyKey, record) });
 }
