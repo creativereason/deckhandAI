@@ -13,4 +13,11 @@ Contacts need the Supabase database update `20261231120000_contacts.sql`, which 
 
 ## Company brief
 
-The **Company** tab on a job gives you a brief on the employer: what it does, its stage and size, recent news with sources, and its open roles. It runs only when you ask, and shows an estimate first. Check the sources before you rely on it.
+The **Company** tab on a job gives you a brief on the employer: what it does, its stage and size, any layoffs, recent news and open roles. It runs only when you press **Research this company**, and shows an estimate first.
+
+- Each fact links to the page it came from. If no page Deckhand read backs a fact up, you see **Not found**. For layoffs, that doesn't mean there were none.
+- Open roles are counted from the company's public Greenhouse, Lever or Ashby job board. Otherwise you get a link to its careers page when Deckhand finds one.
+- One brief is saved per company and shows on all its jobs. Press **Refresh** to research it again.
+- Wrong company with the same name? Press **Choose another company** and give its website.
+
+It works with a Brave Search key, or with an Anthropic, OpenAI or Grok key that can search the web.

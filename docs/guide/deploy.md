@@ -26,7 +26,7 @@ Plan limits were checked in December 2026 and can change.
 ## If it fails
 
 - **The build stops on a database step.** The first production deploy creates the tables before it builds the app. A failed update stops the deploy. Read the build log in Vercel, and see [Database updates](../reference/database-updates.md).
-- **The build stops on the schedule.** The weekday morning search uses [Vercel Schedules](https://vercel.com/docs/schedules), which is in beta. It must be available to your Vercel team, or the deployment fails.
+- **The build stops on the schedule.** The weekday morning search uses [Vercel Schedules](https://vercel.com/docs/schedules), which is in beta and available on every Vercel plan. If the build log names `schedules`, remove the `functions` and `schedules` parts of `vercel.json` in your copy and deploy again. Only the daily search stops working.
 - **Still stuck?** [Open a setup issue](https://github.com/creativereason/deckhandAI/issues/new?template=setup-feedback.yml) and say where you got stuck.
 
 Scraping company career pages with a browser doesn't run on Vercel. [Find jobs automatically](../reference/finding-jobs.md) lists the ways around that.
