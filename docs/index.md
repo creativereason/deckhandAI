@@ -35,7 +35,15 @@ You can, and for a few applications that may be enough. Deckhand helps when a se
 | Want to reach someone | You get names, then keep your own list. | Names come with a source, and your contacts stay with the company. |
 | Come back a week later | You dig through old chats. | Your board shows where every application stands. |
 
-**Like the AI tool you have? Use both.** Claude and other bots can add jobs to your Deckhand board. [See how](reference/bots.md).
+## Already use a bot? Put it to work
+
+Connect Claude or another bot, and everything it finds lands in the same place as the rest of your search. Connect several and they share one board.
+
+- **Ask once, and let it look.** Your bot can read your target titles, pay and location, then add the openings it finds to your Inbox.
+- **No repeats, even with several bots.** Deckhand turns away jobs you already have, and gives each waiting task to one bot at a time.
+- **You make the calls.** You choose what each bot can do and can cut it off at any time. Changes are recorded under its name. Bots can't delete jobs or see your resume, contact details or AI key.
+
+[Connect Claude](claude-quickstart.md) or [connect another bot](reference/bots.md).
 
 ## Set it up in nine steps
 

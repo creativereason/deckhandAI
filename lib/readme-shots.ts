@@ -20,6 +20,8 @@ export type ReadmeShot = {
   canSearch?: boolean;
   /** Show a finished company brief and saved contacts for the made-up company. */
   researched?: boolean;
+  /** Show two made-up bots at work. */
+  botsConnected?: boolean;
   /** A shorter window than usual, in pixels, for a page with little on it. */
   height?: number;
 };
@@ -68,6 +70,7 @@ export const README_SHOTS: ReadmeShot[] = [
   },
   { ...SETUP, file: "company-brief--desktop.png", path: `${CEDAR_VALE}&tab=company`, heading: "Cedar & Vale", researched: true },
   { ...SETUP, file: "people--desktop.png", path: `${CEDAR_VALE}&tab=people`, heading: "Cedar & Vale", researched: true },
+  { ...SETUP, file: "bots--desktop.png", path: "/ai/bots", heading: "AI & bots", botsConnected: true },
 ];
 
 /** The docs/screenshots/ file names a README or docs page shows, each once, in order. */

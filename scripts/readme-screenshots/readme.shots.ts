@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { README_SHOT_DIR, README_SHOTS, SHOT_DATE, type ReadmeShot } from "../../lib/readme-shots";
 import { goToSetupStep, pretendItCanSearch, pretendNewInstall } from "./new-install";
+import { pretendBotsConnected } from "./sample-bots";
 import { pretendResearched } from "./sample-research";
 
 // Run with `pnpm screenshots:readme`. Each shot in lib/readme-shots.ts becomes one test
@@ -38,6 +39,7 @@ async function open(page: Page, shot: ReadmeShot) {
   }
   if (shot.height) await page.setViewportSize({ width: DEVICES[shot.device].viewport.width, height: shot.height });
   if (shot.researched) await pretendResearched(page);
+  if (shot.botsConnected) await pretendBotsConnected(page);
   if (shot.canSearch) await pretendItCanSearch(page);
   await page.goto(shot.path);
   if (shot.setupStep) return void (await goToSetupStep(page, shot.setupStep));

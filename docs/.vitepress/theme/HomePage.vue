@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The site's front page. index.md holds the same words for people reading on GitHub, so change both together.
 import { withBase } from "vitepress";
+import bots from "../../screenshots/bots--desktop.png";
 import board from "../../screenshots/board-pipeline--desktop.png";
 import company from "../../screenshots/company-brief--desktop.png";
 import people from "../../screenshots/people--desktop.png";
@@ -41,6 +42,12 @@ const compared = [
   ["Look up a company", "You check which parts have a source.", "Facts come with a source, or say Not found."],
   ["Want to reach someone", "You get names, then keep your own list.", "Names come with a source, and your contacts stay with the company."],
   ["Come back a week later", "You dig through old chats.", "Your board shows where every application stands."],
+];
+
+const botPoints = [
+  ["Ask once, and let it look", "Your bot can read your target titles, pay and location, then add the openings it finds to your Inbox."],
+  ["No repeats, even with several bots", "Deckhand turns away jobs you already have, and gives each waiting task to one bot at a time."],
+  ["You make the calls", "You choose what each bot can do and can cut it off at any time. Changes are recorded under its name. Bots can't delete jobs or see your resume, contact details or AI key."],
 ];
 
 const stages = [
@@ -97,10 +104,23 @@ const stages = [
           </tr>
         </tbody>
       </table>
-      <p class="intro"><strong>Like the AI tool you have? Use both.</strong> Claude and other bots can add jobs to your Deckhand board. <a :href="withBase('/reference/bots')">See how</a></p>
     </section>
 
     <section class="band">
+      <h2>Already use a bot? Put it to work</h2>
+      <p class="intro">Connect Claude or another bot, and everything it finds lands in the same place as the rest of your search. Connect several and they share one board.</p>
+      <div class="split">
+        <ul class="points">
+          <li v-for="[title, text] in botPoints" :key="title"><h3>{{ title }}</h3><p>{{ text }}</p></li>
+        </ul>
+        <div class="stack">
+          <img :src="bots" width="2560" height="1600" loading="lazy" alt="Bots page with two connected bots, showing how many jobs each one added and how many repeats were turned away">
+          <p class="links"><a :href="withBase('/claude-quickstart')">Connect Claude</a><a :href="withBase('/reference/bots')">Connect another bot</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="band tint">
       <h2>Set it up in nine steps</h2>
       <div class="quarters">
         <div v-for="stage in stages" :key="stage.title" class="stage">
@@ -136,6 +156,10 @@ const stages = [
 .home .thirds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
 .home .quarters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; }
 .home .thirds > div, .home .quarters > div { display: flex; flex-direction: column; gap: 8px; }
+
+.home .points { display: flex; flex-direction: column; gap: 24px; margin: 0; padding: 0; list-style: none; }
+.home .points li { display: flex; flex-direction: column; gap: 8px; }
+.home .links { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 
 .home .buttons { display: flex; flex-wrap: wrap; gap: 12px; }
 .home .button { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border: 1px solid var(--vp-c-brand-3); border-radius: 8px; background: var(--vp-c-brand-3); color: #fff; font-weight: 600; }
