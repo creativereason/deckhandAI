@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { README_SHOTS, readmeImages, screenshotTarget } from "@/lib/readme-shots";
+import { README_SHOT_DIR, README_SHOTS, readmeImages, screenshotTarget } from "@/lib/readme-shots";
 
 describe("readmeImages", () => {
   it("finds nothing in a README with no screenshots", () => {
@@ -10,6 +10,10 @@ describe("readmeImages", () => {
 
   it("finds one screenshot", () => {
     expect(readmeImages('<img src="docs/screenshots/today--desktop.png" alt="Today">')).toEqual(["today--desktop.png"]);
+  });
+
+  it("finds a screenshot linked from a docs page", () => {
+    expect(readmeImages("![Sign in](../screenshots/setup-sign-in--desktop.png)")).toEqual(["setup-sign-in--desktop.png"]);
   });
 
   it("lists each screenshot once, in order, and skips other images", () => {
@@ -28,6 +32,19 @@ describe("README_SHOTS", () => {
     const readme = readFileSync(resolve(process.cwd(), "README.md"), "utf-8");
     const files = README_SHOTS.map((shot) => shot.file);
     expect(readmeImages(readme).filter((image) => !files.includes(image))).toEqual([]);
+  });
+
+  it("covers every screenshot the setup guide shows", () => {
+    const guide = resolve(process.cwd(), "docs/guide");
+    const files = README_SHOTS.map((shot) => shot.file);
+    for (const page of readdirSync(guide)) {
+      expect(readmeImages(readFileSync(resolve(guide, page), "utf-8")).filter((image) => !files.includes(image))).toEqual([]);
+    }
+  });
+
+  it("has a picture saved for every shot", () => {
+    const missing = README_SHOTS.filter((shot) => !existsSync(resolve(process.cwd(), README_SHOT_DIR, shot.file)));
+    expect(missing).toEqual([]);
   });
 
   it("names each file once", () => {

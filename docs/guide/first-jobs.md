@@ -12,6 +12,8 @@ Pick any of these:
 
 Press **Go to tracker** to close setup.
 
+![Find jobs tab of the Inbox, showing three searches, what they cost and a Run 3 searches button](../screenshots/find-jobs--desktop.png)
+
 ## What you should see
 
 New jobs in your **Inbox**. After a search, Deckhand says how many it added.

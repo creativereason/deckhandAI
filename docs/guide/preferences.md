@@ -10,11 +10,17 @@ In setup:
 2. **Location:** your city, state and how far you'd commute. Tick remote, hybrid or both.
 3. **Target jobs:** one title per line. Include the names companies use, such as Head of Design and Design Director. Add the lowest salary or hourly rate you'd accept.
 
+![Location step, with city, state, commute distance, and remote and hybrid ticked](../screenshots/setup-location--desktop.png)
+
+![Target jobs step, with three job titles and a lowest salary](../screenshots/setup-target-jobs--desktop.png)
+
 After setup, change these in **Settings > Profile**. That page also has **Deal-breakers** and **Companies to avoid**.
 
 ## What you should see
 
 The last setup step, **Check your setup**, lists what the AI will use and marks anything missing.
+
+![Check your setup, a list of what the AI will use with a check mark beside each part](../screenshots/setup-check--desktop.png)
 
 ## If it fails
 

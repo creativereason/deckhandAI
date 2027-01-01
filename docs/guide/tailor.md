@@ -12,6 +12,8 @@
 5. Read it carefully. Check every claim before you send it.
 6. Download it.
 
+![Resume and letter tab of a job, with Cover letter, Tailoring notes and Tailor resume to choose from](../screenshots/resume-and-letter--desktop.png)
+
 ## What you should see
 
 - A letter or notes appear as they're written, and you can edit them. Copy them, save them as text, or print to PDF. A cover letter also downloads as a Word file.

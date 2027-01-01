@@ -43,7 +43,7 @@ describe("DailySearch", () => {
   it("shows how to schedule it yourself when it isn't offered", async () => {
     mockApi({ body: { ...OFF, offered: false } });
     render(<DailySearch ready />);
-    expect(await screen.findByRole("link", { name: "See how to schedule it." })).toHaveAttribute("href", "https://github.com/creativereason/deckhandAI/blob/main/docs/scheduled-job-search.md");
+    expect(await screen.findByRole("link", { name: "See how to schedule it." })).toHaveAttribute("href", "https://creativereason.github.io/deckhandAI/scheduled-job-search");
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
   });
 

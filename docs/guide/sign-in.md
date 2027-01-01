@@ -5,6 +5,8 @@
 1. Open your site's address.
 2. Type the password you chose during the deploy and press **Sign in**.
 
+![Sign in page with the Deckhand logo, a password box and a Sign in button](../screenshots/setup-sign-in--desktop.png)
+
 ## What you should see
 
 The first time, a setup window opens with the title **Welcome to deckhandAI**. It has eight steps:

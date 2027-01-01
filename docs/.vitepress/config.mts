@@ -41,6 +41,14 @@ function taskBoxes(md: MarkdownRenderer) {
 
 const page = (text: string, link: string) => ({ text, link });
 
+const keys = [
+  page("Google Gemini", "/keys/gemini"),
+  page("Anthropic (Claude)", "/keys/anthropic"),
+  page("OpenAI", "/keys/openai"),
+  page("Grok (xAI)", "/keys/grok"),
+  page("Brave Search (optional)", "/keys/brave"),
+];
+
 const guide = [
   page("1. Before you start", "/before-you-start"),
   page("2. Deploy", "/guide/deploy"),
@@ -74,14 +82,17 @@ export default defineConfig({
   title: "Deckhand",
   description: "Set up and use Deckhand, a job search assistant you host yourself.",
   lang: "en-US",
+  head: [["link", { rel: "icon", type: "image/svg+xml", href: "/deckhandAI/logo.svg" }]],
   base: "/deckhandAI/",
   // Plans and maintainer notes stay in the repository only. A link to one fails the build.
   srcExclude: ["roadmap.md", "build-plan.md", "plan-*.md", "updating-ai-models.md", "maintaining-the-site.md"],
   markdown: { anchor: { slugify }, headers: { slugify }, toc: { slugify }, config: (md) => { linkRepoFiles(md); taskBoxes(md); } },
   themeConfig: {
+    logo: "/logo.svg",
     nav: [page("Get started", "/before-you-start"), page("Reference", "/reference/ai-providers"), page("Live demo", "https://deckhand-ai.vercel.app")],
     sidebar: [
       { text: "Get started", items: guide },
+      { text: "Get a key", items: keys },
       { text: "Reference", items: reference },
     ],
     search: { provider: "local" },

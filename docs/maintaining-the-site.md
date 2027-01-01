@@ -23,13 +23,12 @@ The build doesn't check `#section` anchors, so click those yourself after renami
 - Add a new page to the sidebar in `.vitepress/config.mts` and to `index.md`.
 - A change to a screen updates its page in the same pull request.
 
-## Turn the site on
+## Publishing
 
-GitHub Pages is off until the repository owner does both of these:
+The site is live at `https://creativereason.github.io/deckhandAI/`. A docs change merged to `main` publishes itself through the **Docs** workflow, which you can also run by hand from the Actions tab.
 
-1. In **Settings > Pages**, set **Source** to **GitHub Actions**.
-2. In **Settings > Secrets and variables > Actions > Variables**, add `DOCS_SITE` with the value `true`.
+Two settings keep it on: **Settings > Pages > Source** is **GitHub Actions**, and the Actions variable `DOCS_SITE` is `true`. To turn it off, delete the variable and unpublish the site under **Settings > Pages**.
 
-Then run the **Docs** workflow from the Actions tab, or push a docs change to `main`. The site appears at `https://creativereason.github.io/deckhandAI/`. After that, the README's links can point there.
+## Pictures
 
-To turn it off, delete the variable and unpublish the site under **Settings > Pages**.
+`pnpm screenshots:readme` retakes them from `data/jobs-guide.sample.json`, which has only made-up companies. See [CONTRIBUTING.md](../CONTRIBUTING.md#update-the-screenshots).
