@@ -332,13 +332,13 @@ Use the tester's own words where they agree to it. Don't claim time saved or int
 - The site is live at https://creativereason.github.io/deckhandAI/ and publishes when docs change on `main`.
 - Each AI key has its own page (`docs/keys/`), and the setup window links straight to the right one.
 - Every setup screen in Deckhand has a picture, using made-up companies (`data/jobs-guide.sample.json`, `pnpm screenshots:readme`).
+- The front page (11A) leads with what people get, and says why not to just use a chat tool. `docs/index.md` holds the same words for GitHub, so change both together. A two-question picker in `before-you-start.md` names the AI key to get.
 - The README, setup window and demo banner link to the site, which uses Deckhand's colors and logo.
 
 **Left to do**
-1. **A real front page.** Three options are drawn (11A to 11C), plus a two-question key picker that goes with any of them. The owner picks.
-2. **Pictures of Vercel and Supabase** for the Deploy step, taken by hand with no account details showing.
-3. **A full run on new accounts**, written down step by step, fixing each place it's unclear. It also gives a real total time for the front page.
-4. **A link from the product page** once its copy is approved.
+1. **Pictures of Vercel and Supabase** for the Deploy step, taken by hand with no account details showing.
+2. **A full run on new accounts**, written down step by step, fixing each place it's unclear. It also gives a real total time for the front page.
+3. **A link from the product page** once its copy is approved.
 
 **Done when** someone new sets up a working board from the site alone, without asking for help.
 

@@ -18,6 +18,8 @@ export type ReadmeShot = {
   setupStep?: number;
   /** Answer the searching requests as if an Anthropic key is saved, since a demo has none. */
   canSearch?: boolean;
+  /** Show a finished company brief and saved contacts for the made-up company. */
+  researched?: boolean;
   /** A shorter window than usual, in pixels, for a page with little on it. */
   height?: number;
 };
@@ -31,6 +33,8 @@ const BOARD = { ...CLOSED, "board-filters": PIPELINE };
 
 const SETUP = { path: "/", device: "desktop", theme: "light", storage: CLOSED, heading: "Board" } as const;
 
+const CEDAR_VALE = "/job?company=Cedar%20%26%20Vale&role=Head%20of%20Product%20Design&section=prospect";
+
 /** The day the pictures are taken on, so the sample dates read the same every time. */
 export const SHOT_DATE = "2027-01-12T10:00:00";
 
@@ -42,7 +46,7 @@ export const README_SHOTS: ReadmeShot[] = [
   { file: "inbox-triage--desktop.png", path: "/?view=inbox", device: "desktop", theme: "light", storage: { ...CLOSED, "inbox-mode": "triage" }, heading: "Inbox" },
   {
     file: "job-detail--desktop.png",
-    path: "/job?company=Cedar%20%26%20Vale&role=Head%20of%20Product%20Design&section=prospect",
+    path: CEDAR_VALE,
     device: "desktop",
     theme: "light",
     storage: CLOSED,
@@ -59,9 +63,11 @@ export const README_SHOTS: ReadmeShot[] = [
   {
     ...SETUP,
     file: "resume-and-letter--desktop.png",
-    path: "/job?company=Cedar%20%26%20Vale&role=Head%20of%20Product%20Design&section=prospect&tab=documents",
+    path: `${CEDAR_VALE}&tab=documents`,
     heading: "Cedar & Vale",
   },
+  { ...SETUP, file: "company-brief--desktop.png", path: `${CEDAR_VALE}&tab=company`, heading: "Cedar & Vale", researched: true },
+  { ...SETUP, file: "people--desktop.png", path: `${CEDAR_VALE}&tab=people`, heading: "Cedar & Vale", researched: true },
 ];
 
 /** The docs/screenshots/ file names a README or docs page shows, each once, in order. */

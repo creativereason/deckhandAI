@@ -58,6 +58,8 @@ An AI key is a long password that lets Deckhand use an AI service on your behalf
 
 ### Which one should I pick?
 
+<KeyPicker />
+
 | | Upfront cost | Can it search for jobs inside Deckhand? | Good for |
 |---|---|---|---|
 | [Google Gemini](keys/gemini.md) | None on the free tier | Only with an extra Brave Search key | Trying Deckhand without paying |
