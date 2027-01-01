@@ -265,6 +265,34 @@ Use the tester's own words where they agree to it. Don't claim time saved or int
 
 **Left for later:** keeping a saved contact's location (needs a new column on `contacts`), and showing it on the Board's People view.
 
+## Slice 45: Leave career page scraping to bots
+
+**To consider, not decided.** Should Deckhand stop scraping career pages itself and let people's own bots do it?
+
+**Why**
+- The scraper needs a browser (Chromium), which Vercel can't run. On the install most people have, the app already hides it.
+- Other parts now do the job better: watched companies read Greenhouse, Lever and Ashby boards with no AI, Find jobs and the daily search cover the web, and a bot can add jobs over MCP.
+- A bot can work with pages that need a real browser, and keeps up with site changes. Each scraper here breaks when a site is redesigned.
+- It is a lot to maintain: about 1,500 lines in the scraper and search scripts and `lib/scrape-*.ts`, plus settings screens, routes and docs.
+
+**What would go:** the "Scrape for new jobs" button and chat tool, Settings > Scraping, `/api/scrape` (not review or scoring), `scrape-careers.mjs`, `scrape-staffing.mjs`, the rules only they use (`lib/scrape-filters.ts`, `lib/scrape-run.ts`) and their docs.
+
+**What must stay**
+- Watched companies, Find jobs, the daily search, and adding a job from its link.
+- The Inbox's approve, reject and scoring routes. They live under `app/api/scrape/` but serve every new job, so move them to a better name first.
+- The optional browser for job links and PDF resumes on a self-hosted install.
+- Every job already found by the scraper, with its history.
+
+**How to do it safely**
+1. Connect at least one bot for real and compare what it finds with the scraper. Connecting Duet, Muse and Grok hasn't been tried yet (slice 40).
+2. Give people a ready-made bot prompt that uses their saved company list, and offer to move that list to watched companies.
+3. Hide scraping for new installs and say it is going away. Remove it in a later release, so scheduled runs people rely on don't stop without warning.
+
+**To settle**
+- Is anyone using the scheduled scraper, including the owner?
+- What should someone without a bot do about a company whose careers page isn't on Greenhouse, Lever or Ashby? Find jobs searches the web for it, but may miss roles.
+- Should `scripts/job-search.mjs` go too, now that the daily search exists? It is the only scheduled search for people not on Vercel.
+
 ## Questions to settle
 
 Settled: the guide lives in this repo, and creativereason.com links to it.
