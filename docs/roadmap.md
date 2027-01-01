@@ -324,6 +324,28 @@ Use the tester's own words where they agree to it. Don't claim time saved or int
 
 **Order:** before slice 45's removal step, since better bot results are the reason to rely on bots. Step 1 can ship by itself.
 
+## Slice 47: A setup site people can follow
+
+**Next up.** Someone who doesn't code should get from "what is this?" to a working board by following one site. Slice 43 wrote the pages. This slice publishes them and makes them easy to follow.
+
+**What's missing today**
+- The site isn't published, so the guide can only be read as files on GitHub.
+- The home page is a list of links. It doesn't say what you need, how long setup takes or what it costs.
+- Of the nine steps, only Sort the Inbox has a picture. Nobody can check that their screen looks right.
+- Before you start covers four AI providers on one long page, and most people need one.
+- The app, the demo and the README don't point to the site.
+- Nobody has followed the whole guide on new accounts since it was written.
+
+**What it does, in order**
+1. **Turn on GitHub Pages** (owner's yes needed).
+2. **A real front page:** what Deckhand does, what you need, time and cost at a glance, and one Start button. Designs first.
+3. **Help picking an AI key:** a short choice, then only that provider's steps.
+4. **Pictures for every step**, made by `pnpm screenshots:readme` so they can be retaken. Change the demo's real employer names to made-up ones first. Pictures of Vercel and Supabase are taken by hand, with no account details showing.
+5. **Links to the site** from the README, the setup wizard, the demo banner and the product page.
+6. **A full run on new accounts**, written down step by step, fixing each place it's unclear.
+
+**Done when** someone new sets up a working board from the site alone, without asking for help.
+
 ## Questions to settle
 
 Settled: the guide lives in this repo, and creativereason.com links to it.

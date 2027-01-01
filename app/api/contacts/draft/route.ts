@@ -1,4 +1,5 @@
 // Drafts a message to a contact. The person sends it themselves; nothing is saved here.
+import { messageFor } from "@/lib/demo-limit";
 import { NextRequest, NextResponse } from "next/server";
 import { refuseIfOff } from "@/lib/ai-feature-gate";
 import { hasAiKey } from "@/lib/ai-key";
@@ -38,7 +39,7 @@ async function draft(config: AppConfig, messages: ReturnType<typeof buildContact
     return NextResponse.json({ message: cleanDraft(raw) });
   } catch (err) {
     console.warn(`Draft failed: ${err instanceof Error ? err.message : String(err)}`);
-    return NextResponse.json({ error: "Couldn't draft the message. Check your AI settings and try again." }, { status: 502 });
+    return NextResponse.json({ error: messageFor(err, "Couldn't draft the message. Check your AI settings and try again.") }, { status: 502 });
   }
 }
 

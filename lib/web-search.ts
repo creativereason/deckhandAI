@@ -1,3 +1,5 @@
+import { demoLimitFor } from "@/lib/demo-limit";
+
 const MAX_RESULTS = 8;
 const TIMEOUT_MS = 8000;
 
@@ -28,7 +30,7 @@ export async function searchWeb({
       headers: { Accept: "application/json", "X-Subscription-Token": token },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    if (!response.ok) return { error: `Web search returned ${response.status}` };
+    if (!response.ok) return { error: demoLimitFor(response.status) ?? `Web search returned ${response.status}` };
     onBilled?.();
     const data = (await response.json()) as { web?: { results?: BraveResult[] } };
     const results = (data.web?.results ?? [])
