@@ -2,7 +2,7 @@
 /**
  * Standalone career page scraper for cloud routines.
  * Runs all automated targets (remote + local), filters qualifying roles,
- * appends new entries to data/jobs.json, and commits + pushes.
+ * adds new ones to the `pending` queue (never prospect or local), and commits + pushes.
  *
  * Usage: node scripts/scrape-careers.mjs
  *
@@ -24,6 +24,7 @@ import { readFileSync, writeFileSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { createSupabaseData, usesSupabase } from "./lib/supabase-data.mjs";
+import { allTrackedJobs, pendingJob } from "./lib/pending-job.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 // Root of the data repo's git checkout. Defaults to this app's own checkout
@@ -350,15 +351,11 @@ async function main() {
 
   LOCATION_LOCAL = buildLocalRegex(store ? await store.readDocument("config") : readDiskConfig());
   const jobs = store ? await store.readBoard({ includeDeleted: true }) : JSON.parse(readFileSync(JOBS_PATH, "utf-8"));
-  const added = { local: [], prospect: [] };
+  jobs.pending ??= [];
+  const added = [];
 
-  const existingKeys = new Set([
-    ...jobs.prospect.map((j) => `${j.company}|${j.role}`),
-    ...jobs.local.map((j) => `${j.company}|${j.role}`),
-    ...jobs.applied.map((j) => `${j.company}|${j.role}`),
-    ...jobs.passed.map((j) => `${j.company}|${j.role}`),
-    ...jobs.staffing.map((j) => `${j.company}|${j.role}`),
-  ]);
+  // Every section, pending and removed jobs included, so a job already triaged or deleted is not re-added.
+  const existingKeys = new Set(allTrackedJobs(jobs).map((j) => `${j.company}|${j.role}`));
 
   const launchOptions = {
     headless: true,
@@ -402,22 +399,18 @@ async function main() {
         const isLocal =
           target.assumeLocal || isLocalListing(item.title, `${item.location} ${href}`);
 
-        const job = {
+        const job = pendingJob({
           company: target.company,
           role: item.title,
-          fit: LEVEL_INCLUDE.test(item.title) ? "good" : "caution",
-          salary: "",
-          notes: `Scraped ${today} via career page.`,
           url: href,
-          isNew: true,
-        };
+          notes: `Scraped ${today} via career page.`,
+          scrapeGroup: isLocal ? "local" : "remote",
+          scrapeDate: today,
+          fit: LEVEL_INCLUDE.test(item.title) ? "good" : "caution",
+        });
 
-        if (isLocal) {
-          jobs.local.unshift(job);
-        } else {
-          jobs.prospect.unshift(job);
-        }
-        added[isLocal ? "local" : "prospect"].push(job);
+        jobs.pending.unshift(job);
+        added.push(job);
         existingKeys.add(key);
         log.added++;
         totalAdded++;
@@ -433,8 +426,7 @@ async function main() {
   }
 
   if (totalAdded > 0 && store) {
-    await store.addJobs("local", added.local, "unshift");
-    await store.addJobs("prospect", added.prospect, "unshift");
+    await store.addJobs("pending", added, "unshift");
     console.log(`\nDone. ${totalAdded} new role(s) added to Supabase.`);
   } else if (totalAdded > 0) {
     writeFileSync(JOBS_PATH, JSON.stringify(jobs, null, 2));
