@@ -23,6 +23,12 @@ const featuresOf = (preset: Preset) => Object.keys(preset.choices) as Switchable
 export const matches = (preset: Preset, choices: Choices): boolean =>
   featuresOf(preset).every((feature) => workerFor(choices, feature) === preset.choices[feature]);
 
+/** The card's words, which change when Find jobs also searches every weekday (`daily_search`). */
+export function presetDescription(preset: Preset, dailySearch: boolean): string {
+  if (!dailySearch || preset.choices["find-jobs"] !== "deckhand") return preset.description;
+  return `${preset.description.replace(" Find jobs runs when you start it.", "")} Find jobs also searches every weekday morning.`;
+}
+
 /** A week of use before projecting a month, as the estimate below does. */
 const MIN_DAYS = 7;
 

@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { readSavedConfig, writeConfig } from "@/lib/config-repository";
 import { resolveAiSettings } from "@/lib/ai-settings";
 import { aiKeyStatus } from "@/lib/ai-key";
+import { parseBody } from "@/lib/parse-body";
+import { ConfigBody } from "@/lib/request-schemas";
 
 export async function GET() {
   try {
@@ -32,9 +34,10 @@ function withoutReadOnly(data: Record<string, unknown>): Record<string, unknown>
 }
 
 export async function PUT(req: NextRequest) {
+  const body = await parseBody(req, ConfigBody);
+  if ("response" in body) return body.response;
   try {
-    const data = await req.json();
-    await writeConfig(withoutReadOnly(data));
+    await writeConfig(withoutReadOnly(body.value));
     return NextResponse.json({ ok: true });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);

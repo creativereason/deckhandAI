@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import UsageWorkers from "@/components/ai-page/UsageWorkers";
-import { PRESETS, presetCost } from "@/components/ai-page/usage-presets";
+import { PRESETS, presetCost, presetDescription } from "@/components/ai-page/usage-presets";
 import { ScoreAllButton, ScoreJobButton } from "@/components/ScoreButtons";
 import InboxView from "@/components/InboxView";
 import type { PendingJob } from "@/lib/jobs";
@@ -126,5 +126,24 @@ describe("manual scoring", () => {
     render(<InboxView pending={[job()]} onUpdate={() => {}} onBackToBoard={() => {}} />);
     await waitFor(() => expect(fetch).toHaveBeenCalled());
     expect(screen.queryByRole("button", { name: /^Score/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("presetDescription", () => {
+  const byId = (id: string) => PRESETS.find((p) => p.id === id)!;
+
+  // Z — Zero
+  it("returns the preset's own words when the daily search is off", () => {
+    expect(presetDescription(byId("all"), false)).toBe(byId("all").description);
+  });
+
+  // O — One
+  it("returns the weekday search, not 'when you start it', when the daily search is on", () => {
+    expect(presetDescription(byId("all"), true)).toBe("Deckhand scores and summarizes new jobs by itself. Find jobs also searches every weekday morning.");
+  });
+
+  // B — Boundary: a preset that leaves finding to bots stops the daily search
+  it("returns the preset's own words when bots do the finding", () => {
+    expect(presetDescription(byId("split"), true)).toBe(byId("split").description);
   });
 });

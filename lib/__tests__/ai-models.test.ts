@@ -64,9 +64,9 @@ describe("the catalog file", () => {
     }
   });
 
-  it("matches the defaults the README shows", () => {
-    const readme = readFileSync("README.md", "utf8");
-    for (const { defaultModel } of HOSTED_PROVIDERS) expect(readme).toContain(`| \`${defaultModel}\` |`);
+  it("matches the defaults the provider guide shows", () => {
+    const guide = readFileSync("docs/reference/ai-providers.md", "utf8");
+    for (const { defaultModel } of HOSTED_PROVIDERS) expect(guide).toContain(`| \`${defaultModel}\` |`);
   });
 });
 

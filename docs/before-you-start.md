@@ -119,7 +119,7 @@ Anyone who has your key can spend your credits. Paste it only into Deckhand's se
 
 ## What happens when you deploy
 
-1. Press **Deploy with Vercel** on the [Deckhand page](../README.md) and sign in.
+1. Press **Deploy with Vercel** on the [Deckhand page](https://github.com/creativereason/deckhandAI#readme) and sign in.
 2. Vercel asks where to put your copy of the code, sets up the Supabase database, and asks for the password you chose.
 3. When it finishes, open your new site and sign in with that password.
 4. **The first screen asks for your AI key.** Pick your provider, paste the key, and choose **Check and save key**. Deckhand tests it, then stores it encrypted.
@@ -136,3 +136,5 @@ No key yet? Choose **Skip for now** and add it later in **AI & bots > Setup**.
 ---
 
 Prices, plan terms and menu names were checked in December 2026 and can change.
+
+**Next step:** [Deploy Deckhand](guide/deploy.md).

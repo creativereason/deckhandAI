@@ -92,7 +92,7 @@ export function memoryContactStore(): ContactStore {
 const TABLE = "contacts";
 // PostgREST returns at most this many rows in one answer.
 const PAGE = 1000;
-const MISSING_TABLE = new Set(["PGRST205", "42P01"]);
+export const MISSING_TABLE = new Set(["PGRST205", "42P01"]);
 const UNIQUE_VIOLATION = "23505";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const COLUMNS = "id, created_at, company_key, company, name, title, link, note, reason, source_url, source_label, origin, job_id, messaged_on";

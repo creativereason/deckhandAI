@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The docs site is its own package.
+    "docs/.vitepress/**",
   ]),
   // Upgrade unused-vars to error. Use the TypeScript-aware rule for .ts/.tsx files
   // so that function-type parameter labels (e.g. `(t: JobSection) => void`) are not

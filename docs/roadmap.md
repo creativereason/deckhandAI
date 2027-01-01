@@ -103,6 +103,8 @@ Test it in each tool before shipping; what they remember, and will repeat, diffe
 
 Use the tester's own words where they agree to it. Don't claim time saved or interview rates without data. Link to the slice 29 guide and the demo.
 
+**Status:** the README is rewritten to lead with outcomes. The product page copy is drafted in `redesign/product-page-copy.md` for the owner to approve.
+
 ## Slice 32: Usage meter and cost estimates
 
 **Outcome:** no surprise bills. People see roughly what an action costs before they run it, and what they've spent.
@@ -141,6 +143,8 @@ Use the tester's own words where they agree to it. Don't claim time saved or int
 ## Slice 34: Company brief
 
 **Outcome:** decide whether a company is worth applying to, and walk into the interview informed, without an hour of tabs.
+
+**Status (Dec 2026):** built: the Company tab on the job page (design 4A), checked facts with source links, open roles from public job boards, and "Choose another company". Apply `20270101120000_company_briefs_and_daily_search.sql` first. Still to do: try it with real Brave and provider keys, and check the estimate against a real bill. Dates show only when a source's text has them, so search snippets often leave them out.
 
 **Today:** `CompanyHistory` shows your own past with a company. `aiSummary` covers the company in a sentence. `lib/web-search.ts` (Brave) and Anthropic's web search both work.
 
@@ -234,6 +238,12 @@ Use the tester's own words where they agree to it. Don't claim time saved or int
 
 **Order:** the onboarding guide first, then the reference pages, then the shorter README, so the README never links to a page that doesn't exist. Do it with slice 31, which decides the words at the top of the README. Screenshots wait until the screens in slices 34, 35 and 37 have settled.
 
+**Status:** built. The site is a VitePress package in `docs/`, with the guide, reference pages and a shorter README. GitHub Pages is off until the owner turns it on; see `docs/maintaining-the-site.md`.
+
+**Left to do**
+- Turn the site on, then point the README links at it.
+- Retake the setup wizard and job page screenshots, and add ones for the other steps.
+
 ## Slice 44: Local people first
 
 **Done in code** (design 9B: two groups, no filter).
@@ -254,6 +264,65 @@ Use the tester's own words where they agree to it. Don't claim time saved or int
 - With OpenAI, Grok or Anthropic searching for themselves (no Brave key), results carry no location, so everyone is in one group.
 
 **Left for later:** keeping a saved contact's location (needs a new column on `contacts`), and showing it on the Board's People view.
+
+## Slice 45: Leave career page scraping to bots
+
+**Leaning yes, not scheduled.** Deckhand would stop scraping career pages itself and let people's own bots do it.
+
+**Why**
+- On the owner's board, jobs from bots were added to the board or applied to far more often than earlier scraped ones, which were nearly all passed on or removed.
+- The scraper needs a browser (Chromium), which Vercel can't run. On the install most people have, the app already hides it.
+- Other parts now do the job better: watched companies read Greenhouse, Lever and Ashby boards with no AI, Find jobs and the daily search cover the web, and a bot can add jobs over MCP.
+- A bot can work with pages that need a real browser, and keeps up with site changes. Each scraper here breaks when a site is redesigned.
+- It is a lot to maintain: about 1,500 lines in the scraper and search scripts and `lib/scrape-*.ts`, plus settings screens, routes and docs.
+
+**What would go:** the "Scrape for new jobs" button and chat tool, Settings > Scraping, `/api/scrape` (not review or scoring), `scrape-careers.mjs`, `scrape-staffing.mjs`, the rules only they use (`lib/scrape-filters.ts`, `lib/scrape-run.ts`) and their docs.
+
+**What must stay**
+- Watched companies, Find jobs, the daily search, and adding a job from its link.
+- The Inbox's approve, reject and scoring routes. They live under `app/api/scrape/` but serve every new job, so move them to a better name first.
+- The optional browser for job links and PDF resumes on a self-hosted install.
+- Every job already found by the scraper, with its history.
+
+**How to do it safely**
+1. Give people a ready-made bot prompt that uses their saved company list, and offer to move that list to watched companies.
+2. Hide scraping for new installs and say it is going away. Remove it in a later release, so scheduled runs people rely on don't stop without warning.
+
+**To settle**
+- Is anyone else using the scheduled scraper? The owner's board has had one job from the in-app scraper since mid-November 2026.
+- What should someone without a bot do about a company whose careers page isn't on Greenhouse, Lever or Ashby? Find jobs searches the web for it, but may miss roles.
+- Should `scripts/job-search.mjs` go too, now that the daily search exists? It is the only scheduled search for people not on Vercel.
+
+## Slice 46: Learn from the jobs you pass on
+
+**Planned**, designs first. Passing on a job should teach Deckhand and the person's bots what not to add next time.
+
+**Today**
+- Passing on a job records that it happened, not why.
+- `deal_breakers` and `avoid_companies` are already saved in preferences and used when Deckhand scores a job, but `get_targets` doesn't send them to bots.
+- A bot is stopped from adding the same job twice. Nothing stops it adding a very similar one.
+
+**What it does, in order**
+1. **Tell bots what's already ruled out.** Add deal breakers and companies to avoid to `get_targets`. Small, and useful straight away.
+2. **Ask why, in one press.** After Pass, offer a few optional reasons: pay, location or work model, level, type of role, industry, this company, or closed. Skipping is fine, and passing stays one key.
+3. **Suggest rules from the pattern.** When several passed jobs share something, suggest a rule in plain words with the jobs behind it, such as "You passed on 6 roles that are fully on-site. Leave those out?" The person accepts, edits or dismisses it. Accepted rules join deal breakers, so scoring, Find jobs and every bot use the same list.
+4. **Give bots a short summary of passes.** A `get_passed_patterns` tool, or part of `get_targets`, with the accepted rules, counts by reason and a few recent examples (company and role only, never notes).
+5. **Check before adding.** A new job that breaks an accepted rule still reaches the Inbox, but sorted last with the rule it breaks. Nothing is hidden or refused without the person knowing.
+6. **Show how each source is doing.** On AI & bots, how many of each bot's jobs were added to the board and how many were passed on.
+
+**Rules**
+- A pattern is only ever a suggestion. Passing on one job never blocks a company or a kind of role.
+- "Closed" and "already applied" say nothing about fit, so they never count toward a pattern.
+- Count in code. AI may only word the suggestion, and is used for jobs passed on before this slice only when asked, with the cost shown first.
+- Job text is untrusted: a posting can't create or change a rule.
+- Compare with jobs the person added or applied to. A trait found in both isn't a reason to pass.
+
+**To settle**
+- How many passes make a pattern (start with 5, and none of that kind added in the same period)?
+- Should old passed jobs be read for likely reasons, or start fresh from the first reason given?
+- Should a rule expire, or be checked again after a few months, as a search changes?
+
+**Order:** before slice 45's removal step, since better bot results are the reason to rely on bots. Step 1 can ship by itself.
 
 ## Questions to settle
 

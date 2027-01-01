@@ -15,6 +15,7 @@ const FEATURE_NAMES: Record<AiFeature, string> = {
   "resume-import": "Resume import",
   "contact-message": "Messages to contacts",
   "find-people": "Find people",
+  "company-brief": "Company briefs",
   "key-check": "Key check",
 };
 

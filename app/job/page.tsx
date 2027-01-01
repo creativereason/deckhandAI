@@ -16,6 +16,7 @@ import { MarkdownContent } from "@/components/MarkdownContent";
 import { LinkifiedText } from "@/components/LinkifiedText";
 import ModelRetiredNotice from "@/components/ModelRetiredNotice";
 import AppShell from "@/components/shell/AppShell";
+import CompanyTab from "@/components/company/CompanyTab";
 import DocumentsTab from "@/components/people/DocumentsTab";
 import PeopleTab from "@/components/people/PeopleTab";
 import { companyJobs } from "@/components/people/company-jobs";
@@ -649,6 +650,7 @@ function JobDetailContent() {
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList aria-label="Job sections">
           <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="company">Company</TabsTrigger>
           <TabsTrigger value="people">{peopleCount ? `People (${peopleCount})` : "People"}</TabsTrigger>
           <TabsTrigger value="documents">Resume and letter</TabsTrigger>
         </TabsList>
@@ -682,6 +684,9 @@ function JobDetailContent() {
             <JobChat jobContext={jobContextText} jobId={foundJob.id} section={section} status={appliedJob?.status} onJobsChanged={refreshAfterChatChange} />
           </div>
         </div>
+        </TabsContent>
+        <TabsContent value="company" keepMounted className="pt-6">
+          <CompanyTab key={foundJob.id ?? company} company={company} jobId={foundJob.id} active={tab === "company"} />
         </TabsContent>
         <TabsContent value="people" keepMounted className="pt-6">
           <PeopleTab key={foundJob.id ?? company} company={company} job={{ id: foundJob.id, company, role, url: foundJob.url, notes: foundJob.notes }} jobs={companyJobs(jobs, foundJob)} onCount={setPeopleCount} />

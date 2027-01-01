@@ -1,6 +1,6 @@
 /**
  * Scrape staffing firm job boards for UX/design/product roles.
- * Adds results to jobs.json under the "staffing" category.
+ * Adds results to the `pending` queue (triage moves them to prospect or applied later).
  *
  * Run: node scripts/scrape-staffing.mjs
  *
@@ -19,6 +19,7 @@
 import { chromium } from "playwright";
 import { readFileSync, writeFileSync } from "fs";
 import { createSupabaseData, usesSupabase } from "./lib/supabase-data.mjs";
+import { allTrackedJobs, pendingJob } from "./lib/pending-job.mjs";
 import { resolve } from "path";
 
 const JOBS_PATH = resolve(process.cwd(), "data/jobs.json");
@@ -56,15 +57,9 @@ function saveJobs(data) {
   writeFileSync(JOBS_PATH, JSON.stringify(data, null, 2));
 }
 
+// Checks every section, pending and removed jobs included (readBoard is called with includeDeleted).
 function alreadyExists(data, url) {
-  const all = [
-    ...(data.applied ?? []),
-    ...(data.prospect ?? []),
-    ...(data.local ?? []),
-    ...(data.staffing ?? []),
-    ...(data.passed ?? []),
-  ];
-  return all.some((j) => j.url === url);
+  return allTrackedJobs(data).some((j) => j.url === url);
 }
 
 async function scrapeRobertHalf(browser) {
@@ -207,7 +202,8 @@ async function scrapeInsightGlobal(browser) {
 const store = usesSupabase() ? createSupabaseData() : undefined;
 const browser = await chromium.launch({ headless: true });
 const data = store ? await store.readBoard({ includeDeleted: true }) : loadJobs();
-if (!data.staffing) data.staffing = [];
+data.pending ??= [];
+const today = new Date().toISOString().slice(0, 10);
 
 const allJobs = [
   ...(await scrapeRobertHalf(browser)),
@@ -224,24 +220,25 @@ for (const job of allJobs) {
     console.log(`  [skip] Already tracked: ${job.title}`);
     continue;
   }
-  const entry = {
+  const entry = pendingJob({
     company: job.company,
     role: job.title,
-    fit: "good",
-    salary: "",
-    notes: job.notes,
     url: job.href,
-  };
-  data.staffing.push(entry);
+    notes: job.notes,
+    scrapeGroup: "remote",
+    scrapeDate: today,
+    fit: "good",
+  });
+  data.pending.push(entry);
   added.push(entry);
   totalAdded++;
   console.log(`  [added] ${job.company}: ${job.title}`);
 }
 
 if (totalAdded > 0) {
-  if (store) await store.addJobs("staffing", added, "push");
+  if (store) await store.addJobs("pending", added, "push");
   else saveJobs(data);
-  console.log(`\nSaved ${totalAdded} new staffing role(s) to ${store ? "Supabase" : "jobs.json"}`);
+  console.log(`\nSaved ${totalAdded} new staffing role(s) to the pending queue in ${store ? "Supabase" : "jobs.json"}`);
 } else {
   console.log("\nNo new staffing roles to add.");
 }

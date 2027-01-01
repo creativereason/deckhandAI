@@ -120,7 +120,7 @@ const Cell = ({ v }: { v: string }) => v === NO
   ? <span className="flex items-center gap-2 text-muted-foreground"><Minus className="size-4" aria-hidden />No</span>
   : <span className="flex items-center gap-2"><Check className="size-4 shrink-0 text-success" aria-hidden />{v === YES ? "Yes" : v}</span>;
 const KeyNote = () => (
-  <Notice title="Do you still need an AI key in Deckhand?"><p>Not for finding, tracking or removing duplicates. You need one for scoring, resumes, cover letters and Ask Deckhand. A bot can score too, if you allow it.</p></Notice>
+  <Notice title="Do you need an AI key in Deckhand?"><p>Not for finding, tracking or removing duplicates. You need one for scoring, resumes, cover letters and Ask Deckhand. A bot can score too, if you allow it.</p></Notice>
 );
 export const WhoTable = () => (
   <AiFrame active="Bots">

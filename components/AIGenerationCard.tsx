@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Sparkles } from "lucide-react";
 import type { GenerationType } from "@/lib/prompts";
 import type { TailoredResume } from "@/app/api/tailor-resume/route";
+import { downloadBlob, toSlug } from "@/lib/download";
 import { resumeFilenameSlug } from "@/lib/resume-format";
 import ModelRetiredNotice from "@/components/ModelRetiredNotice";
 import { allowed, type AiFeatureChoices } from "@/lib/ai-features";
@@ -24,12 +25,7 @@ async function triggerDownload(url: string, body: Record<string, unknown>, filen
     const data = await res.json().catch(() => ({})) as { error?: string };
     throw new Error(data.error ?? "Export failed");
   }
-  const blob = await res.blob();
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(a.href);
+  downloadBlob(await res.blob(), filename);
 }
 
 type ModalTab = GenerationType | "tailor-resume";
@@ -177,13 +173,7 @@ export default function AIGenerationCard({ company, role, url, hasProfile }: Pro
   }
 
   function downloadTxt() {
-    const slugBase = `${company.toLowerCase().replace(/\s+/g, "-")}-${type}`;
-    const blob = new Blob([output], { type: "text/plain" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `${slugBase}.txt`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    downloadBlob(new Blob([output], { type: "text/plain" }), `${toSlug(company, type)}.txt`);
   }
 
   function printPdf() {

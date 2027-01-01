@@ -4,10 +4,10 @@ Deckhand has an MCP server, so Claude can read your board, find roles and drop t
 
 ## What you need
 
-- A Deckhand install on Vercel. Press **Deploy with Vercel** in the [README](../README.md#deploy-to-vercel) if you don't have one yet. The one-click deploy sets up the Supabase database the MCP server needs.
+- A Deckhand install on Vercel. Press **Deploy with Vercel** in the [deploy step](guide/deploy.md) if you don't have one yet. The one-click deploy sets up the Supabase database the MCP server needs.
 - Claude Code, or Claude on the web or desktop with the **Request headers** option in its custom connector dialog.
 
-If your install keeps its data in a GitHub repo instead of Supabase, bots can't connect. See [Moving from GitHub to Supabase](../README.md#moving-from-github-to-supabase).
+If your install keeps its data in a GitHub repo instead of Supabase, bots can't connect. See [Moving from GitHub to Supabase](reference/database-updates.md#moving-from-github-to-supabase).
 
 ## 1. Finish the setup wizard
 

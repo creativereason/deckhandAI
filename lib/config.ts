@@ -96,6 +96,8 @@ export interface AppConfig {
   ai_features?: AiFeatureChoices;
   /** Who runs Find jobs searches when the AI key can search and a Brave key is set. The AI when unset. */
   search_source?: "anthropic" | "openai" | "grok" | "brave";
+  /** Deckhand runs Find jobs every weekday morning (Vercel only). Off unless the person turns it on. */
+  daily_search?: boolean;
   scraping?: ScrapingConfig;
   ai?: AiConfig;
   export?: ExportStyle;

@@ -1,4 +1,16 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "pnpm db:migrate && pnpm build"
+  "buildCommand": "pnpm db:migrate && pnpm build",
+  "functions": {
+    "app/api/schedules/daily-search/route.ts": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "schedules": {
+    "daily-search": {
+      "schedule": "0 7 * * 1-5",
+      "timezone": "America/New_York",
+      "function": "api/schedules/daily-search"
+    }
+  }
 }
