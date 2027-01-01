@@ -8,6 +8,7 @@ import { searchPriceLabel } from "@/lib/ai-models";
 import { PROVIDERS } from "@/lib/ai-providers";
 import { SEARCH_NAMES, type OwnSearch } from "@/lib/search-source";
 import type { JobSearchPlan } from "@/lib/job-search";
+import DailySearch from "@/components/find-jobs/DailySearch";
 import { useRunJobSearch, type RunState, type RunSummary } from "@/components/find-jobs/use-job-search";
 import { useAiChoices } from "@/components/use-ai-choices";
 import { runsByItself } from "@/lib/ai-features";
@@ -155,6 +156,7 @@ export function SearchCard({ plan, failed, autoRun = false }: { plan: JobSearchP
       {blocker ?? <><QueryList plan={plan} /><CostNote plan={plan} scoresByItself={scoresByItself} /></>}
       <RunStatus state={state} />
       {!blocker && <RunButton plan={plan} state={state} run={() => void run()} />}
+      <DailySearch ready={!blocker} />
     </SettingsSection>
   );
 }

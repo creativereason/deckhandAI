@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { useAiChoices, type Choices } from "@/components/use-ai-choices";
 import UsageFeatureList from "@/components/ai-page/UsageFeatureList";
-import { matches, PRESETS, presetCost, type Preset } from "@/components/ai-page/usage-presets";
+import { matches, PRESETS, presetCost, presetDescription, type Preset } from "@/components/ai-page/usage-presets";
 import { useJson } from "@/components/ai-page/use-json";
 import { usd } from "@/components/ai-page/money";
 import { SettingsSection } from "@/components/settings/SettingsSection";
@@ -28,7 +28,7 @@ function useSavedChoices() {
   const [changed, setChanged] = useState<AiFeatureChoices>();
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
-  const choices: Choices | null = stored && { ai_features: changed ?? stored.ai_features };
+  const choices: Choices | null = stored && { ...stored, ai_features: changed ?? stored.ai_features };
 
   async function save(patch: AiFeatureChoices) {
     const before = choices?.ai_features ?? {};
@@ -67,7 +67,10 @@ function Presets({ choices, estimate, disabled, onChoose }: PresetsProps) {
   return (
     <>
       <RadioGroup aria-label="Who does the everyday work" value={current} disabled={disabled} onValueChange={(id) => onChoose(PRESETS.find((p) => p.id === id)!.choices)} className="grid gap-3 @2xl:grid-cols-2">
-        {PRESETS.map((preset, i) => <RadioItem key={preset.id} value={preset.id} label={presetLabel(preset, costs[i])} description={preset.needsBot && noBots ? `${preset.description} You have no bots yet.` : preset.description} />)}
+        {PRESETS.map((preset, i) => {
+          const words = presetDescription(preset, choices.daily_search === true);
+          return <RadioItem key={preset.id} value={preset.id} label={presetLabel(preset, costs[i])} description={preset.needsBot && noBots ? `${words} You have no bots yet.` : words} />;
+        })}
       </RadioGroup>
       {noBots && <p className="text-sm text-muted-foreground">The two bot choices need a bot. <Link href="/ai/bots" className="font-medium text-foreground underline underline-offset-4">Add a bot</Link></p>}
       {costs.some((cost) => cost !== null) && <p className="text-xs text-muted-foreground">Monthly amounts are for Deckhand&apos;s AI at your recent pace, without Brave searches. Your bots&apos; plans are separate.</p>}

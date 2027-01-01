@@ -2,7 +2,24 @@
 
 deckhandAI can search job boards automatically on a schedule, populate the pending queue, and leave new roles ready for triage in the UI — no manual effort required.
 
-Three scheduling approaches are supported. Choose based on how you run deckhandAI:
+## In the app, on Vercel
+
+If Deckhand runs on Vercel, you don't need a script. Open **Inbox > Find jobs** and turn on **Search every weekday morning**. It is off until you do.
+
+- It runs the same searches as the **Run** button, around 7 am Eastern, Monday to Friday. Vercel may start it up to 15 minutes late.
+- New roles wait in your Inbox. It uses your AI key (and Brave, if that is your search source), and the switch shows what a month might cost once there is enough history.
+- It only runs while Find jobs is set to Deckhand's AI under **AI & bots > Usage**.
+- If there isn't time for every search, the next run starts with the ones left over.
+
+Setting it up:
+
+1. [Vercel Schedules](https://vercel.com/docs/schedules) is in beta. It must be available to your Vercel team, or the deployment fails.
+2. With Supabase, the database update (`daily_searches`) is applied when you deploy. A GitHub data repo needs nothing: runs are noted in `data/daily-searches.json`.
+3. Deploy to production. The schedule is declared in `vercel.json`; there is no secret to set.
+
+## Running it yourself
+
+Not on Vercel, or want something else? Three scheduling approaches are supported. Choose based on how you run deckhandAI:
 
 | Approach | Best for | WebSearch | Indeed MCP |
 |----------|----------|-----------|------------|
@@ -18,7 +35,7 @@ Three scheduling approaches are supported. Choose based on how you run deckhandA
 
 Before setting up any schedule, confirm:
 
-1. **deckhandAI is deployed** — local or on Vercel (see [DEPLOY.md](../DEPLOY.md))
+1. **deckhandAI is deployed** — local or on Vercel (see [Run it on your own machine](../README.md#run-it-on-your-own-machine))
 2. **Your data repo is configured** — the following env vars must be set:
    ```
    GITHUB_TOKEN=your_pat_here
