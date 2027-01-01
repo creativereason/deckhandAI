@@ -1,6 +1,6 @@
 # Scheduled Career Page Scraping
 
-A GitHub Actions workflow can run `scripts/scrape-careers.mjs` on a schedule, scraping your target companies' career pages and appending qualifying roles to your `data/jobs.json`. This repo doesn't include the workflow file. Copy it from [Option B](#option-b-host-the-workflow-in-your-data-repo-recommended) below.
+A GitHub Actions workflow can run `scripts/scrape-careers.mjs` on a schedule, scraping your target companies' career pages and adding qualifying roles to the `pending` section of your `data/jobs.json`. They appear in the Inbox for triage; nothing goes straight to Prospects. This repo doesn't include the workflow file. Copy it from [Option B](#option-b-host-the-workflow-in-your-data-repo-recommended) below.
 
 > **The workflow below is a template.** Do not add `GITHUB_DATA_REPO` / `DATA_REPO_TOKEN` secrets to the shared upstream `creativereason/deckhandAI` repo — that's the public OSS project, not a place for anyone's personal data or credentials. Configure secrets only on a repo you control: your own fork, or (recommended below) your own private data repo.
 
@@ -110,6 +110,7 @@ jobs:
 
 **Scraper finds jobs but they never show up in the app**
 - Confirm `data/jobs.json` in your data repo is at that exact path (not repo-root `jobs.json`) — this is what `lib/jobs.ts` reads via the GitHub API.
+- Scraped roles land in Inbox (`pending`), not on the board. Open the Inbox view to triage them.
 
 **Scheduled workflow not triggering**
 - Same fix as above — trigger once via `workflow_dispatch` to re-enable a dormant schedule.
