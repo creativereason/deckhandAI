@@ -14,7 +14,7 @@
 
 import { spawn } from "node:child_process";
 
-const PERSONAS = ["design", "dev", "onboarding"];
+const PERSONAS = ["design", "dev", "onboarding", "guide"];
 const args = process.argv.slice(2);
 const persona = PERSONAS.includes(args[0]) ? args.shift() : "design";
 

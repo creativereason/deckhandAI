@@ -30,12 +30,12 @@ Deckhand is a job search assistant you host yourself. It holds every role on one
 
 ## How it works
 
-1. **Find.** Jobs come in from searches, companies you watch, career pages you scrape, the assistant or your own bot. New finds wait in the Inbox.
+1. **Find.** Jobs come in from searches, companies you watch, the assistant or your own bot. New finds wait in the Inbox.
 2. **Sort.** Go through the Inbox one job at a time and pass on it or add it to your prospects.
 3. **Apply.** Open a job, ask about the role, and draft a cover letter or a tailored resume.
 4. **Follow up.** Move applications from Applied to Offer. The Today view shows your next steps.
 
-The pictures below use made-up sample data.
+The pictures below use made-up people and companies.
 
 ![Today view with a briefing, a next steps list, the pipeline funnel and the assistant panel](screenshots/today--desktop.png)
 

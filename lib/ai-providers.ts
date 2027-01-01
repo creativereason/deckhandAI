@@ -1,6 +1,7 @@
 // Provider presets shared by AI & bots > Setup and the setup wizard. Client-safe: data only.
 import { defaultModelFor } from "@/lib/ai-models";
 import type { AiConfig } from "@/lib/config";
+import { docsPage } from "@/lib/docs-site";
 
 export type ProviderId = NonNullable<AiConfig["provider"]>;
 
@@ -18,24 +19,23 @@ export const PROVIDERS: ProviderPreset[] = [
 /** Hosted providers a new user can set up with just a key; Ollama and custom endpoints stay in Settings. */
 export const HOSTED_PROVIDERS = PROVIDERS.filter((p) => p.value !== "ollama" && p.value !== "custom");
 
-/** Plain-language steps for every hosted provider, for people who have never made an API key. */
-export const KEY_GUIDE_URL = "https://github.com/creativereason/deckhandAI/blob/main/docs/before-you-start.md#get-your-ai-key";
-
-export interface KeyPage { label: string; url: string; note?: string }
+export interface KeyPage { label: string; url: string; note?: string; /** Plain-language steps on the docs site, for people who have never made an API key. */ guide?: string }
 
 export const KEY_PAGES: Partial<Record<ProviderId, KeyPage>> = {
   anthropic: {
     label: "Anthropic Console",
+    guide: docsPage("keys/anthropic"),
     url: "https://platform.claude.com/keys/api-keys",
     note: "Separate from a Claude.ai subscription. It needs credits loaded in the Console.",
   },
-  openai: { label: "OpenAI platform", url: "https://platform.openai.com/api-keys" },
+  openai: { label: "OpenAI platform", url: "https://platform.openai.com/api-keys", guide: docsPage("keys/openai") },
   gemini: {
     label: "Google AI Studio",
+    guide: docsPage("keys/gemini"),
     url: "https://aistudio.google.com/api-keys",
     note: "Free tier available with a Google account.",
   },
-  grok: { label: "xAI Console", url: "https://console.x.ai" },
+  grok: { label: "xAI Console", url: "https://console.x.ai", guide: docsPage("keys/grok") },
   custom: { label: "your provider's dashboard", url: "", note: "Any OpenAI-compatible endpoint, such as LM Studio or vLLM." },
 };
 

@@ -12,6 +12,8 @@ export function usesLocalDemoFixtures(): boolean {
 
 function personaSampleFile(base: string): string {
   const persona = process.env.DEMO_PERSONA;
+  // The docs pictures: the same candidate as the default demo, with a board of made-up companies.
+  if (persona === "guide" && base === "jobs") return "data/jobs-guide.sample.json";
   return persona === "dev" || persona === "onboarding"
     ? `data/${base}-${persona}.sample.json`
     : `data/${base}.sample.json`;

@@ -18,6 +18,8 @@ Another AI tool may already know your work history. Choose the **Other AI tools*
 
 A short note saying what Deckhand found. The next steps are filled in.
 
+![Resume step after reading a resume, saying it found 3 roles and 1 school](../screenshots/setup-resume--desktop.png)
+
 ## If it fails
 
 - **"No text was found in that file":** it may be a scanned PDF. Paste the text instead.

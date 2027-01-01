@@ -324,7 +324,7 @@ export default function AIGenerationCard({ company, role, url, hasProfile }: Pro
 
         {type !== "tailor-resume" && (
           <Field label="Angle or emphasis" optional>
-            {(p) => <Textarea {...p} rows={2} className="min-h-16" placeholder="e.g. Emphasize design systems leadership and the Copilot agent work" value={angle} onChange={(e) => setAngle(e.target.value)} disabled={streaming} />}
+            {(p) => <Textarea {...p} rows={2} className="min-h-16" placeholder="e.g. Emphasize design systems leadership and hiring a team" value={angle} onChange={(e) => setAngle(e.target.value)} disabled={streaming} />}
           </Field>
         )}
 

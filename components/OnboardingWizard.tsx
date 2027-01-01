@@ -175,7 +175,7 @@ export default function OnboardingWizard({ onComplete, onCancel }: Props) {
           <>
             {step > 1 && <Button onClick={() => setStep((s) => s - 1)} variant="ghost" className="mr-auto">Back</Button>}
             {step < TOTAL_STEPS
-              ? <Button onClick={() => setStep((s) => s + 1)} disabled={!canAdvance() || configError !== null} variant={onTools ? "outline" : "default"}>{skippable ? "Skip for now" : "Continue"}</Button>
+              ? <Button onClick={() => setStep((s) => s + 1)} disabled={!canAdvance() || configError !== null} variant={onTools || skippable ? "outline" : "default"}>{skippable ? "Skip for now" : "Continue"}</Button>
               : <Button onClick={finish} loading={saving} disabled={!configReady}>Go to tracker</Button>}
             {onTools && <Button disabled={!answers.filled} onClick={() => setReading(answers.read())}>{answers.readLabel}</Button>}
           </>

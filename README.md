@@ -30,7 +30,7 @@ It can also search for openings, watch company job boards, help you find people 
 
 ## Deploy to Vercel
 
-**New to Vercel, Supabase or API keys?** Read [Before you start](docs/before-you-start.md) first. It explains each service in plain language and walks you through getting an AI key, which is the first thing setup asks for.
+**New to Vercel, Supabase or API keys?** Follow the [setup guide](https://creativereason.github.io/deckhandAI/before-you-start), which has a picture for each screen in Deckhand. It explains each service in plain language and walks you through getting an AI key, which is the first thing setup asks for.
 
 1. Press **Deploy with Vercel** above. Vercel copies Deckhand into a new repo for you and sets up a free Supabase database.
 2. Pick a password when Vercel asks. That's the only field.
@@ -57,6 +57,8 @@ Just want to look around? `pnpm demo` runs the app with a fictional candidate an
 Your search, salary notes and work history are stored in your own deployment, not with Deckhand's makers. Your host and database provider hold that data. The AI provider you choose receives what each task needs, such as your resume when it writes a cover letter. Searches go to your provider or to Brave. Deckhand never signs in to LinkedIn, and you send every message yourself. [Where your data lives](docs/reference/data-and-privacy.md).
 
 ## Documentation
+
+Easiest to read on the [docs site](https://creativereason.github.io/deckhandAI/). The same pages are here on GitHub:
 
 **Get started, step by step**
 

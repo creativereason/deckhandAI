@@ -23,7 +23,7 @@ export default defineConfig({
         timeout: 180_000,
         env: {
           DEMO_MODE: "true",
-          DEMO_PERSONA: "design",
+          DEMO_PERSONA: "guide",
           APP_PASSWORD: "screenshots",
           COOKIE_SECRET: "readme-screenshots-cookie-secret-32-chars",
           // NEXT_PUBLIC_DEMO_MODE is left out on purpose: it only adds the "Demo mode" banner.

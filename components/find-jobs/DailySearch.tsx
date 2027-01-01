@@ -1,4 +1,5 @@
 "use client";
+import { docsPage } from "@/lib/docs-site";
 import { useEffect, useId, useState } from "react";
 import { usd } from "@/components/ai-page/money";
 import { Switch } from "@/components/ui/switch";
@@ -7,7 +8,7 @@ import type { DailySearchRecord } from "@/lib/daily-search-store";
 
 const API = "/api/job-search/daily";
 const TITLE = "Search every weekday morning";
-const DOCS = "https://github.com/creativereason/deckhandAI/blob/main/docs/scheduled-job-search.md";
+const DOCS = docsPage("scheduled-job-search");
 const SAVE_FAILED = "Couldn't save. Try again.";
 
 type Loaded = DailySearchStatus | "loading" | "failed";

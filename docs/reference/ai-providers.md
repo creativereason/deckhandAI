@@ -2,7 +2,7 @@
 
 Bring your own AI key. There is no Deckhand subscription. Your provider bills you for what you use.
 
-To get a key, see [Before you start](../before-you-start.md#get-your-ai-key).
+To get a key, follow the steps for [Gemini](../keys/gemini.md), [Anthropic](../keys/anthropic.md), [OpenAI](../keys/openai.md) or [Grok](../keys/grok.md).
 
 ## Providers
 

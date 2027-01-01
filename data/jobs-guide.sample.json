@@ -1,0 +1,228 @@
+{
+  "applied": [
+    {
+      "company": "Harborline",
+      "role": "Director of Product Design",
+      "status": "interview",
+      "date": "2026-12-15",
+      "salary": "$195,000–$235,000",
+      "notes": "Location: Remote, US. Panel interview on January 14. Leads 9 designers across scheduling, billing and the port operator app. Reports to the Chief Product Officer. Needs 10+ years in product design and 4+ leading managers.",
+      "aiSummary": "Harborline makes scheduling software for ports and freight terminals. This role leads a nine-person design team across three products.",
+      "url": "https://harborline.example/careers/director-of-product-design",
+      "type": "remote",
+      "fit": "strong",
+      "scoreRationale": "Remote, pay is above your floor, and the team size and B2B product match your last two roles."
+    },
+    {
+      "company": "Quillmark",
+      "role": "Head of Design",
+      "status": "screening",
+      "date": "2026-12-29",
+      "salary": "$190,000–$225,000",
+      "notes": "Location: Remote. Intro call with the founder on January 13. Four designers today, growing to eight. They want someone to set the quality bar and hire.",
+      "aiSummary": "Quillmark makes contract review software for small law firms. This role builds and leads a design team of four, growing to eight.",
+      "url": "https://quillmark.example/careers/head-of-design",
+      "type": "remote",
+      "fit": "strong",
+      "scoreRationale": "Remote, in your pay range, and a small team where a strong leader shapes everything."
+    },
+    {
+      "company": "Tidewell",
+      "role": "Director of Product Design, Editor",
+      "status": "offer",
+      "date": "2026-12-02",
+      "salary": "$210,000–$250,000",
+      "notes": "Location: Remote. Offer received January 8: $228,000 base plus equity. Decide by January 16.",
+      "aiSummary": "Tidewell makes a shared document editor for research teams. This role directs design for the editor, its main product.",
+      "url": "https://tidewell.example/careers/director-of-product-design",
+      "type": "remote",
+      "fit": "strong",
+      "scoreRationale": "Best fit on your board: remote, top of your range, and direct experience with complex editors."
+    },
+    {
+      "company": "Brightloom Studio",
+      "role": "Head of Design Systems",
+      "status": "screening",
+      "date": "2027-01-05",
+      "salary": "$180,000–$215,000",
+      "notes": "Location: Remote. Recruiter screen done. Rebuilding their component library and design tokens from the start.",
+      "aiSummary": "Brightloom Studio makes website tools for small shops. This role owns the design system, including a full rebuild.",
+      "url": "https://brightloom.example/careers/head-of-design-systems",
+      "type": "remote",
+      "fit": "strong",
+      "scoreRationale": "Design systems is your strongest area, and the role is remote within your range."
+    },
+    {
+      "company": "Fernwood Health",
+      "role": "Principal Product Designer",
+      "status": "applied",
+      "date": "2026-12-18",
+      "salary": "$178,000–$205,000",
+      "notes": "Location: Remote, US. Applied through their careers page. Patient scheduling and clinic tools.",
+      "aiSummary": "Fernwood Health makes scheduling tools for clinics. A senior role without direct reports, leading the patient booking experience.",
+      "url": "https://fernwoodhealth.example/careers/principal-product-designer",
+      "type": "remote",
+      "fit": "good",
+      "scoreRationale": "Remote and in range. No direct reports, but the scope is broad."
+    },
+    {
+      "company": "Oakline Freight",
+      "role": "Design Director, Shipper Tools",
+      "status": "applied",
+      "date": "2027-01-06",
+      "salary": "$185,000–$220,000",
+      "notes": "Location: Remote. Referred by a former teammate. Two design managers report to this role.",
+      "aiSummary": "Oakline Freight runs a marketplace for trucking loads. This role directs design for the tools shippers use.",
+      "url": "https://oakline.example/careers/design-director",
+      "type": "remote",
+      "fit": "good",
+      "scoreRationale": "Logistics is new to you, but the leadership scope and pay both match."
+    },
+    {
+      "company": "Lanternfield",
+      "role": "Design Director, Checkout",
+      "status": "declined",
+      "date": "2026-11-20",
+      "salary": "$180,000–$210,000",
+      "notes": "Location: Remote. They chose an internal candidate after the second round. Good process, worth trying again.",
+      "aiSummary": "Lanternfield makes checkout software for independent shops. This role directs design for payment and returns.",
+      "url": "https://lanternfield.example/careers/design-director",
+      "type": "remote",
+      "fit": "good",
+      "scoreRationale": "Good scope and pay, with less focus on business tools."
+    }
+  ],
+  "prospect": [
+    {
+      "company": "Cedar & Vale",
+      "role": "Head of Product Design",
+      "salary": "$200,000–$245,000",
+      "notes": "Location: Remote, US. New role: builds the design team from two people. Reports to the CEO.",
+      "aiSummary": "Cedar & Vale makes planning software for home builders. A new role that builds the product design team from two people.",
+      "url": "https://cedarvale.example/careers/head-of-product-design",
+      "type": "remote",
+      "fit": "strong",
+      "scoreRationale": "Remote, top of your range, and a chance to build a team from the start."
+    },
+    {
+      "company": "Northwick Robotics",
+      "role": "Director of Design, Operator Tools",
+      "salary": "$195,000–$230,000",
+      "notes": "Location: Remote. Six designers, growing to twelve. Tools for people who run warehouse robots.",
+      "aiSummary": "Northwick Robotics makes software for warehouse robots. This role leads six designers, growing to twelve.",
+      "url": "https://northwick.example/careers/director-of-design",
+      "type": "remote",
+      "fit": "strong",
+      "scoreRationale": "Complex tools for expert users are your strength, and the team is growing."
+    },
+    {
+      "company": "Paperlark",
+      "role": "Design Director, Creator Tools",
+      "salary": "$185,000–$215,000",
+      "notes": "Location: Remote. Web and mobile tools for independent publishers.",
+      "aiSummary": "Paperlark makes publishing tools for independent writers. This role directs design across web and mobile.",
+      "url": "https://paperlark.example/careers/design-director",
+      "type": "remote",
+      "fit": "good",
+      "scoreRationale": "Remote and in range. A consumer product is a small step away from your business focus."
+    },
+    {
+      "company": "Saltgrass Energy",
+      "role": "Director of UX, Field Apps",
+      "salary": "$165,000–$185,000",
+      "notes": "Location: Remote, some travel. Apps for crews who install solar panels.",
+      "aiSummary": "Saltgrass Energy installs solar panels for schools. This role directs the apps its field crews use.",
+      "url": "https://saltgrass.example/careers/director-of-ux",
+      "type": "remote",
+      "fit": "caution",
+      "scoreRationale": "The low end is under your pay floor, and there is some travel."
+    }
+  ],
+  "local": [
+    {
+      "company": "Bluebonnet Credit Union",
+      "role": "Principal UX Design Lead",
+      "salary": "$175,000–$200,000",
+      "notes": "Location: Austin, TX. Hybrid, 2 days a week in the office. Twelve designers across web and mobile banking.",
+      "aiSummary": "Bluebonnet Credit Union serves members across central Texas. This hybrid role leads design for web and mobile banking.",
+      "url": "https://bluebonnet.example/careers/principal-ux-design-lead",
+      "type": "hybrid",
+      "fit": "good",
+      "scoreRationale": "An easy commute, and pay meets your floor."
+    }
+  ],
+  "staffing": [
+    {
+      "company": "Copperfield Staffing",
+      "role": "Design System Lead, 6-month contract",
+      "salary": "$110–$130/hr",
+      "notes": "Location: Remote. Six-month contract with a large insurance client. An extension is likely.",
+      "aiSummary": "A six-month remote contract to rebuild a design system for a large insurance company.",
+      "url": "https://copperfield.example/careers/design-system-lead",
+      "type": "contract",
+      "fit": "good",
+      "scoreRationale": "The hourly rate beats your floor and the work fits. It is a contract, not a permanent role."
+    }
+  ],
+  "passed": [
+    {
+      "company": "Mossgate Games",
+      "role": "Design Manager, Headsets",
+      "salary": "$170,000–$190,000",
+      "notes": "Passed: hardware is too far from business software.",
+      "aiSummary": "Mossgate Games makes games for headsets. This role manages a small interface team.",
+      "url": "https://mossgate.example/careers/design-manager",
+      "type": "remote"
+    },
+    {
+      "company": "Ironbell Systems",
+      "role": "Director, UX Design",
+      "salary": "$140,000–$160,000",
+      "notes": "Passed: pay is below the floor.",
+      "aiSummary": "Ironbell Systems makes inventory software. This role directs design for one product group.",
+      "url": "https://ironbell.example/careers/director",
+      "type": "remote"
+    }
+  ],
+  "pending": [
+    {
+      "company": "Wrenfield Labs",
+      "role": "Head of Product Design",
+      "scrapeGroup": "remote",
+      "scrapeDate": "2027-01-11",
+      "salary": "$198,000–$238,000",
+      "notes": "Location: Remote, US. Leads seven designers across a data platform and its reporting tools. Reports to the VP of Product. Needs 10+ years of product design, 5+ leading teams, and work on complex business software.",
+      "aiSummary": "Wrenfield Labs makes reporting tools for data teams. This role leads seven designers across its platform.",
+      "url": "https://wrenfield.example/careers/head-of-product-design",
+      "type": "remote",
+      "fit": "strong",
+      "scoreRationale": "Matches your target title, pay floor and location. You led design for a data product at Lumen Analytics, and a team of this size at Meridian Software."
+    },
+    {
+      "company": "Juniper Transit",
+      "role": "Director of Product Design",
+      "scrapeGroup": "local",
+      "scrapeDate": "2027-01-11",
+      "salary": "$180,000–$212,000",
+      "notes": "Location: Austin, TX or remote. Rider and dispatcher apps for city buses. Five designers.",
+      "aiSummary": "Juniper Transit makes apps for city bus systems. This role leads five designers across rider and dispatcher tools.",
+      "url": "https://junipertransit.example/careers/director-of-product-design",
+      "type": "remote",
+      "fit": "good",
+      "scoreRationale": "Local or remote, and pay clears your floor. Public transit would be a new field for you."
+    },
+    {
+      "company": "Pinecrest Media",
+      "role": "UX Manager",
+      "scrapeGroup": "remote",
+      "scrapeDate": "2027-01-11",
+      "salary": "$115,000–$135,000",
+      "notes": "Location: Remote. Manages three designers on a coupon site.",
+      "aiSummary": "Pinecrest Media runs a coupon site. This role manages three designers.",
+      "url": "https://pinecrest.example/careers/ux-manager",
+      "type": "remote",
+      "fit": "weak",
+      "scoreRationale": "Pay is well below your floor, and the title is a step down."
+    }
+  ]
+}
