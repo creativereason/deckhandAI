@@ -61,12 +61,13 @@ const listParam = (name: string, value: string) => `${name}=${encodeURIComponent
 
 /**
  * People the person knows, or could be introduced to. The company page's own People tab can't filter by
- * connection, so without the company's number this looks for its name instead.
+ * connection, so without the company's number this fills in LinkedIn's Company text filter, which
+ * matches where people work now. LinkedIn drops that one when the person changes filters afterwards.
  */
 export function networkSearchUrl(closeness: Closeness, companyName: string, company: LinkedInCompany | null): string {
   const where = company && isCompanyNumber(company)
     ? listParam("currentCompany", company)
-    : `keywords=${encodeURIComponent(`"${plainName(companyName).replace(/"/g, "")}"`)}`;
+    : `company=${encodeURIComponent(plainName(companyName).replace(/"/g, ""))}`;
   return `https://www.linkedin.com/search/results/people/?${where}&${listParam("network", NETWORK[closeness])}&origin=FACETED_SEARCH`;
 }
 

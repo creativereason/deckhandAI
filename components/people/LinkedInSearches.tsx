@@ -45,7 +45,8 @@ interface Props {
 
 function knownNote(company: string, saved: string | null): string {
   const who = "Your connections, and people they could introduce you to.";
-  return saved && isCompanyNumber(saved) ? who : `${who} These look for the name "${company}", so check where each person works now.`;
+  if (saved && isCompanyNumber(saved)) return who;
+  return `${who} If you change filters on LinkedIn, add ${company} under Current companies again.`;
 }
 
 function Searches({ role, reportsTo, company, near, saved }: Props & { saved: string | null }) {

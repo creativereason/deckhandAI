@@ -258,10 +258,10 @@ describe("PeopleTab", () => {
     show();
     const known = screen.getByRole("group", { name: "People you know" });
     const href = () => within(known).getByRole("link", { name: /^Your connections at Harborline/ }).getAttribute("href");
-    expect(href()).toContain("%22Harborline%22");
-    expect(within(known).getByText(/check where each person works now/)).toBeInTheDocument();
+    expect(href()).toContain("?company=Harborline&");
+    expect(within(known).getByText(/add Harborline under Current companies again/)).toBeInTheDocument();
     await screen.findByRole("link", { name: /^Harborline on LinkedIn/ });
     expect(href()).toContain("1234567");
-    expect(within(known).queryByText(/check where each person works now/)).not.toBeInTheDocument();
+    expect(within(known).queryByText(/add Harborline under Current companies again/)).not.toBeInTheDocument();
   });
 });

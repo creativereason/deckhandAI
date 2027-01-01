@@ -64,16 +64,16 @@ describe("peopleSearchUrl", () => {
 describe("networkSearchUrl", () => {
   const params = (url: string) => Object.fromEntries(new URL(url).searchParams);
 
-  it("looks for the company's name among connections when no company is saved", () => {
-    expect(params(networkSearchUrl("connections", "Harborline", null))).toEqual({ keywords: '"Harborline"', network: '["F"]', origin: "FACETED_SEARCH" });
+  it("filters by where people work now, using the name, when no company is saved", () => {
+    expect(params(networkSearchUrl("connections", "Harborline", null))).toEqual({ company: "Harborline", network: '["F"]', origin: "FACETED_SEARCH" });
   });
   it("filters by the company's number when it is known", () => {
     expect(params(networkSearchUrl("introductions", "Harborline", "1234567"))).toEqual({ currentCompany: '["1234567"]', network: '["S"]', origin: "FACETED_SEARCH" });
   });
   it("uses the name when only the page name is known, because that page can't filter by connection", () => {
-    expect(params(networkSearchUrl("connections", "Harborline", "harborline")).keywords).toBe('"Harborline"');
+    expect(params(networkSearchUrl("connections", "Harborline", "harborline")).company).toBe("Harborline");
   });
   it("leaves out notes and quotes that would match nobody", () => {
-    expect(params(networkSearchUrl("connections", 'The "Best" Co (undisclosed client)', null)).keywords).toBe('"The Best Co"');
+    expect(params(networkSearchUrl("connections", 'The "Best" Co (undisclosed client)', null)).company).toBe("The Best Co");
   });
 });
