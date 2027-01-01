@@ -69,6 +69,8 @@ const reference = [
 ];
 
 export default defineConfig({
+  // Without this, Vite finds the app's PostCSS config one folder up, whose plugins aren't installed here.
+  vite: { css: { postcss: { plugins: [] } } },
   title: "Deckhand",
   description: "Set up and use Deckhand, a job search assistant you host yourself.",
   lang: "en-US",
