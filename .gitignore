@@ -65,3 +65,10 @@ scripts/deploy.sh
 # Playwright output
 test-results/
 playwright-report/
+
+# docs site (docs/ is its own package)
+docs/node_modules/
+docs/.vitepress/cache/
+docs/.vitepress/dist/
+# DEPLOY.md above also matches this page where file names ignore case.
+!docs/guide/deploy.md
