@@ -1,3 +1,4 @@
+import { ChatBody } from "@/lib/request-schemas";
 import { NextRequest } from "next/server";
 import { defaultModelFor, outputSettings } from "@/lib/ai-models";
 import type { AiConfig } from "@/lib/config";
@@ -253,19 +254,17 @@ async function runOpenAI(
 // ─── Route handler ────────────────────────────────────────────────────────────
 
 export async function POST(req: NextRequest) {
-  const body = await req.json().catch(() => ({})) as { messages?: ClientMsg[]; jobContext?: string };
-  const messages = body.messages ?? [];
-  const jobContext = body.jobContext ?? "";
-
+  const body = ChatBody.safeParse(await req.json().catch(() => null));
   const encoder = new TextEncoder();
 
-  if (!messages.length) {
+  if (!body.success) {
     return new Response(
       JSON.stringify({ type: "error", message: "No messages" } satisfies NdjsonEvent) + "\n",
       { status: 400 }
     );
   }
 
+  const { messages, jobContext } = body.data;
   const refusal = await refuseIfOff("chat");
   if (refusal) return refusal;
 

@@ -90,10 +90,7 @@ describe("sortRows", () => {
       expect(companies(sortRows(withUnknown, { column: "fit", dir: "asc" }, getValue))).toEqual(["S", "U"]);
     });
 
-    // BUG (found while writing this suite, not fixed here): an unknown fit ranks 99, so
-    // descending order puts it first. `it.fails` keeps the suite green and flips to a
-    // failure once the bug is fixed: then remove `.fails`.
-    it.fails("puts an unknown fit last when descending (BUG: it sorts first)", () => {
+    it("puts an unknown fit last when descending too", () => {
       const withUnknown = [row("U", "maybe"), row("S", "strong")];
       expect(companies(sortRows(withUnknown, { column: "fit", dir: "desc" }, getValue))).toEqual(["S", "U"]);
     });

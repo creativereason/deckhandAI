@@ -4,10 +4,13 @@ import { readDataFile } from "@/lib/data-store";
 import { missingKeyMessage, streamGenerate } from "@/lib/model";
 import { buildSystemPrompt, buildUserPrompt } from "@/lib/prompts";
 import { fetchJdText } from "@/lib/fetch-jd";
-import type { GenerationType, JobContext } from "@/lib/prompts";
+import type { JobContext } from "@/lib/prompts";
 import type { Profile } from "@/lib/profile";
 import { hasAiKey } from "@/lib/ai-key";
 import { refuseIfOff } from "@/lib/ai-feature-gate";
+import { refuseIfTooMany } from "@/lib/generate-limit";
+import { parseBody } from "@/lib/parse-body";
+import { GenerateBody } from "@/lib/request-schemas";
 
 async function readProfile(): Promise<Profile> {
   try {
@@ -19,20 +22,9 @@ async function readProfile(): Promise<Profile> {
 }
 
 export async function POST(req: NextRequest) {
-  const body = await req.json().catch(() => ({})) as {
-    company?: string;
-    role?: string;
-    url?: string;
-    angle?: string;
-    type?: GenerationType;
-    jdText?: string;
-  };
-
-  const { company, role, url, angle, type = "cover-letter", jdText: clientJd } = body;
-
-  if (!company || !role) {
-    return NextResponse.json({ error: "company and role are required" }, { status: 400 });
-  }
+  const body = await parseBody(req, GenerateBody);
+  if ("response" in body) return body.response;
+  const { company, role, url, angle, type, jdText: clientJd } = body.value;
 
   const feature = type === "tailoring-notes" ? "tailor-resume" : "cover-letter";
   const refusal = await refuseIfOff(feature);
@@ -43,6 +35,9 @@ export async function POST(req: NextRequest) {
   )) {
     return NextResponse.json({ error: missingKeyMessage }, { status: 400 });
   }
+
+  const limited = refuseIfTooMany(req);
+  if (limited) return limited;
 
   const [config, profile] = await Promise.all([readConfig(), readProfile()]);
 

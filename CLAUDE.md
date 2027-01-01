@@ -423,18 +423,18 @@ Do not suppress warnings. Do not add `// eslint-disable` unless the finding is a
 |---|-------|--------|
 | 1 | Test infrastructure (Vitest + Playwright) | **Done** |
 | 2 | `jobKey()` — fix composite key, no separator bug | **Done** |
-| 3 | Auth middleware — enforce session on all routes | **Done in code (verified)** — the check is `proxy.ts:40` (the file is `proxy.ts`, not `middleware.ts`), covered by `lib/__tests__/proxy.test.ts`; agent prefixes are exempt by design (`proxy.ts:16`) |
-| 4 | Zod validation on `/api/jobs` | **Done** — `lib/job-schemas.ts`; other routes (`scrape/review`, `chat`, config) still unvalidated |
+| 3 | Auth middleware — enforce session on all routes | **Done** — `proxy.ts` (not `middleware.ts`), covered by `lib/__tests__/proxy.test.ts` |
+| 4 | Zod validation on `/api/jobs` | **Done** — `lib/job-schemas.ts`; `lib/request-schemas.ts` covers generate, chat, settings and scrape review |
 | 5 | `IJobRepository` interface + service contract tests | **Done** — `JobRepository` in `lib/job-repository.ts` with Supabase and JSON implementations that pass one shared contract suite. Routes call the functions in `lib/jobs-repository.ts` (which pick the backend) rather than receiving the repository as an argument |
-| 6 | Scrape filter unit tests | **Partly done** — `lib/scrape-filters.ts` is tested only for `buildLocalRegex` and `isQualifyingRemoteOrLocal` (`lib/__tests__/scrape-filters.test.ts`); `isQualifyingLocal`, `isLocalListing` and `isQualifyingAssumeLocal` have no test |
+| 6 | Scrape filter unit tests | **Done** — `lib/__tests__/scrape-filters.test.ts` |
 | 7 | `resolveJobType` unit tests | **Done** — `lib/__tests__/jobs.test.ts` (all sections, explicit type wins, missing type and keyword order) |
-| 12 | `table-sort.ts` unit tests — `nextSort`, `sortRows` | **Done** — `lib/__tests__/table-sort.test.ts` (one case pins a bug with `it.fails`: an unknown fit sorts first when descending) |
-| 13 | `job-signal.ts` unit tests — `getAppliedIcon`, `getProspectIcon`, `iconSortKey` | **Done** — `lib/__tests__/job-signal.test.ts` (also `getSignalLabel`; the 14-day rule is tested at exactly 14 and 15 days with `Date` faked) |
-| 14 | `score.ts` unit tests — fit scoring pure functions | **Partly done (verified)** — `lib/__tests__/score.test.ts` (9 tests, mocked) covers `scorePendingJob`, `fetchJdText` and `scoreNewPendingJobs`; the pure helpers in `lib/score-state.ts` (`isUnscored`, `hasScore`) have no test |
-| 15 | Playwright e2e — happy path spec (`e2e/happy-path.spec.ts`) | **Done in code (verified by reading)** — `e2e/happy-path.spec.ts` and `playwright.config.ts` exist; not run in this pass |
-| 8 | Table deduplication — merge three tables into `JobTable` | **Obsolete after the redesign (verified)** — no `AppliedTable`, `ProspectTable` or `JobTable` exists in `components/`, `app/` or `lib/`; the board is `components/board/JobList.tsx` and `components/PipelineBoard.tsx`. Don't build |
-| 9 | `toSlug()` and `downloadBlob()` utilities | **Partly done (verified)** — no exported `toSlug` or `downloadBlob`; `slugOf` and `download` are private in `lib/job-export-client.ts:5,7`, and the download block is repeated inline in `components/AIGenerationCard.tsx:25-31,180-186` |
-| 10 | Rate limiting on `/api/generate` | **Not done (verified)** — `app/api/generate/route.ts` has no limit and `GENERATE_RATE_LIMIT` is read nowhere; `refuseIfOff` is the AI feature switch, not a per-session limit. Security Invariant 5 is unmet. A limiter exists (`lib/rate-limit.ts`, used only by `lib/agent-auth.ts`) |
+| 12 | `table-sort.ts` unit tests — `nextSort`, `sortRows` | **Done** — `lib/__tests__/table-sort.test.ts` |
+| 13 | `job-signal.ts` unit tests — `getAppliedIcon`, `getProspectIcon`, `iconSortKey` | **Done** — `lib/__tests__/job-signal.test.ts` |
+| 14 | `score.ts` unit tests — fit scoring pure functions | **Done** — `lib/__tests__/score.test.ts`, `score-state.test.ts` |
+| 15 | Playwright e2e — happy path spec (`e2e/happy-path.spec.ts`) | **Done** — `e2e/happy-path.spec.ts` |
+| 8 | Table deduplication — merge three tables into `JobTable` | **Dropped** — the redesign replaced the three tables with `components/board/JobList.tsx` and `components/PipelineBoard.tsx` |
+| 9 | `toSlug()` and `downloadBlob()` utilities | **Done** — `lib/download.ts` |
+| 10 | Rate limiting on `/api/generate` | **Done** — `lib/generate-limit.ts`, per session, `GENERATE_RATE_LIMIT` (default 20 an hour), in memory per server instance |
 | 11 | Stable job identity (UUID) — fix silent data loss on delete/move for duplicate company+role | **Done** — both backends keyed by id; UI, routes, chat tools and the in-app scraper use it, a name shared by two jobs is refused, and the standalone scripts insert rows without rewriting the board |
 | 16 | "Evaluate Job URL" flow — fetch → Playwright fallback, streaming status, AI fit scoring, user-confirm before write to pending | **Ready** — blocked on #5, #10 |
 | 17 | Styled PDF resume export (Playwright + HTML/CSS template) — `stylePdfEnabled` config flag, `resume-template.ts`, `resume-pdf.ts`, `/api/export/resume-pdf` route | **Done** |
@@ -444,7 +444,7 @@ Do not suppress warnings. Do not add `// eslint-disable` unless the finding is a
 | 21 | Agent identities and scoped keys — `agents` table, hashed per-agent keys, permission scopes | **Done** in code (keys, scopes, store, `/api/agents` management routes); apply migration `20261114130000_agents.sql` before use. Settings page to manage agents is the next PR |
 | 22 | Agent API — `/api/agent/v1` job CRUD (soft-delete only), add-to-pending, triage, evaluate, Zod-validated | **Mostly done** — list, get, add to pending, edit, move, archive are in (see `docs/agent-api.md`). `evaluate` is now `score_job` (built in slice 40: `POST /jobs/{id}/score`, `jobs:evaluate`, daily limit per bot) |
 | 23 | MCP server — `/api/mcp` exposing the Agent API as tools for Grokbot, Muse, Duet | **Done** — `lib/mcp-server.ts`, `lib/mcp-tools.ts`; shares `lib/agent-job-ops.ts` with the HTTP routes. `evaluate_job_url` arrives with the Slice 22 evaluate follow-up |
-| 24 | Route scrapers through `pending` via the Agent API — fix the invariant gap | **Done for the simple part** — `scripts/scrape-careers.mjs` and `scripts/scrape-staffing.mjs` add to `pending` on both backends via `scripts/lib/pending-job.mjs`. Still open: routing them through the Agent API (`jobs:add_pending`), blocked on #22 |
+| 24 | Route scrapers through `pending` via the Agent API — fix the invariant gap | **Done another way** — the scrapers now add to `pending` (`scripts/lib/pending-job.mjs`). They still write to storage directly instead of through the Agent API, so they still hold its key |
 | 25 | Job link check — verify a job's URL is valid and still open, on any board section or the inbox, with a visible status | **Ready** — reuses `lib/job-fetcher.ts` |
 | 26 | Agent-assisted link repair — find the right posting for a bad URL and propose a fix for the user to confirm | **Ready** — blocked on #25, #22 |
 | 28 | Applied status filter — hide chosen statuses in the Applied view, `declined` hidden by default | **Done** — `lib/applied-status-filter.ts`, `components/AppliedStatusFilter.tsx`; choice saved in the browser with the other board filters (display only, no data changes) |

@@ -1,17 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import type { JobFit, JobSection, PendingJob, ProspectJob } from "@/lib/jobs";
+import type { JobSection, PendingJob, ProspectJob } from "@/lib/jobs";
 import { archiveJob, getJob, saveJob } from "@/lib/jobs-repository";
 import { ambiguousJobResponse } from "@/lib/job-http";
-
-interface ReviewBody {
-  id?: string;
-  company: string;
-  role: string;
-  action: "approve" | "reject";
-  fit?: JobFit;
-  notes?: string;
-  scoreRationale?: string;
-}
+import { parseBody } from "@/lib/parse-body";
+import { DismissBody, ReviewBody } from "@/lib/request-schemas";
 
 function approvedJob(pending: PendingJob, body: ReviewBody): ProspectJob {
   return {
@@ -37,13 +29,9 @@ function rejectedJob(pending: PendingJob) {
 }
 
 async function review(req: NextRequest) {
-  const body = await req.json().catch(() => ({})) as ReviewBody;
-  const { id, company, role, action } = body;
-
-  if (!company || !role || !action) {
-    return NextResponse.json({ error: "company, role, and action are required" }, { status: 400 });
-  }
-
+  const body = await parseBody(req, ReviewBody);
+  if ("response" in body) return body.response;
+  const { id, company, role, action } = body.value;
   const ref = { id, section: "pending" as const, company, role };
   const found = await getJob(ref);
   if (found?.section !== "pending") return NextResponse.json({ error: "Pending job not found" }, { status: 404 });
@@ -51,19 +39,16 @@ async function review(req: NextRequest) {
   const pending = found.job as unknown as PendingJob;
   const approved = action === "approve";
   const section: JobSection = !approved ? "passed" : pending.scrapeGroup === "local" ? "local" : "prospect";
-  const job = approved ? approvedJob(pending, body) : rejectedJob(pending);
+  const job = approved ? approvedJob(pending, body.value) : rejectedJob(pending);
 
   await saveJob(ref, { section, job: job as unknown as Record<string, unknown> });
   return NextResponse.json({ ok: true, action, section: pending.scrapeGroup });
 }
 
 async function dismiss(req: NextRequest) {
-  const { id, company, role } = await req.json().catch(() => ({})) as { id?: string; company?: string; role?: string };
-
-  if (!company || !role) {
-    return NextResponse.json({ error: "company and role are required" }, { status: 400 });
-  }
-
+  const body = await parseBody(req, DismissBody);
+  if ("response" in body) return body.response;
+  const { id, company, role } = body.value;
   const archived = await archiveJob({ id, section: "pending", company, role });
   // Dismissing what is already gone succeeds, but a job that has left the inbox is a stale request.
   if (!archived && id && (await getJob({ id }))) return NextResponse.json({ error: "Pending job not found" }, { status: 404 });

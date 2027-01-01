@@ -20,8 +20,11 @@ const STATUS_ORDER: Record<string, number> = {
   declined: 4,
 };
 
-function rankValue(value: string, order: Record<string, number>): number {
-  return order[value.toLowerCase()] ?? 99;
+/** An unknown value goes last in both directions, as a missing date does. */
+function compareRank(a: string, b: string, { order, dir }: { order: Record<string, number>; dir: SortDir }): number {
+  const [ra, rb] = [a, b].map((value) => order[value.toLowerCase()]);
+  if (ra === undefined || rb === undefined) return Number(ra === undefined) - Number(rb === undefined);
+  return dir === "asc" ? ra - rb : rb - ra;
 }
 
 function compareText(a: string, b: string, dir: SortDir): number {
@@ -47,17 +50,8 @@ export function sortRows<T>(
     const va = getValue(a, column);
     const vb = getValue(b, column);
 
-    if (column === "fit") {
-      const ra = rankValue(va, FIT_ORDER);
-      const rb = rankValue(vb, FIT_ORDER);
-      return dir === "asc" ? ra - rb : rb - ra;
-    }
-
-    if (column === "status") {
-      const ra = rankValue(va, STATUS_ORDER);
-      const rb = rankValue(vb, STATUS_ORDER);
-      return dir === "asc" ? ra - rb : rb - ra;
-    }
+    if (column === "fit") return compareRank(va, vb, { order: FIT_ORDER, dir });
+    if (column === "status") return compareRank(va, vb, { order: STATUS_ORDER, dir });
 
     if (column === "date") {
       const da = va ? new Date(va).getTime() : 0;
