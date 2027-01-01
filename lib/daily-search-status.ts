@@ -39,8 +39,8 @@ async function savedConfig(): Promise<AppConfig> {
 function settingReason(config: AppConfig): string | undefined {
   if (process.env.DEMO_MODE === "true") return "The daily search is off in the demo.";
   const worker = workerFor(config, "find-jobs");
-  if (worker === "bots") return "Find jobs is set to your bots, so Deckhand doesn't search. Change it in AI & bots > Usage.";
-  return worker === "off" ? "Find jobs is turned off. Change it in AI & bots > Usage." : undefined;
+  if (worker === "bots") return "Find jobs is set to your bots, so Deckhand doesn't search. Change it in AI & bots > Usage and cost.";
+  return worker === "off" ? "Find jobs is turned off. Change it in AI & bots > Usage and cost." : undefined;
 }
 
 async function lastRun(): Promise<{ last: DailySearchRecord | null; missing?: string }> {

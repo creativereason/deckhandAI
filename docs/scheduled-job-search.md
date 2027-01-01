@@ -8,7 +8,7 @@ If Deckhand runs on Vercel, you don't need a script. Open **Inbox > Find jobs** 
 
 - It runs the same searches as the **Run** button, around 7 am Eastern, Monday to Friday. Vercel may start it up to 15 minutes late.
 - New roles wait in your Inbox. It uses your AI key (and Brave, if that is your search source), and the switch shows what a month might cost once there is enough history.
-- It only runs while Find jobs is set to Deckhand's AI under **AI & bots > Usage**.
+- It only runs while Find jobs is set to Deckhand's AI under **AI & bots > Usage and cost**.
 - If there isn't time for every search, the next run starts with the ones left over.
 
 Setting it up:
