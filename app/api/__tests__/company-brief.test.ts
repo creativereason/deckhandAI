@@ -60,7 +60,7 @@ describe("POST /api/company-brief", () => {
   it("returns the brief after saving it under the company", async () => {
     const body = await (await post({ jobId: "j1" })).json();
     expect(body).toMatchObject({ brief: { brief, site: "harborline.example" }, costUsd: 0.04, saved: true });
-    expect(researchCompany).toHaveBeenCalledWith({ company: job.company, role: job.role, jobUrl: job.url, site: null }, {});
+    expect(researchCompany).toHaveBeenCalledWith({ company: job.company, role: job.role, jobUrl: job.url, summary: "", site: null }, {});
     expect(store.set).toHaveBeenCalledWith("harborline", body.brief);
   });
   it("researches the saved website again on a refresh, and the new one when given", async () => {

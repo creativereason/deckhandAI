@@ -6,7 +6,7 @@ import { parseBriefAnswer, type BriefAnswer } from "@/lib/company-brief-text";
 const question = { company: "Harborline", role: "Director of Product Design", site: null };
 const funding = { url: "https://news.example/harborline-c", title: "Harborline raises Series C", text: "Oct 14, 2026. Harborline raised $60 million in a Series C round. It now has about 240 employees." };
 const nothing: BriefAnswer = { about: null, stage: null, size: null, layoffs: null, news: [] };
-const check = (over: Partial<BriefAnswer>, sources = [funding]) => checkedBrief({ ...nothing, ...over }, sources, question);
+const check = (over: Partial<BriefAnswer>, sources = [funding]) => checkedBrief({ ...nothing, ...over }, sources, question, new Date("2026-12-31T12:00:00Z"));
 const claim = (value: string, over: object = {}) => ({ value, source: "1", ...over });
 
 describe("checkedBrief", () => {
@@ -83,6 +83,14 @@ describe("checkedBrief", () => {
     const found = check({ news: [{ headline: "Opened Paris office", source: "1" }, ...news] }, [page]).news;
     expect(found.map((item) => item.value)).toEqual(["Opened Tulsa office", "Opened Miami office", "Opened Austin office", "Opened Denver office"]);
   });
+  it.each([["from before the last two years", "2024-11"], ["undated", undefined]])("returns no news item when it is %s", (_why, date) => {
+    const page = { url: "https://news.example/n", title: "Harborline news", text: "Nov 2024: opened Boston office." };
+    expect(check({ news: [{ headline: "Opened Boston office", source: "1", date }] }, [page]).news).toEqual([]);
+  });
+  it("returns news from exactly two years ago", () => {
+    const page = { url: "https://news.example/n", title: "Harborline news", text: "Dec 2024: opened Boston office." };
+    expect(check({ news: [{ headline: "Opened Boston office", source: "1", date: "2024-12" }] }, [page]).news).toHaveLength(1);
+  });
   it("returns the about text with its sources when they support it", () => {
     const page = { url: "https://harborline.example/about", title: "About Harborline", text: "Harborline makes scheduling software for ports and freight terminals." };
     const about = { text: "Harborline makes scheduling software for ports. It has offices in Lisbon and 900 staff.", sources: ["1", "7"] };
@@ -97,7 +105,40 @@ describe("checkedBrief", () => {
   });
 });
 
+describe("checkedBrief when the AI copies the sentence it used", () => {
+  const sentence = "Harborline, LLC is a software company and a subsidiary of Fernwood Health.";
+  const page = { url: "https://wiki.example/h", title: "Harborline", text: `Intro.\n${sentence}\nIt opened in 1979.` };
+  const stage = (value: string, quote: string, source = page) => check({ stage: claim(value, { quote }) }, [source]).stage?.value;
+  it("returns a fact in other words when the quote carries its names", () => {
+    expect(stage("Owned by Fernwood Health", sentence)).toBe("Owned by Fernwood Health");
+  });
+  it("returns it when only spacing and punctuation differ", () => {
+    expect(stage("Owned by Fernwood Health", "Harborline LLC is a software company,  and a subsidiary of Fernwood Health")).toBe("Owned by Fernwood Health");
+  });
+  it.each([
+    ["the quote isn't on the page", "Owned by Fernwood Health", "Harborline is owned by Fernwood Health."],
+    ["the quote is too short to mean anything", "Owned by Fernwood Health", "Fernwood Health."],
+    ["a name isn't in the quote", "Owned by Quillon", sentence],
+    ["the name comes first", "Quillon software subsidiary", sentence],
+    ["a number isn't in the quote", "Owned by Fernwood Health since 2011", sentence],
+  ])("returns nothing when %s", (_why, value, quote) => {
+    expect(stage(value, quote)).toBeUndefined();
+  });
+  it("returns nothing when the quoted sentence denies it", () => {
+    const denial = "Harborline denied it was bought by Fernwood Health.";
+    expect(stage("Owned by Fernwood Health", denial, { ...page, text: denial })).toBeUndefined();
+  });
+  it("returns nothing when the quote on a list page is about another company", () => {
+    const text = "Harborline hired a chief.\nQuillon is now a subsidiary of Fernwood Health.";
+    expect(stage("Owned by Fernwood Health", "Quillon is now a subsidiary of Fernwood Health.", { ...page, title: "This week", text })).toBeUndefined();
+  });
+});
+
 describe("parseBriefAnswer", () => {
+  it("returns the field when it has an extra key or lists its source", () => {
+    const raw = '{"about":null,"stage":{"value":"Seed","source":["2"],"note":"x"},"size":null,"layoffs":null,"news":[]}';
+    expect(parseBriefAnswer(raw)?.stage).toMatchObject({ value: "Seed", source: "2" });
+  });
   it.each(["", "no json here", "[]", '{"about": null, "run": "rm"}'])("returns null when the answer is %j", (raw) => {
     expect(parseBriefAnswer(raw)).toBeNull();
   });
@@ -106,7 +147,7 @@ describe("parseBriefAnswer", () => {
     expect(parseBriefAnswer(raw)?.stage).toEqual({ value: "Seed", source: "2" });
   });
   it("returns the rest when one field or news item is malformed", () => {
-    const raw = '{"about":7,"stage":{"value":""},"size":{"value":"9 people","source":"1"},"layoffs":null,"news":[{"headline":"x","source":"1","run":true},{"headline":"Opened","source":"1"}]}';
+    const raw = '{"about":7,"stage":{"value":""},"size":{"value":"9 people","source":"1"},"layoffs":null,"news":[{"headline":"","source":"1"},{"headline":"Opened","source":"1"}]}';
     expect(parseBriefAnswer(raw)).toEqual({ about: null, stage: null, size: { value: "9 people", source: "1" }, layoffs: null, news: [{ headline: "Opened", source: "1" }] });
   });
 });

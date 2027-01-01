@@ -38,10 +38,10 @@ describe("anchorSite", () => {
 });
 
 describe("briefQueries", () => {
-  it("returns three searches with the role when there is no website", () => {
+  it("returns four searches without the role, which brings back other companies' people", () => {
     const queries = briefQueries({ company: "Harborline", role: "Designer", site: null });
-    expect(queries).toHaveLength(3);
-    expect(queries[0]).toContain("Designer");
+    expect(queries).toHaveLength(4);
+    expect(queries.join(" ")).not.toContain("Designer");
   });
   it("returns searches with the website when it is known", () => {
     for (const query of briefQueries({ company: "Harborline", role: "Designer", site: "harborline.example" })) expect(query).toContain("harborline.example");
@@ -68,14 +68,27 @@ describe("companyBriefStatus", () => {
 });
 
 describe("researchCompany", () => {
-  it("returns checked facts after three paced Brave searches", async () => {
+  it("returns checked facts after four paced Brave searches", async () => {
     brave();
     const used = deps();
     const found = await researchCompany(input, {}, used);
     expect(found.brief.stage?.value).toBe("Series C");
-    expect(used.search).toHaveBeenCalledTimes(3);
+    expect(used.search).toHaveBeenCalledTimes(4);
     expect(used.pause).toHaveBeenCalledWith(1100);
     expect(found.costUsd).toBeGreaterThan(0);
+  });
+  it("returns a fact from a page further down when the first ones refuse to be read", async () => {
+    brave();
+    const results = ["a", "b", "c"].map((name) => ({ url: `https://${name}.example/h`, title: "Harborline", snippet: "" }));
+    const said = '{"about":null,"stage":{"value":"Owned by Fernwood","source":"3","quote":"Harborline is a subsidiary of Fernwood."},"size":null,"layoffs":null,"news":[]}';
+    const used = deps({ search: async () => ({ results }), generate: async () => said, readPage: async (url) => (url.includes("c.example") ? "Harborline is a subsidiary of Fernwood." : "") });
+    expect((await researchCompany({ ...input, jobUrl: "" }, {}, used)).brief.stage?.value).toBe("Owned by Fernwood");
+  });
+  it("leaves results that never name the company out of the prompt", async () => {
+    brave();
+    const generate = vi.fn(async (..._args: Parameters<CompanyBriefDeps["generate"]>) => answer);
+    await researchCompany(input, {}, deps({ generate, search: async () => ({ results: [result, { url: "https://other.example", title: "Quillon", snippet: "Hired a designer." }] }) }));
+    expect(JSON.stringify(generate.mock.calls[0][1])).not.toContain("Quillon");
   });
   it("returns the open roles counted from the job's board", async () => {
     brave();

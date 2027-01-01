@@ -15,7 +15,8 @@ Contacts need the Supabase database update `20261231120000_contacts.sql`, which 
 
 The **Company** tab on a job gives you a brief on the employer: what it does, its stage and size, any layoffs, recent news and open roles. It runs only when you press **Research this company**, and shows an estimate first.
 
-- Each fact links to the page it came from. If no page Deckhand read backs a fact up, you see **Not found**. For layoffs, that doesn't mean there were none.
+- Each fact links to the page it came from. If no page Deckhand read backs a fact up, you see **Not found**. For layoffs, that doesn't mean there were none. Many company sites refuse automated readers, so a fact may come from Wikipedia or a news site instead.
+- Recent news covers the last two years. A story with no date is left out.
 - Open roles are counted from the company's public Greenhouse, Lever or Ashby job board. Otherwise you get a link to its careers page when Deckhand finds one.
 - One brief is saved per company and shows on all its jobs. Press **Refresh** to research it again.
 - Wrong company with the same name? Press **Choose another company** and give its website.

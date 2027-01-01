@@ -55,7 +55,7 @@ async function jobFor(jobId: string): Promise<Omit<BriefInput, "site"> | null> {
   const found = await getJob({ id: jobId });
   if (!found) return null;
   const job = found.job as unknown as Record<string, unknown>;
-  return { company: textOf(job.company), role: textOf(job.role), jobUrl: textOf(job.url) };
+  return { company: textOf(job.company), role: textOf(job.role), jobUrl: textOf(job.url), summary: textOf(job.aiSummary) };
 }
 
 /** The research is paid for by now, so a failed save still hands it back. */

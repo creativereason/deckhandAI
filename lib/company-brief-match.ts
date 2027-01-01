@@ -32,18 +32,27 @@ export const keyStems = (text: string): string[] => plainWords(text.replace(NUMB
 const SERIES = /\bseries[\s-]+([a-k])\b/gi;
 const seriesIn = (text: string) => [...text.matchAll(SERIES)].map((found) => found[1].toLowerCase());
 
+/** Every number, series letter and currency in the value is in the passage. */
+export function sameFigures(passage: string, value: string): boolean {
+  const numbers = numbersIn(passage);
+  const series = seriesIn(passage);
+  return [...numbersIn(value)].every((number) => numbers.has(number))
+    && seriesIn(value).every((letter) => series.includes(letter))
+    && sameCurrency(value, passage);
+}
+
 /** Every number, key word, series letter and currency in the value is in the passage. A value with
  * no number or key word claims nothing that could be checked, so no passage says it. */
 export function says(passage: string, value: string): boolean {
   if (!numbersIn(value).size && !keyStems(value).length) return false;
-  const numbers = numbersIn(passage);
   const stems = stemsIn(passage);
-  const series = seriesIn(passage);
-  return [...numbersIn(value)].every((number) => numbers.has(number))
-    && keyStems(value).every((word) => stems.has(word))
-    && seriesIn(value).every((letter) => series.includes(letter))
-    && sameCurrency(value, passage);
+  return sameFigures(passage, value) && keyStems(value).every((word) => stems.has(word));
 }
+
+const justWords = (text: string) => ` ${(text.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join(" ")} `;
+
+/** The quote is on the page word for word. Spacing and punctuation may differ. */
+export const isQuoted = (quote: string, text: string): boolean => justWords(quote).split(" ").length > 4 && justWords(text).includes(justWords(quote));
 
 /** A page a sentence at a time, and each sentence with the next. */
 export function passagesOf(title: string, text: string): string[] {

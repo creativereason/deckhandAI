@@ -8,6 +8,7 @@ import { plainText } from "@/lib/company-boards-parse";
 import { normalizeCompany } from "@/lib/company-history";
 import type { AppConfig } from "@/lib/config";
 import { searchWithGrok } from "@/lib/grok-web-search";
+import { pageText } from "@/lib/page-text";
 import { aiModel, aiProvider, fetchGenerate, missingKeyMessage } from "@/lib/model";
 import { searchWithOpenAi } from "@/lib/openai-web-search";
 import { safeFetchText } from "@/lib/safe-fetch";
@@ -36,7 +37,7 @@ export interface ResearchDeps {
 async function readPage(url: string): Promise<string> {
   try {
     const page = await safeFetchText(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; deckhandAI/1.0)" }, maxBytes: PAGE_BYTES });
-    return page.ok ? plainText(page.text, PAGE_BYTES).slice(0, PAGE_TEXT) : "";
+    return page.ok ? pageText(page.text, PAGE_TEXT) : "";
   } catch {
     return "";
   }
@@ -108,7 +109,7 @@ export const hostHasName = (url: string, company: string) => {
 export const isTheirSite = (url: string, { company, site }: { company: string; site: string | null }) =>
   site ? onSite(url, site) : hostHasName(url, company);
 
-export interface FoundPage { url: string; title: string; text: string; /** Which search found it first. */ query: number }
+export interface FoundPage { url: string; title: string; text: string; /** Which search found it first. */ query: number; published?: string }
 
 interface Searching { deps: Pick<ResearchDeps, "search" | "pause">; run: UsageRun; count?: number }
 
@@ -120,7 +121,7 @@ export async function braveResults(queries: string[], { deps, run, count }: Sear
     if (index > 0) await deps.pause(BETWEEN_SEARCHES_MS);
     const outcome = await deps.search({ query, ...(count && { count }), onBilled: () => run.record(braveSearchCall()) });
     if ("error" in outcome) errors.push(outcome.error);
-    else for (const { url, title, snippet } of outcome.results) if (isWeb(url) && !found.has(url)) found.set(url, { url, title: plainText(title), text: plainText(snippet), query: index });
+    else for (const { url, title, snippet, published } of outcome.results) if (isWeb(url) && !found.has(url)) found.set(url, { url, title: plainText(title), text: plainText(snippet), query: index, ...(published && { published }) });
   }
   if (errors.length === queries.length) throw new Error(errors[0]);
   return [...found.values()];
