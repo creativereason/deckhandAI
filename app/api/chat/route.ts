@@ -1,3 +1,4 @@
+import { demoLimitFor } from "@/lib/demo-limit";
 import { ChatBody } from "@/lib/request-schemas";
 import { NextRequest } from "next/server";
 import { defaultModelFor, outputSettings } from "@/lib/ai-models";
@@ -143,7 +144,7 @@ async function runAnthropic(
         messages: thread,
       }),
     });
-    if (!res.ok) throw new Error(`AI error ${res.status}: ${await res.text()}`);
+    if (!res.ok) throw new Error(demoLimitFor(res.status) ?? `AI error ${res.status}: ${await res.text()}`);
 
     const json = (await res.json()) as { stop_reason: string; content: AnthropicContent[]; usage?: unknown };
     recordCall(ai, anthropicUsage(json.usage));
@@ -214,7 +215,7 @@ async function runOpenAI(
       headers,
       body: JSON.stringify({ model, ...outputSettings({ provider: getProvider(ai), baseUrl: process.env.AI_BASE_URL || ai.base_url }, model, 4096), tools: OPENAI_TOOLS, messages: thread }),
     });
-    if (!res.ok) throw new Error(`AI error ${res.status}: ${await res.text()}`);
+    if (!res.ok) throw new Error(demoLimitFor(res.status) ?? `AI error ${res.status}: ${await res.text()}`);
 
     const json = await res.json() as {
       choices: {

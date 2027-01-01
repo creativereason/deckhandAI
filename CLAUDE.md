@@ -472,6 +472,7 @@ Do not suppress warnings. Do not add `// eslint-disable` unless the finding is a
 | 44 | Local people first — Find people looks near the job or your metro area, says where each person is, and lists local people first | **Done in code**: `lib/near-place.ts`, `lib/find-people-headlines.ts`, `components/people/LookNear.tsx`; see `docs/roadmap.md` |
 | 45 | Leave career page scraping to bots — retire the built-in Playwright scraper in favor of people's own bots, watched companies and Find jobs | **Planned**, not scheduled: hide it for new installs first, then remove; see `docs/roadmap.md` |
 | 46 | Learn from the jobs you pass on — optional pass reasons, suggested rules the person accepts, shared with scoring, Find jobs and bots | **Planned**, designs first; sending deal breakers and avoided companies in `get_targets` can ship alone. See `docs/roadmap.md` |
+| 47 | A setup site people can follow — publish the docs site, a real front page, help picking an AI key, a picture for every step, links from the app and demo | **Next up**, front page designs first; see `docs/roadmap.md` |
 
 **Starting a slice:** Load only the files listed in the Token Routing table for this task type. Write the Z test. Run it. Confirm it fails. Then proceed.
 

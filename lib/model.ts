@@ -1,6 +1,7 @@
 import type { AiConfig } from "@/lib/config";
 import { resolveAiKey } from "@/lib/ai-key";
 import { defaultModelFor, outputSettings } from "@/lib/ai-models";
+import { demoLimitFor } from "@/lib/demo-limit";
 import { aiCall, anthropicUsage, billingProvider, openAiUsage, reportsStreamUsage, type AiFeature, type TokenUsage } from "@/lib/usage";
 import { startUsageRun, type UsageRun } from "@/lib/usage-recorder";
 
@@ -136,7 +137,7 @@ export async function fetchGenerate(
   const res = await fetch(url, { method: "POST", headers, body });
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`AI provider error ${res.status}: ${text}`);
+    throw new Error(demoLimitFor(res.status) ?? `AI provider error ${res.status}: ${text}`);
   }
 
   const provider = (process.env.AI_PROVIDER as AiConfig["provider"]) ?? config.provider ?? "anthropic";
@@ -163,7 +164,7 @@ export async function streamGenerate(
   const res = await fetch(url, { method: "POST", headers, body });
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`AI provider error ${res.status}: ${text}`);
+    throw new Error(demoLimitFor(res.status) ?? `AI provider error ${res.status}: ${text}`);
   }
   if (!res.body) throw new Error("No response body from AI provider");
 

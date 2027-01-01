@@ -1,4 +1,5 @@
 // Find people at a job's company, when the person asks. Nothing found is saved here.
+import { messageFor } from "@/lib/demo-limit";
 import { NextRequest, NextResponse } from "next/server";
 import { refuseIfOff } from "@/lib/ai-feature-gate";
 import { readConfig } from "@/lib/config-repository";
@@ -38,7 +39,7 @@ async function questionFor(jobId: string, { site, near }: Pick<PeopleQuestion, "
 function failure(err: unknown): NextResponse {
   if (err instanceof FindPeopleError) return NextResponse.json({ error: err.message }, { status: 409 });
   console.warn(`Find people failed: ${err instanceof Error ? err.message : String(err)}`);
-  return NextResponse.json({ error: FAILED }, { status: 502 });
+  return NextResponse.json({ error: messageFor(err, FAILED) }, { status: 502 });
 }
 
 export async function POST(req: NextRequest) {

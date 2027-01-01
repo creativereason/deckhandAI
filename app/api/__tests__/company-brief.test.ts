@@ -5,6 +5,7 @@ import { GET, POST } from "@/app/api/company-brief/route";
 import { refuseIfOff } from "@/lib/ai-feature-gate";
 import { CompanyBriefError, researchCompany } from "@/lib/company-brief";
 import { BriefsNotSetUpError, companyBriefStore } from "@/lib/company-briefs-store";
+import { DEMO_LIMIT_MESSAGE } from "@/lib/demo-limit";
 import { getJob } from "@/lib/jobs-repository";
 
 vi.mock("@/lib/ai-feature-gate", () => ({ refuseIfOff: vi.fn() }));
@@ -99,6 +100,11 @@ describe("POST /api/company-brief", () => {
     store.get.mockRejectedValue(new BriefsNotSetUpError());
     expect((await post({ jobId: "j1" })).status).toBe(503);
     expect(researchCompany).not.toHaveBeenCalled();
+  });
+  it("says so when the demo's allowance is used up", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.mocked(researchCompany).mockRejectedValue(new Error(DEMO_LIMIT_MESSAGE));
+    expect(await (await post({ jobId: "j1" })).json()).toEqual({ error: DEMO_LIMIT_MESSAGE });
   });
   it("returns 409 with the reason for a missing key, and 502 without details otherwise", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});

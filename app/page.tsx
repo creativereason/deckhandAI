@@ -199,7 +199,7 @@ function BoardContent() {
 
       {process.env.NEXT_PUBLIC_DEMO_MODE === "true" && (
         <p role="note" className="mb-4 rounded-lg bg-primary-subtle p-3 text-sm text-primary-subtle-foreground">
-          <strong className="font-semibold">Demo mode.</strong> Try adding, editing, and evaluating jobs. This is a shared board that resets nightly. Clone the repo to set up your own tracker.
+          <strong className="font-semibold">Demo mode.</strong> Try adding, editing, and evaluating jobs. This is a shared board that resets nightly. AI features run on a free daily allowance that everyone shares, so they may stop until it refills. Clone the repo to set up your own tracker.
         </p>
       )}
 

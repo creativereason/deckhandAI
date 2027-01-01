@@ -1,5 +1,6 @@
 // The company brief for a job's company. Researched only when the person asks, and for the signed-in
 // person only (proxy.ts): there is no agent, MCP or chat route.
+import { messageFor } from "@/lib/demo-limit";
 import { NextRequest, NextResponse } from "next/server";
 import { refuseIfOff } from "@/lib/ai-feature-gate";
 import { CompanyBriefError, companyBriefStatus, researchCompany, type BriefInput } from "@/lib/company-brief";
@@ -29,7 +30,7 @@ function failure(err: unknown, message = FAILED): NextResponse {
   if (err instanceof BriefsNotSetUpError) return NextResponse.json({ error: err.message, notSetUp: true }, { status: 503 });
   if (err instanceof CompanyBriefError) return NextResponse.json({ error: err.message }, { status: 409 });
   logged("request", err);
-  return NextResponse.json({ error: message }, { status: 502 });
+  return NextResponse.json({ error: messageFor(err, message) }, { status: 502 });
 }
 
 async function status(): Promise<BriefStatus> {
