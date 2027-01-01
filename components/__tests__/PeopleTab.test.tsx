@@ -41,8 +41,9 @@ const show = (jobs = [job]) => render(<PeopleTab company="Harborline" job={job} 
 const sentBody = (fetchMock: ReturnType<typeof serve>, method: string) =>
   JSON.parse(String(fetchMock.mock.calls.find(([, init]) => init?.method === method)![1]!.body));
 
-beforeEach(() => { toasts.calls.length = 0; });
-afterEach(cleanup);
+// Dates show their year once it isn't this year, so the day is fixed.
+beforeEach(() => { toasts.calls.length = 0; vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-31T12:00:00.000Z") }); });
+afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe("PeopleTab", () => {
   it("says there are no contacts yet and still offers searches and posting names", async () => {
