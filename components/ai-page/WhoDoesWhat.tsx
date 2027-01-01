@@ -58,7 +58,7 @@ export default function WhoDoesWhat() {
           <tbody>{STAGES.map((s) => <Row {...s} key={s.step} />)}</tbody>
         </table>
       </div>
-      <Notice title="Do you still need an AI key in Deckhand?">
+      <Notice title="Do you need an AI key in Deckhand?">
         <p>Not for finding, tracking or removing duplicates. You need one for scoring, resumes, cover letters and Ask Deckhand. A bot can score too, if you allow it.</p>
       </Notice>
     </>
