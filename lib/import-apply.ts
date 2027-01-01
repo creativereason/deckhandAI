@@ -43,7 +43,7 @@ export function applyToConfig(config: AppConfig, c: ImportChanges): AppConfig {
         salary: { ...prefs.salary, ...(c.minSalary && { min_fte: c.minSalary }), ...(c.minHourly && { min_contract_hourly: c.minHourly }) },
       }),
       ...((c.location || c.work) && {
-        locations: { ...prefs.locations, ...(c.location && { hub_city: c.location.city, hub_state: c.location.state }), ...c.work },
+        locations: { ...prefs.locations, ...(c.location && { hub_city: c.location.city, hub_state: c.location.state, hub_metro: undefined }), ...c.work },
       }),
     },
   };

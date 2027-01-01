@@ -41,8 +41,9 @@ const show = (jobs = [job]) => render(<PeopleTab company="Harborline" job={job} 
 const sentBody = (fetchMock: ReturnType<typeof serve>, method: string) =>
   JSON.parse(String(fetchMock.mock.calls.find(([, init]) => init?.method === method)![1]!.body));
 
-beforeEach(() => { toasts.calls.length = 0; });
-afterEach(cleanup);
+// Dates show their year once it isn't this year, so the day is fixed.
+beforeEach(() => { toasts.calls.length = 0; vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-31T12:00:00.000Z") }); });
+afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe("PeopleTab", () => {
   it("says there are no contacts yet and still offers searches and posting names", async () => {
@@ -141,13 +142,13 @@ describe("PeopleTab", () => {
     show();
     expect(recruiters()).toHaveAttribute("href", expect.stringContaining("keywords=recruiter%20Harborline"));
     fireEvent.click(await screen.findByRole("button", { name: "Limit to this company" }));
-    const box = screen.getByLabelText("Or paste the link");
+    const box = await screen.findByLabelText("Paste the link");
     fireEvent.change(box, { target: { value: "https://example.com" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save link" }));
     expect(await screen.findByText("That isn't a LinkedIn company page.")).toBeInTheDocument();
     fireEvent.change(box, { target: { value: "https://www.linkedin.com/company/harborline/" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText(/Limited to people at/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Save link" }));
+    expect(await screen.findByRole("link", { name: /^Harborline on LinkedIn/ })).toBeInTheDocument();
     expect(recruiters()).toHaveAttribute("href", "https://www.linkedin.com/company/harborline/people/?keywords=recruiter");
     expect(screen.getByRole("link", { name: /Everyone at Harborline/ })).toBeInTheDocument();
   });
@@ -155,8 +156,8 @@ describe("PeopleTab", () => {
   it("goes back to searching by name when the saved company is removed", async () => {
     serve({ linkedIn: "1234567" });
     show();
-    fireEvent.click(await screen.findByRole("button", { name: "Change" }));
-    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Change company" }));
+    fireEvent.click(screen.getByRole("button", { name: "Stop limiting" }));
     expect(await screen.findByRole("button", { name: "Limit to this company" })).toBeInTheDocument();
     expect(recruiters()).toHaveAttribute("href", expect.stringContaining("Harborline"));
   });
@@ -164,7 +165,7 @@ describe("PeopleTab", () => {
   it("never limits executive recruiters to the company", async () => {
     serve({ linkedIn: "1234567" });
     show();
-    await screen.findByText(/Limited to people at/);
+    await screen.findByRole("link", { name: /^Harborline on LinkedIn/ });
     const href = screen.getByRole("link", { name: /Executive recruiters for design/ }).getAttribute("href")!;
     expect(href).not.toContain("1234567");
     expect(href).not.toContain("Harborline");
@@ -186,11 +187,16 @@ describe("PeopleTab", () => {
     const limit = await screen.findByRole("button", { name: "Limit to this company" });
     expect(searches(fetchMock)).toHaveLength(0);
     fireEvent.click(limit);
-    expect(await screen.findByText("Which one is Harborline?")).toBeInTheDocument();
+    expect(await screen.findByText("Is this Harborline?")).toBeInTheDocument();
+    expect(screen.queryByText("Harbour tours")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Paste the link")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /All recruiters/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show 1 other match" }));
+    expect(screen.getByRole("heading", { name: "Which one is Harborline?" })).toHaveFocus();
     expect(screen.getByText("Harbour tours")).toBeInTheDocument();
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(false);
-    fireEvent.click(screen.getByRole("button", { name: "Use Harborline, harborline" }));
-    expect(await screen.findByText(/Limited to people at/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Use this: Harborline, harborline" }));
+    expect(await screen.findByRole("link", { name: /^Harborline on LinkedIn/ })).toBeInTheDocument();
     expect(sentBody(fetchMock, "PUT")).toEqual({ company: "Harborline", link: "https://www.linkedin.com/company/harborline/" });
   });
 
@@ -198,10 +204,10 @@ describe("PeopleTab", () => {
     const fetchMock = serve({ find: { status: 200, body: { candidates: [{ linkedIn: "harborline", name: "Harborline", about: "" }] } } });
     show();
     fireEvent.click(await screen.findByRole("button", { name: "Limit to this company" }));
-    await screen.findByText("Which one is Harborline?");
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await screen.findByText("Is this Harborline?");
+    fireEvent.click(screen.getByRole("button", { name: "Not now" }));
     fireEvent.click(screen.getByRole("button", { name: "Limit to this company" }));
-    expect(screen.getByText("Which one is Harborline?")).toBeInTheDocument();
+    expect(screen.getByText("Is this Harborline?")).toBeInTheDocument();
     expect(searches(fetchMock)).toHaveLength(1);
   });
 
@@ -210,7 +216,7 @@ describe("PeopleTab", () => {
     show();
     fireEvent.click(await screen.findByRole("button", { name: "Limit to this company" }));
     expect(await screen.findByText("Couldn't find Harborline's LinkedIn page. Paste the link instead.")).toBeInTheDocument();
-    expect(screen.getByLabelText("Or paste the link")).toBeInTheDocument();
+    expect(screen.getByLabelText("Paste the link")).toBeInTheDocument();
   });
 
   it("says why a search couldn't run, and offers to try again", async () => {
@@ -225,8 +231,38 @@ describe("PeopleTab", () => {
   it("doesn't search again when a saved company is being changed", async () => {
     const fetchMock = serve({ linkedIn: "1234567" });
     show();
-    fireEvent.click(await screen.findByRole("button", { name: "Change" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Change company" }));
     expect(screen.getByRole("button", { name: "Search the web" })).toBeInTheDocument();
     expect(searches(fetchMock)).toHaveLength(0);
+  });
+
+  it("confirms the best match in one press", async () => {
+    const fetchMock = serve({ find: { status: 200, body: { candidates: [{ linkedIn: "harborline", name: "Harborline", about: "" }] } } });
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Limit to this company" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Yes, use this: Harborline, harborline" }));
+    expect(await screen.findByRole("link", { name: /^Harborline on LinkedIn/ })).toBeInTheDocument();
+    expect(sentBody(fetchMock, "PUT").link).toBe("https://www.linkedin.com/company/harborline/");
+  });
+
+  it("opens the link box from the match, ready to type in", async () => {
+    serve({ find: { status: 200, body: { candidates: [{ linkedIn: "harborline", name: "Harborline", about: "" }] } } });
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Limit to this company" }));
+    await screen.findByText("Is this Harborline?");
+    fireEvent.click(screen.getByRole("button", { name: "Paste a link instead" }));
+    expect(screen.getByLabelText("Paste the link")).toHaveFocus();
+  });
+
+  it("offers the people you know, by name or by the company's number", async () => {
+    serve({ linkedIn: "1234567" });
+    show();
+    const known = screen.getByRole("group", { name: "People you know" });
+    const href = () => within(known).getByRole("link", { name: /^Your connections at Harborline/ }).getAttribute("href");
+    expect(href()).toContain("?company=Harborline&");
+    expect(within(known).getByText(/add Harborline under Current companies again/)).toBeInTheDocument();
+    await screen.findByRole("link", { name: /^Harborline on LinkedIn/ });
+    expect(href()).toContain("1234567");
+    expect(within(known).queryByText(/add Harborline under Current companies again/)).not.toBeInTheDocument();
   });
 });

@@ -176,6 +176,8 @@ Use the tester's own words where they agree to it. Don't claim time saved or int
 **Built in two parts, one after the other**
 - **35a (built):** 1 and 4. Names and "reports to" from postings, LinkedIn search links, add someone by hand, delete, draft a message. The button says "Add" and the list is "Your contacts at (company)"; never "keep" or "track". Adding by hand asks for a name, with an optional title, link and note; the row says "Added by you". Someone already on the list shows "Already in your contacts", and a match on name alone asks whether it's the same person. No search spending. Adds the job page tabs from design 4A, without the Company tab until slice 34.
 - **35a, LinkedIn searches (built):** recruiters come first, then who the role reports to, then the Head of People. LinkedIn's company filter takes its own number for a company, not a name, so Deckhand looks up the company's LinkedIn page with one Brave search when asked (`lib/find-linkedin-company.ts`), the person picks the right one, and every search there is limited to it (`lib/linkedin-company.ts`, `company_links`). Pasting a company page or a filtered search works too. The lookup has the "Find people" switch that 35b will share. That also adds "Everyone", for companies too small to have a recruiter. Executive recruiters for senior roles are searched everywhere, because they usually work at outside firms.
+- **35a, people you know (built, design 10A):** "Your connections" and "People your connections know" open LinkedIn filtered to first and second connections. With the company's number they are limited to it; without it they fill in LinkedIn's Company text filter, which also shows only people who work there now but drops off when the person changes filters on LinkedIn, and the screen says so. Choosing the company asks "Is this (company)?" with the best match, and hides the searches until that is settled.
+- **Listing your connections inside Deckhand (design 10B): dropped.** It relied on LinkedIn's connections export, which was reported to lose company and job title on December 20, 2026, so a file can no longer say who works where.
 - **35b (built):** 2 and 3. "Find people" runs three searches (recruiters, leaders in the role's area, the company's own pages), reads those pages and lists up to eight people, recruiters first. Its cost is shown before and after, about $0.02 with Brave and a small Claude model. The AI only picks names: Deckhand shows someone only when the source names them with that title, and drops the rest. LinkedIn is only read as search results. Brave is used when its key is set, because its results can be checked; otherwise Anthropic, OpenAI or Grok search, and Deckhand reads the pages they name. "Use its website" is for companies that share a name. Not yet tried with OpenAI or Grok.
 - **8B (built):** a People view on the Board, next to Pipeline and List: every company with a prospect or open application, its contacts, and Add someone and Find people for those with none.
 
@@ -234,27 +236,24 @@ Use the tester's own words where they agree to it. Don't claim time saved or int
 
 ## Slice 44: Local people first
 
-**Problem.** At a large employer with many locations, Find people lists recruiters from anywhere. Someone applying to a local role wants the people who hire where they live. The search never mentions a place today, even though the home city, state and radius are in Settings (`preferences.locations`).
+**Done in code** (design 9B: two groups, no filter).
 
 **What it does**
-- **Searches near you.** One of the searches adds the place, so local people turn up in the first place. A filter alone can't help when everyone found is somewhere else.
-- **Picks the place from the job.** A job with a city in its posting uses that city. Otherwise it uses the home city in Settings. The person can change the place or turn it off before searching. A remote job starts with it off.
-- **Shows where each person is**, only when their source says so, such as "Austin, Texas" in a LinkedIn search result.
-- **Lists local people first**, with a filter: Everyone or Local. Local recruiters come before recruiters elsewhere.
-- **The LinkedIn search links** add the place too.
+- **Look near** sits beside the Find people button. It starts at the job's own location when its notes say one ("Location: Austin, TX"), else the **nearby metro area** in Settings, else the hub city. The person can change it or turn on **Search anywhere**. A remote job starts at the place in Settings too: someone local can still help.
+- **The recruiter search names the place** and reads 20 results instead of 8, for the same price. The search for leaders doesn't, because a leader can sit anywhere.
+- **Results come in two groups**: "Found near Austin, TX", then "Elsewhere, or location not given". When nobody gives that place, it says so and lists everyone.
+- **The LinkedIn search links** include the city as a word. LinkedIn's own location filter needs a number only LinkedIn knows.
+
+**What test searches showed**
+- LinkedIn results name the big city, not the suburb, which is why Settings has a nearby metro area.
+- About half of local profiles in the results show a name, company and location but no job title. They are listed only when the profile mentions recruiting, or when they are nearby and came up in the recruiter search. The row says their job title isn't shown.
+- At three large employers this found 2 to 5 local people each, for about $0.02 a search. Before, it found none.
 
 **Rules**
-- Never guess a location. Someone whose source doesn't give one says "Location not given" and is never shown as local. The Local filter says how many were left out for that reason, so nobody disappears silently.
-- The place has to be on the person's own profile or next to their name, checked in code like names and titles are (`lib/find-people-check.ts`). A company's head office is not where a person works.
-- When nobody local turns up, say so and still show everyone else. Recruiters at large employers often cover several regions, so someone elsewhere can still be the right contact.
-- Same cost or close to it: swap one search for a local one rather than adding several, and show the cost first as now.
+- A location is only read from the person's own profile result (`lib/near-place.ts`). An unclear one is "Location not given" and never counts as local. A different state is never near, even with the same city name.
+- With OpenAI, Grok or Anthropic searching for themselves (no Brave key), results carry no location, so everyone is in one group.
 
-**To settle in the design**
-- What counts as local: the same metro area, the same state, or the radius in Settings. Search results name a city or metro, not a distance, so a radius needs a list of nearby places. Suggested start: same metro or city, then same state.
-- Whether a saved contact keeps its location, which needs a new column on `contacts`.
-- Whether the People view on the Board gets the same Local filter. It depends on the point above.
-
-**Try first:** real searches at a few large employers with many locations, to see how often search results give a location at all. If most don't, the local search matters more than the filter.
+**Left for later:** keeping a saved contact's location (needs a new column on `contacts`), and showing it on the Board's People view.
 
 ## Questions to settle
 

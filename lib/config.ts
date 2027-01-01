@@ -20,6 +20,8 @@ export interface LocationsConfig {
   hub_state?: string;
   hub_zip?: string;
   hub_radius_miles?: number;
+  /** The larger city people near the hub name on LinkedIn, when the hub is a suburb. */
+  hub_metro?: string;
 }
 
 export interface PreferencesConfig {

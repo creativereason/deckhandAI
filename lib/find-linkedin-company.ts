@@ -2,7 +2,7 @@
 // Deckhand never opens LinkedIn. The person picks the page, since companies share names.
 import { normalizeCompany } from "@/lib/company-history";
 import { plainSummary } from "@/lib/company-boards-parse";
-import { parseLinkedInCompany, type LinkedInCompany } from "@/lib/linkedin-company";
+import { parseLinkedInCompany, plainName, type LinkedInCompany } from "@/lib/linkedin-company";
 import type { WebSearchOutcome } from "@/lib/web-search";
 
 export interface CompanyCandidate {
@@ -15,9 +15,6 @@ type SearchResult = Extract<WebSearchOutcome, { results: unknown }>["results"][n
 
 const MAX_CANDIDATES = 4;
 const ABOUT_LIMIT = 200;
-
-/** "Forsyth Barnes (undisclosed client)" is a note about the job, not part of the name. */
-const plainName = (company: string) => company.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim() || company.trim();
 
 export const companyPageQuery = (company: string): string => `${plainName(company)} site:linkedin.com/company`;
 

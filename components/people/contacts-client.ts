@@ -115,8 +115,8 @@ export async function findPeopleStatus(): Promise<FindPeopleStatus | null> {
   return typeof reply.body.available === "boolean" ? (reply.body as unknown as FindPeopleStatus) : null;
 }
 
-export async function findPeople(jobId: string, site?: string): Promise<FindPeopleResult | { error: string }> {
-  const reply = await call("/api/contacts/find", "POST", { jobId, site });
+export async function findPeople(jobId: string, limits: { site?: string; near?: string } = {}): Promise<FindPeopleResult | { error: string }> {
+  const reply = await call("/api/contacts/find", "POST", { jobId, ...limits });
   if (Array.isArray(reply.body.people)) return reply.body as unknown as FindPeopleResult;
   return { error: errorText(reply, "The search didn't work. Try again.") };
 }

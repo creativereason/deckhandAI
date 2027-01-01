@@ -75,6 +75,8 @@ export function configFromForm(form: WizardForm, saved: AppConfig): AppConfig {
     salary: { min_fte: parseInt(form.minFte) || 0, min_contract_hourly: parseInt(form.minHourly) || 0 },
     open_to_contract: form.openToContract,
     locations: {
+      // A metro area belongs to the hub city it was entered for.
+      ...(form.hubCity === (saved.preferences?.locations?.hub_city ?? "") && saved.preferences?.locations?.hub_metro && { hub_metro: saved.preferences.locations.hub_metro }),
       remote: form.openToRemote, hybrid: form.openToHybrid,
       hub_city: form.hubCity, hub_state: form.hubState, hub_zip: form.hubZip, hub_radius_miles: parseInt(form.hubRadius) || 25,
     },

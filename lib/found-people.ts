@@ -9,16 +9,20 @@ export interface FoundPerson {
   reason: string;
   /** The posting says the role reports to someone with this title. */
   hiringManager: boolean;
+  /** As their own profile gives it, else "". */
+  location: string;
+  /** That location is in or around the place searched near. */
+  near: boolean;
   sourceUrl: string;
   sourceLabel: string;
 }
 
 /** GET /api/contacts/find */
 export type FindPeopleStatus =
-  | { available: true; /** null: this model has no known price. */ estimateUsd: number | null }
+  | { available: true; /** null: this model has no known price. */ estimateUsd: number | null; /** The place in Settings, or "". */ home?: string }
   | { available: false; reason: string };
 
-/** POST /api/contacts/find, with { jobId, site? }. A failure is { error } instead. */
+/** POST /api/contacts/find, with { jobId, site?, near? }. A failure is { error } instead. */
 export interface FindPeopleResult {
   people: FoundPerson[];
   /** null: the price isn't known. */

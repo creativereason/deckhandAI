@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { findPeople, findPeopleStatus } from "@/components/people/contacts-client";
 import type { FindPeopleResult, FindPeopleStatus } from "@/lib/found-people";
 
-/** The last answer, and the website it was limited to, if any. */
-export type Found = FindPeopleResult & { site?: string };
+/** The last answer, with the website it was limited to and the place it looked near, if any. */
+export type Found = FindPeopleResult & { site?: string; near?: string };
 
 export type Search = { state: "idle" | "searching" | "found" } | { state: "failed"; message: string };
 
@@ -37,22 +37,22 @@ export function useFindPeople(jobId: string | undefined) {
   const mounted = useMounted();
 
   /** True when it finished and the results are new. */
-  async function run(site?: string): Promise<boolean> {
+  async function run({ site, near }: { site?: string; near?: string } = {}): Promise<boolean> {
     if (running.current || !jobId) return false;
     running.current = true;
     lastSite.current = site;
     setSearch({ state: "searching" });
-    const answer = await findPeople(jobId, site);
+    const answer = await findPeople(jobId, { site, near: near || undefined });
     running.current = false;
     if (!mounted.current) return false;
     if ("error" in answer) {
       setSearch({ state: "failed", message: answer.error });
       return false;
     }
-    setResult({ ...answer, site });
+    setResult({ ...answer, site, near: near || undefined });
     setSearch({ state: "found" });
     return true;
   }
   const clear = () => { setResult(null); setSearch({ state: "idle" }); };
-  return { status, search, result, run, retry: () => run(lastSite.current), clear };
+  return { status, search, result, run, retry: (near?: string) => run({ site: lastSite.current, near }), clear };
 }

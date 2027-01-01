@@ -1,5 +1,6 @@
 // Who is worth looking for at a company, recruiters first: answering candidates is their job.
 import type { PeopleSearch } from "@/lib/linkedin-company";
+import { cityOf } from "@/lib/near-place";
 
 export interface Area {
   role: RegExp;
@@ -27,7 +28,8 @@ const RECRUITERS: PeopleSearch = {
 const PEOPLE_TEAM: PeopleSearch = {
   label: "Head of People", words: "head of people", exact: '"head of people" OR "people operations" OR "human resources"',
 };
-const EVERYONE: PeopleSearch = { label: "Everyone", words: "" };
+/** Only for a saved company: by name alone it would list strangers. */
+export const EVERYONE: PeopleSearch = { label: "Everyone", words: "" };
 
 export const areaOf = (role: string) => AREAS.find((area) => area.role.test(role));
 const unique = (titles: string[]) => [...new Map(titles.map((title) => [title.toLowerCase(), title])).values()];
@@ -41,10 +43,10 @@ function leaders(area: Area | undefined, reportsTo: string[]): PeopleSearch[] {
   return unique([...reportsTo, ...(area?.leaders ?? [])]).slice(0, 2).map((title) => ({ label: title, words: title }));
 }
 
-/** Searches at the company. "Everyone" needs the company saved: by name alone it would list strangers. */
-export function companySearches(role: string, reportsTo: string[], companySaved: boolean): PeopleSearch[] {
+/** Searches at the company, by who they look for. */
+export function companySearches(role: string, reportsTo: string[]): { recruiters: PeopleSearch[]; leaders: PeopleSearch[] } {
   const area = areaOf(role);
-  return [...areaRecruiters(area), RECRUITERS, ...leaders(area, reportsTo), PEOPLE_TEAM, ...(companySaved ? [EVERYONE] : [])];
+  return { recruiters: [...areaRecruiters(area), RECRUITERS], leaders: [...leaders(area, reportsTo), PEOPLE_TEAM] };
 }
 
 /** Executive recruiters mostly work at outside firms, so this one is never limited to the company. */
@@ -55,4 +57,12 @@ export function executiveRecruiterSearch(role: string): PeopleSearch | null {
     label: area ? `Executive recruiters for ${area.name}` : "Executive recruiters",
     words: `executive recruiter ${area?.name ?? ""}`.trim(),
   };
+}
+
+/** LinkedIn's own location filter needs a number only LinkedIn knows, so the city goes in as a word. */
+export function searchNear(search: PeopleSearch, place: string): PeopleSearch {
+  const city = cityOf(place);
+  if (!city) return search;
+  const words = `${search.words} ${city}`.trim();
+  return { ...search, words, exact: search.exact ? `(${search.exact}) "${city}"` : words };
 }

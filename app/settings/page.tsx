@@ -149,9 +149,14 @@ export default function ProfileSettings() {
           <Field label="State">{(f) => <Input {...f} placeholder="TX" maxLength={2} value={loc.hub_state ?? ""} onChange={(e) => updateLocation("hub_state", e.target.value.toUpperCase())} />}</Field>
           <Field label="ZIP">{(f) => <Input {...f} placeholder="00000" maxLength={10} value={loc.hub_zip ?? ""} onChange={(e) => updateLocation("hub_zip", e.target.value)} />}</Field>
         </div>
-        <Field label="Hybrid radius (miles)" className="max-w-xs">
-          {(f) => <Input {...f} type="number" value={loc.hub_radius_miles ?? 25} onChange={(e) => updateLocation("hub_radius_miles", Number(e.target.value))} />}
-        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Hybrid radius (miles)">
+            {(f) => <Input {...f} type="number" value={loc.hub_radius_miles ?? 25} onChange={(e) => updateLocation("hub_radius_miles", Number(e.target.value))} />}
+          </Field>
+          <Field label="Nearby metro area" optional hint="For when your hub is a suburb. Find people looks near here, because LinkedIn profiles usually name the bigger city.">
+            {(f) => <Input {...f} placeholder="e.g. Austin, TX" maxLength={100} value={loc.hub_metro ?? ""} onChange={(e) => updateLocation("hub_metro", e.target.value)} />}
+          </Field>
+        </div>
       </SettingsSection>
 
       <SaveBar onSave={save} saving={saving}>Save profile</SaveBar>

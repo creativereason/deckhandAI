@@ -5,8 +5,11 @@ import { linkedInSearchUrl } from "@/lib/contacts";
 /** A company's number ("109880430") or its page name ("harborline"). */
 export type LinkedInCompany = string;
 
+/** "Acme (undisclosed client)" is a note about the job, not part of the name. */
+export const plainName = (company: string) => company.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim() || company.trim();
+
 const COMPANY = /^[\p{L}\p{N}][\p{L}\p{N}_.&'’-]{0,99}$/u;
-const isNumber = (company: LinkedInCompany) => /^\d+$/.test(company);
+export const isCompanyNumber = (company: LinkedInCompany) => /^\d+$/.test(company);
 
 function linkedInUrl(link: string): URL | null {
   try {
@@ -51,11 +54,28 @@ export interface PeopleSearch {
   exact?: string;
 }
 
+export type Closeness = "connections" | "introductions";
+const NETWORK: Record<Closeness, string> = { connections: "F", introductions: "S" };
+
+const listParam = (name: string, value: string) => `${name}=${encodeURIComponent(JSON.stringify([value]))}`;
+
+/**
+ * People the person knows, or could be introduced to. The company page's own People tab can't filter by
+ * connection, so without the company's number this fills in LinkedIn's Company text filter, which
+ * matches where people work now. LinkedIn drops that one when the person changes filters afterwards.
+ */
+export function networkSearchUrl(closeness: Closeness, companyName: string, company: LinkedInCompany | null): string {
+  const where = company && isCompanyNumber(company)
+    ? listParam("currentCompany", company)
+    : `company=${encodeURIComponent(plainName(companyName).replace(/"/g, ""))}`;
+  return `https://www.linkedin.com/search/results/people/?${where}&${listParam("network", NETWORK[closeness])}&origin=FACETED_SEARCH`;
+}
+
 /** Limited to the saved company when there is one, else the company's name as a keyword. */
 export function peopleSearchUrl({ words, exact }: PeopleSearch, companyName: string, company: LinkedInCompany | null): string {
   if (!company) return linkedInSearchUrl(words, companyName);
-  if (!isNumber(company)) return `${linkedInCompanyPage(company)}people/${words ? `?keywords=${encodeURIComponent(words)}` : ""}`;
-  const filter = `currentCompany=${encodeURIComponent(JSON.stringify([company]))}&origin=FACETED_SEARCH`;
+  if (!isCompanyNumber(company)) return `${linkedInCompanyPage(company)}people/${words ? `?keywords=${encodeURIComponent(words)}` : ""}`;
+  const filter = `${listParam("currentCompany", company)}&origin=FACETED_SEARCH`;
   const keywords = exact ?? words;
   return `https://www.linkedin.com/search/results/people/?${keywords ? `keywords=${encodeURIComponent(keywords)}&` : ""}${filter}`;
 }

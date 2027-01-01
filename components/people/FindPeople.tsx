@@ -2,12 +2,22 @@
 import { useEffect, useRef, useState } from "react";
 import { aboutText } from "@/components/ai-page/money";
 import FoundResults, { type FoundProps } from "@/components/people/FoundResults";
+import LookNear, { useLookNear } from "@/components/people/LookNear";
 import WebsiteForm from "@/components/people/WebsiteForm";
 import { useFindPeople, type Found, type Search } from "@/components/people/use-find-people";
 import { AskAIButton } from "@/components/ai/ai";
 import { Button } from "@/components/ui/button";
 
-type Finding = ReturnType<typeof useFindPeople>;
+type Near = ReturnType<typeof useLookNear>;
+
+/** The search, with every run looking near the place shown. */
+function useFinding(jobId: string | undefined, notes: string) {
+  const finding = useFindPeople(jobId);
+  const { status } = finding;
+  const near = useLookNear(notes, status?.available ? (status.home ?? "") : "");
+  return { ...finding, near, run: (site?: string) => finding.run({ site, near: near.place }), retry: () => finding.retry(near.place) };
+}
+type Finding = Omit<ReturnType<typeof useFindPeople>, "run" | "retry"> & { near: Near; run: (site?: string) => Promise<boolean>; retry: () => Promise<boolean> };
 
 /** The shared amount wording, made to sit inside a sentence. */
 export const inSentence = (amount: number) => aboutText(amount).replace(/^(About|No)\b/, (word) => word.toLowerCase());
@@ -32,19 +42,18 @@ function Offer({ company, finding }: { company: string; finding: Finding }) {
   const { status, search } = finding;
   if (!status) return null;
   const failed = search.state === "failed";
+  const searching = search.state === "searching";
   return (
     <Card>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
-          <h2 className="text-base font-semibold break-words">{`Find more people at ${company}`}</h2>
-          <p className="text-sm text-muted-foreground">{status.available ? offerText(status.estimateUsd) : status.reason}</p>
-        </div>
-        {status.available && (
-          <AskAIButton loading={search.state === "searching"} focusableWhenDisabled onClick={() => finding.retry()}>
-            {failed ? "Try again" : "Find people"}
-          </AskAIButton>
-        )}
+      <div className="flex flex-col gap-1">
+        <h2 className="text-base font-semibold break-words">{`Find more people at ${company}`}</h2>
+        <p className="text-sm text-muted-foreground">{status.available ? offerText(status.estimateUsd) : status.reason}</p>
       </div>
+      {status.available && (
+        <LookNear near={finding.near} searching={searching} onSearch={() => finding.retry()}>
+          <AskAIButton type="submit" loading={searching} focusableWhenDisabled>{failed ? "Try again" : "Find people"}</AskAIButton>
+        </LookNear>
+      )}
       {search.state === "failed" && <Failure message={search.message} />}
       <Progress search={search} company={company} />
     </Card>
@@ -108,7 +117,7 @@ function Results({ finding, result, onNewResults, ...props }: FoundProps & { fin
   return (
     <>
       {result.people.length
-        ? <FoundResults {...props} people={result.people} site={result.site} outdated={search.state === "searching"} onClear={finding.clear} />
+        ? <FoundResults {...props} people={result.people} site={result.site} near={result.near} outdated={search.state === "searching"} onClear={finding.clear} />
         : <Nobody finding={finding} formOpen={form.open} />}
       {!form.open && <Progress search={search} company={props.company} />}
       {search.state === "failed" && !form.open && (
@@ -144,9 +153,19 @@ function useSearchNow(asked: boolean, finding: Finding) {
   }, [ready, finding]);
 }
 
+type Props = FoundProps & {
+  searchNow?: boolean;
+  /** The job's notes, which may say where it is. */
+  notes: string;
+  /** Where searches look, each time it changes. "" is anywhere. */
+  onNear?: (place: string) => void;
+};
+
 /** A web search for people at the company. Nothing runs until asked, and nobody is saved until added. */
-export default function FindPeople({ searchNow = false, ...props }: FoundProps & { searchNow?: boolean }) {
-  const finding = useFindPeople(props.jobId);
+export default function FindPeople({ searchNow = false, notes, onNear, ...props }: Props) {
+  const finding = useFinding(props.jobId, notes);
+  const place = finding.status?.available ? finding.near.place : "";
+  useEffect(() => onNear?.(place), [place, onNear]);
   useSearchNow(searchNow, finding);
   const ref = useHeldFocus(finding.result);
   // The new results are above the form that asked for them, often off screen.

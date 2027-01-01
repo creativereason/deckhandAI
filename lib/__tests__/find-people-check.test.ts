@@ -17,7 +17,7 @@ describe("checkedPeople", () => {
     const source = profile("Priya Raman", "Senior Recruiter");
     expect(checkedPeople([listed("Priya Raman", "Senior Recruiter")], [source], question)).toEqual([{
       name: "Priya Raman", title: "Senior Recruiter", link: source.url, reason: "Works in recruiting or talent at Harborline",
-      hiringManager: false, sourceUrl: source.url, sourceLabel: "LinkedIn, in search results",
+      hiringManager: false, location: "", near: false, sourceUrl: source.url, sourceLabel: "LinkedIn, in search results",
     }]);
   });
   it("lists recruiters, then who the role reports to, then leaders in the area, the people team and other leaders", () => {
@@ -88,5 +88,24 @@ describe("checkedPeople", () => {
     const people = [["Ann Lee", "Director, Talent Development"], ["Bo Diaz", "Chief Product Officer"]] as const;
     const found = checkedPeople(people.map(([n, t], i) => listed(n, t, String(i + 1))), people.map(([n, t]) => profile(n, t)), question);
     expect(found.map((p) => p.reason)).toEqual(["May be over design at Harborline", "On the people team at Harborline"]);
+  });
+});
+
+describe("checkedPeople near a place", () => {
+  const near = { ...question, near: "Austin, TX" };
+  const at = (location: string) => ({ text: `Experience: Harborline · Location: ${location} · 500+ connections` });
+
+  it("gives a location only from the person's own profile", () => {
+    const others = profile("Laura Finch", "Operations Manager", { text: "Works with Bo Diaz, Head of Design at Harborline · Location: Austin · 9 connections" });
+    expect(checkedPeople([listed("Bo Diaz", "Head of Design")], [others], near)[0]).toMatchObject({ location: "", near: false });
+    expect(checkedPeople([listed("Bo Diaz", "Head of Design")], [profile("Bo Diaz", "Head of Design", at("Austin, Texas"))], near)[0]).toMatchObject({ location: "Austin, Texas", near: true });
+  });
+  it("shows where people are when looking anywhere, with nobody nearby", () => {
+    expect(checkedPeople([listed("Bo Diaz", "Head of Design")], [profile("Bo Diaz", "Head of Design", at("Denver"))], question)[0]).toMatchObject({ location: "Denver", near: false });
+  });
+  it("gives nearby people the places when there are too many, but keeps who the job reports to", () => {
+    const people = [...Array.from({ length: 6 }, (_, i) => [`Far ${"ABCDEF"[i]}lee`, "Recruiter", "Denver"]), ...Array.from({ length: 3 }, (_, i) => [`Near ${"ABC"[i]}lee`, "Recruiter", "Austin"]), ["Di Park", "VP of Design", "Boston"]];
+    const found = checkedPeople(people.map(([n, t], i) => listed(n, t, String(i + 1))), people.map(([n, t, place]) => profile(n, t, at(place))), { ...near, reportsTo: ["VP of Design"] });
+    expect(names(found)).toEqual(["Near Alee", "Near Blee", "Near Clee", "Far Alee", "Di Park"]);
   });
 });

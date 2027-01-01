@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { companySearches, executiveRecruiterSearch } from "@/lib/people-searches";
+import { companySearches, executiveRecruiterSearch, searchNear } from "@/lib/people-searches";
 
-const labels = (role: string, reportsTo: string[] = [], saved = false) => companySearches(role, reportsTo, saved).map((s) => s.label);
+const labels = (role: string, reportsTo: string[] = []) => {
+  const { recruiters, leaders } = companySearches(role, reportsTo);
+  return [...recruiters, ...leaders].map((s) => s.label);
+};
 
 describe("companySearches", () => {
   it("offers recruiters and the People team when the role's area isn't known", () => {
@@ -17,9 +20,8 @@ describe("companySearches", () => {
   it("prefers who the posting says the role reports to, and keeps to two leaders", () => {
     expect(labels("Product Designer", ["Design Director", "design director"])).toEqual(["Design recruiters", "All recruiters", "design director", "VP of Design", "Head of People"]);
   });
-  it("offers everyone only when the company is saved", () => {
-    expect(labels("Chef", [], true)).toContain("Everyone");
-    expect(labels("Chef")).not.toContain("Everyone");
+  it("keeps recruiters apart from leaders", () => {
+    expect(companySearches("Chef", ["Head of Kitchens"])).toMatchObject({ recruiters: [{ label: "All recruiters" }], leaders: [{ label: "Head of Kitchens" }, { label: "Head of People" }] });
   });
 });
 
@@ -32,5 +34,17 @@ describe("executiveRecruiterSearch", () => {
   });
   it("names no area when the role has none", () => {
     expect(executiveRecruiterSearch("Head of Kitchens")).toEqual({ label: "Executive recruiters", words: "executive recruiter" });
+  });
+});
+
+describe("searchNear", () => {
+  it("changes nothing without a place", () => {
+    const search = { label: "VP", words: "VP of Design" };
+    expect(searchNear(search, "")).toBe(search);
+  });
+  it("adds the city, outside the choices in a search that has them", () => {
+    expect(searchNear({ label: "R", words: "recruiter", exact: 'recruiter OR "talent partner"' }, "St. Louis, MO"))
+      .toEqual({ label: "R", words: "recruiter St. Louis", exact: '(recruiter OR "talent partner") "St. Louis"' });
+    expect(searchNear({ label: "Everyone", words: "" }, "Austin")).toMatchObject({ words: "Austin", exact: "Austin" });
   });
 });

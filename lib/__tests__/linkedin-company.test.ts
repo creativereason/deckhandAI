@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseLinkedInCompany, peopleSearchUrl } from "@/lib/linkedin-company";
+import { networkSearchUrl, parseLinkedInCompany, peopleSearchUrl } from "@/lib/linkedin-company";
 
 const SEARCH = "https://www.linkedin.com/search/results/people/";
 
@@ -58,5 +58,22 @@ describe("peopleSearchUrl", () => {
     for (const company of ["1234567", "harborline", "café-co"]) {
       expect(parseLinkedInCompany(peopleSearchUrl(search, "Harborline", company))).toBe(company);
     }
+  });
+});
+
+describe("networkSearchUrl", () => {
+  const params = (url: string) => Object.fromEntries(new URL(url).searchParams);
+
+  it("filters by where people work now, using the name, when no company is saved", () => {
+    expect(params(networkSearchUrl("connections", "Harborline", null))).toEqual({ company: "Harborline", network: '["F"]', origin: "FACETED_SEARCH" });
+  });
+  it("filters by the company's number when it is known", () => {
+    expect(params(networkSearchUrl("introductions", "Harborline", "1234567"))).toEqual({ currentCompany: '["1234567"]', network: '["S"]', origin: "FACETED_SEARCH" });
+  });
+  it("uses the name when only the page name is known, because that page can't filter by connection", () => {
+    expect(params(networkSearchUrl("connections", "Harborline", "harborline")).company).toBe("Harborline");
+  });
+  it("leaves out notes and quotes that would match nobody", () => {
+    expect(params(networkSearchUrl("connections", 'The "Best" Co (undisclosed client)', null)).company).toBe("The Best Co");
   });
 });

@@ -49,7 +49,8 @@ export function buildContactMessages(recipient: DraftRecipient, job: DraftJob, p
   const posting = [job.aiSummary, job.notes].filter(Boolean).join("\n").slice(0, MAX_POSTING);
   const user = [
     `Recipient: ${recipient.name}${recipient.title ? `, ${recipient.title}` : ""} at ${job.company}`,
-    recipient.reason ? `Why they are listed: ${recipient.reason}` : "",
+    // Without a title the reason only says how they turned up, which has no place in a message.
+    recipient.reason && recipient.title ? `Why they are listed: ${recipient.reason}` : "",
     `Role the sender is interested in: ${job.role}`,
     fenced("profile", about(profile)),
     fenced("posting", posting || "No details."),
