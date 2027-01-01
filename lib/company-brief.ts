@@ -1,5 +1,6 @@
 // Company brief: what a company does, its stage, size, layoffs, news and open roles, when the person
 // asks. The same sources as Find people. LinkedIn is never fetched.
+import { isTrusted, mayRead } from "@/lib/company-sources";
 import type { AppConfig } from "@/lib/config";
 import { SEARCHES_PER_QUERY, type searchWithAnthropic } from "@/lib/anthropic-web-search";
 import { fetchPostings } from "@/lib/company-boards-fetch";
@@ -37,7 +38,7 @@ export interface BriefInput { company: string; role: string; jobUrl: string; sit
 const TYPICAL = { brave: { inputTokens: 20_000, outputTokens: 1_500 }, own: { inputTokens: 50_000, outputTokens: 3_000 } };
 
 const estimate = (config: AppConfig, source: ResearchSource) =>
-  estimateResearch(config, source, { ...TYPICAL[source === "brave" ? "brave" : "own"], braveSearches: 4, ownSearches: SEARCHES_PER_QUERY });
+  estimateResearch(config, source, { ...TYPICAL[source === "brave" ? "brave" : "own"], braveSearches: 5, ownSearches: SEARCHES_PER_QUERY });
 
 export async function companyBriefStatus(config: AppConfig, deps: Pick<CompanyBriefDeps, "hasKey"> = defaultDeps): Promise<BriefStatus> {
   const reason = await unavailableReason(config, deps);
@@ -64,7 +65,7 @@ function inTurn(found: FoundPage[]): FoundPage[] {
 /** The company's own pages first, then the rest, are read in full where they allow it. Results about others are left out. */
 async function withPages(found: BriefSource[], { question, deps }: Research): Promise<BriefSource[]> {
   const theirs = (source: BriefSource) => Number(isTheirSite(source.url, question));
-  const chosen = found.filter(({ url }) => !isLinkedIn(url)).sort((a, b) => theirs(b) - theirs(a)).slice(0, MAX_TRIED);
+  const chosen = found.filter(({ url }) => !isLinkedIn(url) && mayRead(url)).sort((a, b) => theirs(b) - theirs(a)).slice(0, MAX_TRIED);
   const read = await Promise.all(chosen.map(async ({ url }) => [url, await deps.readPage(url)] as const));
   const pages = new Map(read.filter(([, text]) => text).slice(0, MAX_PAGES));
   return found.map((source) => ({ ...source, text: [source.text, pages.get(source.url)].filter(Boolean).join("\n") }))
@@ -81,7 +82,7 @@ async function homePage({ question, deps }: Research): Promise<BriefSource[]> {
 async function throughBrave(research: Research): Promise<Read> {
   const { question, config, deps, run } = research;
   const results = await braveResults(briefQueries(question), { deps, run, count: RESULTS });
-  const found = inTurn(results).filter(({ url }) => !isProfile(url))
+  const found = inTurn(results).filter(({ url }) => !isProfile(url) && isTrusted(url))
     .map(({ url, title, text, published }) => ({ url, title, text: published ? `Page dated ${published}.\n${text}` : text }));
   const sources = [...(await homePage(research)), ...(await withPages(found, research))];
   if (!sources.length) return { raw: "{}", sources };
@@ -92,7 +93,7 @@ async function throughBrave(research: Research): Promise<Read> {
 function namedIn(raw: string): string[] {
   const answer = parseBriefAnswer(raw);
   if (!answer) return [];
-  const claims = [answer.stage, answer.size, answer.layoffs, ...answer.news].flatMap((claim) => claim?.source ?? []);
+  const claims = [answer.stage, ...answer.size, answer.layoffs, ...answer.news].flatMap((claim) => claim?.source ?? []);
   return [...new Set([...(answer.about?.sources ?? []), ...claims])].filter((url) => isWeb(url) && !isLinkedIn(url)).slice(0, MAX_NAMED_PAGES);
 }
 

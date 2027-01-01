@@ -7,6 +7,8 @@ export interface BriefFact {
   sourceLabel: string;
   /** YYYY-MM-DD or YYYY-MM. */
   date?: string;
+  /** From a site that compiles company data, so it may be a guess. */
+  estimate?: boolean;
 }
 
 export interface BriefAbout {
@@ -29,6 +31,8 @@ export interface ResearchedText {
   about: BriefAbout | null;
   stage: BriefFact | null;
   size: BriefFact | null;
+  /** A second size, when sources are far apart. */
+  otherSize?: BriefFact;
   layoffs: BriefFact | null;
   news: BriefFact[];
 }

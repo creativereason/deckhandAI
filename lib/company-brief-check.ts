@@ -2,10 +2,11 @@
 // source that was read, that names the company, and whose words carry it: a sentence the AI copied and
 // that is really on the page, or a passage with the same words. Anything else is dropped. Pure.
 import { datesIn, isQuoted, keyStems, namesCompany, numbersIn, passagesOf, sameFigures, says, stemsIn } from "@/lib/company-brief-match";
+import { chosenSizes } from "@/lib/company-brief-size";
 import type { BriefAnswer, BriefClaim, BriefQuestion, BriefSource } from "@/lib/company-brief-text";
 import type { BriefAbout, BriefFact, ResearchedText } from "@/lib/company-brief-types";
 import { normalizeLink } from "@/lib/contacts";
-import { hostHasName, onSite, pageLabel } from "@/lib/web-research";
+import { hostHasName, isTheirSite, onSite, pageLabel } from "@/lib/web-research";
 
 const MAX_NEWS = 4;
 const MAX_SENTENCES = 3;
@@ -128,7 +129,7 @@ export function checkedBrief(answer: BriefAnswer, sources: BriefSource[], questi
   return {
     about: aboutFrom(answer.about, reading),
     stage: factFrom(answer.stage, TESTS.stage, reading),
-    size: factFrom(answer.size, TESTS.size, reading),
+    ...chosenSizes(answer.size.flatMap((claim) => factFrom(claim, TESTS.size, reading) ?? []), (url) => isTheirSite(url, question)),
     layoffs: factFrom(answer.layoffs, TESTS.layoffs, reading),
     news: newsFrom(answer.news, reading, today),
   };

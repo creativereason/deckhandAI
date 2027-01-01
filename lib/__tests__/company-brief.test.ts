@@ -38,9 +38,9 @@ describe("anchorSite", () => {
 });
 
 describe("briefQueries", () => {
-  it("returns four searches without the role, which brings back other companies' people", () => {
+  it("returns five searches without the role, which brings back other companies' people", () => {
     const queries = briefQueries({ company: "Harborline", role: "Designer", site: null });
-    expect(queries).toHaveLength(4);
+    expect(queries).toHaveLength(5);
     expect(queries.join(" ")).not.toContain("Designer");
   });
   it("returns searches with the website when it is known", () => {
@@ -68,12 +68,12 @@ describe("companyBriefStatus", () => {
 });
 
 describe("researchCompany", () => {
-  it("returns checked facts after four paced Brave searches", async () => {
+  it("returns checked facts after five paced Brave searches", async () => {
     brave();
     const used = deps();
     const found = await researchCompany(input, {}, used);
     expect(found.brief.stage?.value).toBe("Series C");
-    expect(used.search).toHaveBeenCalledTimes(4);
+    expect(used.search).toHaveBeenCalledTimes(5);
     expect(used.pause).toHaveBeenCalledWith(1100);
     expect(found.costUsd).toBeGreaterThan(0);
   });
@@ -83,6 +83,16 @@ describe("researchCompany", () => {
     const said = '{"about":null,"stage":{"value":"Owned by Fernwood","source":"3","quote":"Harborline is a subsidiary of Fernwood."},"size":null,"layoffs":null,"news":[]}';
     const used = deps({ search: async () => ({ results }), generate: async () => said, readPage: async (url) => (url.includes("c.example") ? "Harborline is a subsidiary of Fernwood." : "") });
     expect((await researchCompany({ ...input, jobUrl: "" }, {}, used)).brief.stage?.value).toBe("Owned by Fernwood");
+  });
+  it("uses what the search says about a site it may not read, and never opens it", async () => {
+    brave();
+    const used = deps({
+      search: async () => ({ results: [{ url: "https://www.zoominfo.com/h", title: "Harborline", snippet: "Harborline has 240 employees." }, { url: "https://craft.co/h", title: "Harborline", snippet: "Harborline has 5 employees." }] }),
+      generate: async () => '{"about":null,"stage":null,"size":[{"value":"240 employees","source":1},{"value":"5 employees","source":2}],"layoffs":null,"news":[]}',
+    });
+    const { brief } = await researchCompany({ ...input, jobUrl: "" }, {}, used);
+    expect([brief.size?.value, brief.size?.estimate, brief.otherSize]).toEqual(["240 employees", true, undefined]);
+    expect(used.readPage).not.toHaveBeenCalled();
   });
   it("leaves results that never name the company out of the prompt", async () => {
     brave();

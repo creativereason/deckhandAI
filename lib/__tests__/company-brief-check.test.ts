@@ -5,7 +5,7 @@ import { parseBriefAnswer, type BriefAnswer } from "@/lib/company-brief-text";
 
 const question = { company: "Harborline", role: "Director of Product Design", site: null };
 const funding = { url: "https://news.example/harborline-c", title: "Harborline raises Series C", text: "Oct 14, 2026. Harborline raised $60 million in a Series C round. It now has about 240 employees." };
-const nothing: BriefAnswer = { about: null, stage: null, size: null, layoffs: null, news: [] };
+const nothing: BriefAnswer = { about: null, stage: null, size: [], layoffs: null, news: [] };
 const check = (over: Partial<BriefAnswer>, sources = [funding]) => checkedBrief({ ...nothing, ...over }, sources, question, new Date("2026-12-31T12:00:00Z"));
 const claim = (value: string, over: object = {}) => ({ value, source: "1", ...over });
 
@@ -17,7 +17,7 @@ describe("checkedBrief", () => {
     expect(check({ stage: claim("Series C, $60M raised") }).stage).toEqual({ value: "Series C, $60M raised", sourceUrl: funding.url, sourceLabel: "news.example/harborline-c" });
   });
   it("returns every fact when each is in its source", () => {
-    const found = check({ stage: claim("Series C"), size: claim("About 240 people") });
+    const found = check({ stage: claim("Series C"), size: [claim("About 240 people")] });
     expect([found.stage?.value, found.size?.value]).toEqual(["Series C", "About 240 people"]);
   });
   it.each([
@@ -48,7 +48,7 @@ describe("checkedBrief", () => {
     expect(check({ stage: claim("Series C, $60M") }, [page]).stage).toBeNull();
   });
   it("returns no size when the number counts something else", () => {
-    expect(check({ size: claim("240 people") }, [{ ...funding, text: "Harborline serves 240 terminals." }]).size).toBeNull();
+    expect(check({ size: [claim("240 people")] }, [{ ...funding, text: "Harborline serves 240 terminals." }]).size).toBeNull();
   });
   it("returns no public stage when the page only says public in passing", () => {
     expect(check({ stage: claim("Public company") }, [{ ...funding, text: "Harborline has a public API." }]).stage).toBeNull();
@@ -134,6 +134,27 @@ describe("checkedBrief when the AI copies the sentence it used", () => {
   });
 });
 
+describe("checkedBrief with several sizes", () => {
+  const at = (url: string, count: string) => ({ url, title: "Harborline", text: `Harborline has ${count} employees.` });
+  const sizes = (...sources: ReturnType<typeof at>[]) => {
+    const size = sources.map(({ text }, i) => claim(text.slice(15, -1), { source: String(i + 1) }));
+    const found = check({ size }, sources);
+    return [found.size, found.otherSize].map((fact) => fact && `${fact.value}${fact.estimate ? " (estimate)" : ""}`);
+  };
+  it("returns a data site's size as an estimate", () => {
+    expect(sizes(at("https://rocketreach.co/h", "648"))).toEqual(["648 employees (estimate)", undefined]);
+  });
+  it("returns only the company's own size when it gives one", () => {
+    expect(sizes(at("https://www.zoominfo.com/h", "90"), at("https://harborline.example/about", "648"))).toEqual(["648 employees", undefined]);
+  });
+  it("returns both, the reported one first, when they are far apart", () => {
+    expect(sizes(at("https://www.zoominfo.com/h", "90"), at("https://news.example/h", "1,200"))).toEqual(["1,200 employees", "90 employees (estimate)"]);
+  });
+  it("returns one when they nearly agree, up to half as many again", () => {
+    expect(sizes(at("https://news.example/h", "200"), at("https://rocketreach.co/h", "300"))).toEqual(["200 employees", undefined]);
+  });
+});
+
 describe("parseBriefAnswer", () => {
   it("returns the field when it has an extra key or lists its source", () => {
     const raw = '{"about":null,"stage":{"value":"Seed","source":["2"],"note":"x"},"size":null,"layoffs":null,"news":[]}';
@@ -148,6 +169,6 @@ describe("parseBriefAnswer", () => {
   });
   it("returns the rest when one field or news item is malformed", () => {
     const raw = '{"about":7,"stage":{"value":""},"size":{"value":"9 people","source":"1"},"layoffs":null,"news":[{"headline":"","source":"1"},{"headline":"Opened","source":"1"}]}';
-    expect(parseBriefAnswer(raw)).toEqual({ about: null, stage: null, size: { value: "9 people", source: "1" }, layoffs: null, news: [{ headline: "Opened", source: "1" }] });
+    expect(parseBriefAnswer(raw)).toEqual({ about: null, stage: null, size: [{ value: "9 people", source: "1" }], layoffs: null, news: [{ headline: "Opened", source: "1" }] });
   });
 });

@@ -72,6 +72,13 @@ describe("CompanyTab", () => {
     expect(screen.getByText(/Researched Dec 28/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Refresh, about $0.04" })).toBeInTheDocument();
   });
+  it("says a size is an estimate and shows another source's when they differ", async () => {
+    serve({ saved: { ...record, brief: { ...record.brief, size: fact("1,200 employees"), otherSize: fact("90 employees", { estimate: true, sourceLabel: "data.example" }) } } });
+    show();
+    expect(await screen.findByText("1,200 employees")).toBeInTheDocument();
+    expect(screen.getByText(/Another source's estimate: 90 employees/)).toBeInTheDocument();
+    expect(screen.queryByText("Estimate")).not.toBeInTheDocument();
+  });
   it("links to the careers page when roles couldn't be counted", async () => {
     serve({ saved: { ...record, brief: { ...record.brief, openRoles: null } } });
     show();

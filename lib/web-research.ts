@@ -6,6 +6,7 @@ import { bundledPriceBook, costOf, loadPriceBook, type PriceBook } from "@/lib/a
 import { searchWithAnthropic } from "@/lib/anthropic-web-search";
 import { plainText } from "@/lib/company-boards-parse";
 import { normalizeCompany } from "@/lib/company-history";
+import { mayRead } from "@/lib/company-sources";
 import type { AppConfig } from "@/lib/config";
 import { searchWithGrok } from "@/lib/grok-web-search";
 import { pageText } from "@/lib/page-text";
@@ -35,6 +36,7 @@ export interface ResearchDeps {
 }
 
 async function readPage(url: string): Promise<string> {
+  if (!mayRead(url)) return "";
   try {
     const page = await safeFetchText(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; deckhandAI/1.0)" }, maxBytes: PAGE_BYTES });
     return page.ok ? pageText(page.text, PAGE_TEXT) : "";
