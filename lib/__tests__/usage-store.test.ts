@@ -82,7 +82,7 @@ describe("ai_usage migration", () => {
   const sql = readFileSync("supabase/migrations/20261230120000_ai_usage.sql", "utf8");
 
   it("accepts exactly the features the app names, in the newest constraint", () => {
-    const widened = readFileSync("supabase/migrations/20261231130000_find_people_usage.sql", "utf8");
+    const widened = readFileSync("supabase/migrations/20270101120000_company_briefs_and_daily_search.sql", "utf8");
     const list = /feature in \(([^)]*)\)/.exec(widened)?.[1] ?? "";
     expect(list.match(/[a-z-]+/g)).toEqual([...AI_FEATURES]);
   });

@@ -2,7 +2,7 @@
 // never prompt text, answers, company names or job ids. Client-safe: types and pure functions.
 
 export const AI_FEATURES = [
-  "score", "summary", "find-jobs", "chat", "tailor-resume", "cover-letter", "evaluate-link", "resume-import", "contact-message", "find-people", "key-check",
+  "score", "summary", "find-jobs", "chat", "tailor-resume", "cover-letter", "evaluate-link", "resume-import", "contact-message", "find-people", "company-brief", "key-check",
 ] as const;
 export type AiFeature = (typeof AI_FEATURES)[number];
 

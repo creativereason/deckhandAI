@@ -29,6 +29,7 @@ export const WORKER_CHOICES: Record<SwitchableFeature, readonly Worker[]> = {
   "resume-import": BUTTON_ONLY,
   "contact-message": BUTTON_ONLY,
   "find-people": BUTTON_ONLY,
+  "company-brief": BUTTON_ONLY,
 };
 
 type Choices = Pick<AppConfig, "ai_features">;
