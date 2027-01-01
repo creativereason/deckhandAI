@@ -128,9 +128,5 @@ export default function CompanyTab({ company, jobId, active }: { company: string
   if (!opened) return null;
   if (loaded.state === "loading") return <LoadingState label="Loading the company brief" compact />;
   if (loaded.state === "failed") return <ErrorState title="Couldn't load the company brief" description={loaded.message} onRetry={brief.reload} compact />;
-  return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
-      <div className="min-w-0 lg:col-span-3"><Ready company={company} jobId={jobId} brief={brief} status={loaded.status} /></div>
-    </div>
-  );
+  return <Ready company={company} jobId={jobId} brief={brief} status={loaded.status} />;
 }

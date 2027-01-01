@@ -176,9 +176,9 @@ test.describe("job detail", () => {
     await page.goto("/job?section=applied&company=Stripe&role=Creative%20Director%2C%20Brand%20Experiences");
     await expect(page.getByRole("heading", { level: 1, name: "Stripe" })).toBeVisible();
     await page.getByRole("button", { name: "Edit", exact: true }).click();
-    await expect(page.getByLabel("Company", { exact: true })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Company" })).toBeVisible();
     await page.getByRole("button", { name: "Cancel edit" }).click();
-    await expect(page.getByLabel("Company", { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("textbox", { name: "Company" })).toHaveCount(0);
   });
 });
 

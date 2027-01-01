@@ -13,7 +13,7 @@ If Deckhand runs on Vercel, you don't need a script. Open **Inbox > Find jobs** 
 
 Setting it up:
 
-1. [Vercel Schedules](https://vercel.com/docs/schedules) is in beta. It must be available to your Vercel team, or the deployment fails.
+1. [Vercel Schedules](https://vercel.com/docs/schedules) is in beta and available on every Vercel plan, including the free one.
 2. With Supabase, the database update (`daily_searches`) is applied when you deploy. A GitHub data repo needs nothing: runs are noted in `data/daily-searches.json`.
 3. Deploy to production. The schedule is declared in `vercel.json`; there is no secret to set.
 

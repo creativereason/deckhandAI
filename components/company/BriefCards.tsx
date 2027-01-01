@@ -23,7 +23,7 @@ function Meta({ record, status, researching, onRefresh }: Omit<Props, "company">
     <div className="flex flex-wrap items-center gap-2">
       <p className="text-xs text-muted-foreground">{`Researched ${formatDay(day, localDay())}${record.site ? ` using ${record.site}` : ""}`}</p>
       {status.available && (
-        <Button variant="ghost" size="sm" loading={researching} focusableWhenDisabled onClick={onRefresh}>
+        <Button variant="outline" size="sm" loading={researching} focusableWhenDisabled onClick={onRefresh}>
           {!researching && <RefreshCw aria-hidden />}{`Refresh${cost}`}
         </Button>
       )}
