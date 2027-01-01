@@ -43,6 +43,7 @@ export const CompanyLinkBody = z.strictObject({ company: CompanyName, link: text
 export const FindCompanyLinkBody = z.strictObject({ company: CompanyName });
 export const FindPeopleBody = z.strictObject({ jobId: id, site: text(500).optional(), near: placeName.optional() });
 export const DeleteCompanyLinkBody = z.strictObject({ company: CompanyName });
+export const CompanyBriefBody = z.strictObject({ jobId: id, site: text(500).optional() });
 
 export const DeleteContactBody = z.strictObject({ id });
 

@@ -142,6 +142,8 @@ Use the tester's own words where they agree to it. Don't claim time saved or int
 
 **Outcome:** decide whether a company is worth applying to, and walk into the interview informed, without an hour of tabs.
 
+**Status (Dec 2026):** built: the Company tab on the job page (design 4A), checked facts with source links, open roles from public job boards, and "Choose another company". Apply `20270101120000_company_briefs_and_daily_search.sql` first. Still to do: try it with real Brave and provider keys, and check the estimate against a real bill. Dates show only when a source's text has them, so search snippets often leave them out.
+
 **Today:** `CompanyHistory` shows your own past with a company. `aiSummary` covers the company in a sentence. `lib/web-search.ts` (Brave) and Anthropic's web search both work.
 
 **Scope**
