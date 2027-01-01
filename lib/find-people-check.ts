@@ -6,6 +6,7 @@ import type { FoundPerson } from "@/lib/found-people";
 import type { NamedPerson, PeopleQuestion, Source } from "@/lib/find-people-text";
 import { isNear, statedLocation } from "@/lib/near-place";
 import { areaOf } from "@/lib/people-searches";
+import { pageLabel } from "@/lib/web-research";
 
 const MAX_PEOPLE = 8;
 /** Room for people elsewhere too, once nearby ones have their places. */
@@ -94,9 +95,7 @@ function sourceLabel(source: Source, name: string): string {
   const { url } = source;
   if (isOwnProfile(source, name)) return "LinkedIn, in search results";
   if (isLinkedInProfile(url)) return `Named on ${ownerOf(source) || "someone else"}'s LinkedIn, in search results`;
-  const { hostname, pathname } = new URL(url);
-  const label = `${hostname.replace(/^www\./, "")}${pathname.replace(/\/+$/, "")}`;
-  return label.length > 60 ? `${label.slice(0, 57)}...` : label;
+  return pageLabel(url);
 }
 
 function sourceFor(person: NamedPerson, sources: Source[]): Source | undefined {

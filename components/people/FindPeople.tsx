@@ -75,7 +75,7 @@ function Nobody({ finding, formOpen }: { finding: Finding; formOpen: boolean }) 
 }
 
 /** Whether the website form is open, and focus back on its button when it is cancelled. */
-function useWebsiteForm() {
+export function useWebsiteForm() {
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
@@ -132,7 +132,7 @@ function Results({ finding, result, onNewResults, ...props }: FoundProps & { fin
 }
 
 /** When the offer or the results replace what had focus, focus stays in this part of the page. */
-function useHeldFocus(result: Found | null) {
+export function useHeldFocus(result: unknown) {
   const ref = useRef<HTMLDivElement>(null);
   const previous = useRef(result);
   useEffect(() => {

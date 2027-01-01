@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 
-export const JOB_TABS = ["overview", "people", "documents"] as const;
+export const JOB_TABS = ["overview", "company", "people", "documents"] as const;
 export type JobTab = (typeof JOB_TABS)[number];
 
 const asTab = (value: unknown): JobTab => JOB_TABS.find((tab) => tab === value) ?? "overview";
